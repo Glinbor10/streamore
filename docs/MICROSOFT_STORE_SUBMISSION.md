@@ -2,7 +2,7 @@
 
 Manual operativo para preparar y enviar Streamore a Microsoft Store **sin comprar certificado**: se sube el MSIX sin firmar y Microsoft lo re-firma gratis.
 
-> Estado actual: **Submission 1 enviada a certificación el 28/11/2026** con la release `v0.6.3` (paquete `0.6.3.0`). Publicación automática al superar la certificación.
+> Estado actual: **Submission 1 publicada** con la release `v0.7.2` (paquete `0.7.2.0`). La siguiente actualización es `v0.7.3` (paquete `0.7.3.0`), ya construida y verificada; el MSIX sigue siendo `NotSigned` y Microsoft lo firma al certificar.
 >
 > **No incluir en este documento ni en GitHub:** URL del servidor del proveedor, usuario, contraseña ni contenido de `license.json`.
 
@@ -18,18 +18,18 @@ Manual operativo para preparar y enviar Streamore a Microsoft Store **sin compra
 | Nombre visible | `Streamore`. |
 | Identificadores internos (no cambiar) | `package:streamora`, `streamora.exe`, `applicationId`, `StreamoraApp`, `StreamoraLogo`. |
 | Identidad de Store | Store ID `9NHR5R59ZSVC`, publisher `CN=25A4B3FF-12DC-4D9E-9817-6A2E10C3D823`, PFN `Glinbor10.Streamore_k06cz2fkpqxkg`. |
-| Release enviada | `v0.6.3` (fix del User-Agent). No `v1.0.0`. |
+| Release publicada | `v0.7.2` (paquete `0.7.2.0`). Siguiente actualización: `v0.7.3` (paquete `0.7.3.0`). No `v1.0.0`. |
 | Idiomas del listing | Inglés obligatorio; español opcional (España). Notas de certificación **siempre en inglés**. |
 | Telemetría | Ninguna. Solo log local saneado en Debug Console. |
-| M3U | Fuera de este envío; queda en `stash@{0}` para `v0.7.2`. |
+| M3U | Fuera de estos envíos; queda en `stash@{0}` para `v0.7.4` (`v0.7.2` y `v0.7.3` ya usados). |
 
 ### Verificación previa al envío
 
 ```powershell
 flutter analyze --fatal-infos
-flutter test                       # 72/72
-git tag -a v0.6.3 -m "v0.6.3"
-git push origin v0.6.3
+flutter test                       # 102 passed, 2 skipped
+git tag -a v0.7.3 -m "Streamore v0.7.3"
+git push origin v0.7.3
 ```
 
 El workflow de release genera APKs, `portable.zip`, `setup.exe` y el artifact `msix-store`. El APK está firmado con el keystore de release restaurado desde secretos y se verifica el digest del certificado (`EXPECTED_CERT_SHA256`).
@@ -37,17 +37,17 @@ El workflow de release genera APKs, `portable.zip`, `setup.exe` y el artifact `m
 Descarga del paquete a subir:
 
 ```powershell
-gh run download <run-id> -n msix-store -D "C:/Users/guill/AppData/Local/Temp/streamora-release"
+gh run download <run-id> -n msix-store -D "C:/Users/guill/AppData/Local/Temp/streamora-release-v0.7.3"
 ```
 
 Comprobar que está sin firmar:
 
 ```powershell
-Get-AuthenticodeSignature "C:\Users\guill\AppData\Local\Temp\streamora-release\streamore-windows-0.6.3.0.msix" | Select-Object Status
+Get-AuthenticodeSignature "C:\Users\guill\AppData\Local\Temp\streamora-release-v0.7.3\streamore-windows-0.7.3.0.msix" | Select-Object Status
 # Debe devolver: NotSigned
 ```
 
-`msix/pack.ps1` convierte `vX.Y.Z` en `X.Y.Z.0` (de ahí `0.6.3.0`).
+`msix/pack.ps1` convierte `vX.Y.Z` en `X.Y.Z.0` (de ahí `0.7.3.0`). El paquete descargado y verificado tiene SHA256 `1218BA43BBD243F4585C4299C9D99626B82E43CA48244C2C466C0EE02B432885`.
 
 ---
 
@@ -113,18 +113,18 @@ Si aparecen preguntas nuevas de violencia/desnudos/drogas: el Demo Mode incluye 
 
 1. Subir:
    ```
-   C:\Users\guill\AppData\Local\Temp\streamora-release\streamore-windows-0.6.3.0.msix
+   C:\Users\guill\AppData\Local\Temp\streamora-release-v0.7.3\streamore-windows-0.7.3.0.msix
    ```
 2. El aviso de Visual Studio es irrelevante: el MSIX se genera con `makeappx`, no desde Visual Studio.
-3. Resultado esperado: versión `0.6.3.0`, arquitectura `X64`, publisher `CN=25A4B3FF-...`, `Windows.Desktop min version 10.0.17763.0`.
+3. Resultado esperado: versión `0.7.3.0`, arquitectura `X64`, publisher `CN=25A4B3FF-...`, `Windows.Desktop min version 10.0.17763.0`.
 4. Si muestra `Unsigned` / `Not signed`, es correcto: Microsoft lo re-firma tras la certificación.
 5. En **Device family availability**, marcar **solo `Windows 10/11 Desktop`**. Desmarcar Mobile, Xbox, Team, Mixed Reality, Windows 8/8.1 y Phone. El `1` en la fila es el rango de prioridad, no un error.
 
 ### 2.6 Descripciones de Store
 
-Añadir inglés (obligatorio) y español (opcional). El título es `Streamore` en ambos.
+Añadir inglés (obligatorio) y español (opcional). El título de la app sigue siendo `Streamore` en ambos; el título corto del listing es `Streamore IPTV`.
 
-Campos por idioma: descripción, notas de versión (**vacío** en el primer envío), características (≤20 viñetas), capturas (≥1), descripción corta (≤270 caracteres recomendados), título corto, título de la voz, palabras clave (≤7, ≤40 caracteres cada una, ≤21 palabras en total), copyright, términos adicionales (vacío) y "Desarrollado por".
+Campos por idioma: descripción, notas de versión (**usar §5.3** en esta actualización), características (≤20 viñetas), capturas (≥1), descripción corta (≤270 caracteres recomendados), título corto, título de la voz, palabras clave (≤7, ≤40 caracteres cada una, ≤21 palabras en total), copyright, términos adicionales (vacío) y "Desarrollado por".
 
 **Palabras clave usadas (ES):** `IPTV`, `IPTV player`, `live TV channels`, `reproductor IPTV`, `canales en vivo`, `TV en directo`, `reproductor de television` (16 palabras, ≤40 caracteres cada una).
 **Palabras clave usadas (EN):** las mismas, o `IPTV`, `IPTV player`, `live TV channels`, `video player`, `media player`, `Xtream`, `OTT` si la ficha en inglés ya usa esos términos.
@@ -140,11 +140,11 @@ Partner Center exige **PNG de 1366 × 768 o mayor**. El test del repo genera 128
 ```powershell
 cp test/screenshots/screenshots_test.dart test/manual/store_screenshots_test.dart
 # cambiar _suite('windows', const Size(1280, 800), 1) por Size(1366, 768)
-$env:SCREENSHOTS_DIR = "C:/Users/guill/AppData/Local/Temp/streamora-store-screens"
+$env:SCREENSHOTS_DIR = "C:/Users/guill/AppData/Local/Temp/streamora-store-screens-v0.7.3"
 flutter test test/manual/store_screenshots_test.dart
 ```
 
-Subir solo las `windows-*.png` (familia Desktop): `windows-2-movies.png`, `windows-3-movie-detail.png`, `windows-5-series.png`, `windows-6-live.png`. **No subir las `android-*.png`** en el listing de Windows.
+Las capturas `v0.7.3` ya están generadas en `C:\Users\guill\AppData\Local\Temp\streamora-store-screens-v0.7.3\`. Subir solo `windows-2-movies.png`, `windows-3-movie-detail.png`, `windows-5-series.png` y `windows-6-live.png` (1366 × 768). **No subir las `android-*.png`** en el listing de Windows.
 
 #### Logotipos de Store
 
@@ -160,7 +160,7 @@ Generados desde `assets/brand/icon-1024.png` con `System.Drawing` (azul marino `
 
 ### 2.6.1 Posicionamiento para quien busque «IPTV»
 
-Aplicar en la **siguiente actualización**, sin cambiar el paquete: Partner Center → **Iniciar actualización** → ficha de cada idioma.
+Aplicar en la actualización `v0.7.3`: Partner Center → **Start an update** → ficha de cada idioma. Esta vez cambia el paquete (`0.7.3.0`), además de los metadatos.
 
 | Campo | Valor recomendado |
 |---|---|
@@ -171,7 +171,7 @@ Aplicar en la **siguiente actualización**, sin cambiar el paquete: Partner Cent
 | Características | Añadir `Reproductor de películas, series y canales en vivo (IPTV)` y `Usa tu propio proveedor: no incluye canales ni credenciales`. |
 | Keywords | Las 7 del bloque anterior, en la sección **Información adicional** de cada idioma. |
 
-No renombrar la app: cambiar el nombre reservado de una app publicada obligaría a cambiar también el manifiesto del paquete. Para una actualización solo de metadatos se reutiliza el MSIX ya certificado (`v0.6.3.0` o el que esté vigente) y se envía de nuevo a certificación. En **Notas para certificación** se puede indicar: `Metadata-only update to improve discoverability for IPTV-related searches. No functionality changes.`
+No renombrar la app: cambiar el nombre reservado de una app publicada obligaría a cambiar también el manifiesto del paquete. Para `v0.7.3` se sube el MSIX `0.7.3.0` junto con los metadatos; **no reutilizar** el de `v0.7.2`. En **Notas para certificación** añadir: `Unwatched episode previews are blurred locally to avoid spoilers; no additional data is stored or transmitted.`
 
 El ranking orgánico para un término competitivo como «IPTV» tarda; no comprar reseñas ni prometer canales incluidos.
 
@@ -203,6 +203,7 @@ The app only connects to an Xtream server explicitly entered by the user. No ser
 - No user accounts are created by the developer.
 - Xtream credentials are stored locally with the platform secure storage (Windows Credential Manager / DPAPI) and are never logged or sent to a developer-operated server.
 - Watch progress is stored locally and contains no playback URLs or credentials.
+- Unwatched episode previews are blurred locally to avoid spoilers; no additional data is stored or transmitted.
 - runFullTrust is required because playback uses the Win32 media_kit/libmpv engine and credentials use the Windows Credential Manager.
 - Some Xtream providers only offer plain HTTP; the app allows the user to configure such a server. Traffic goes directly to the server the user chose.
 
@@ -291,6 +292,18 @@ No telemetry, advertising or in-app purchases
 Built for Windows 10/11 (x64)
 ```
 
+### 5.3 Notas de versión para `v0.7.3`
+
+**English (United States)**
+```text
+Episode buttons now name the next/previous episode and auto-hide during playback. Continue watching is split between movies and series, and resuming a series keeps its details screen one step back. Unwatched episodes hide their still and synopsis to avoid spoilers. The My list layout and dark theme were polished. No telemetry.
+```
+
+**Español (España)**
+```text
+Los botones de episodios indican a qué episodio vas y se ocultan al reproducir. Continue watching está separado entre películas y series, y al reanudar una serie vuelves a su ficha. Los episodios no vistos ocultan imagen y sinopsis. Corregida la biblioteca «My list» y renovada la paleta oscura. Sin telemetría.
+```
+
 ---
 
 ## 6. Problemas ya encontrados y solución
@@ -312,9 +325,9 @@ Built for Windows 10/11 (x64)
 2. Comprobar **Demo Mode**: catálogo ficticio y reproducción de un vídeo de Blender Foundation.
 3. Comprobar **login real** con el servidor del usuario (credenciales introducidas a mano; **no documentarlas aquí**).
 4. Comprobar reproducción de **un canal en vivo**. Películas/series pueden salir vacías si la licencia del proveedor tiene `portal_vod: no` / `portal_series: no`: no es un fallo de la app.
-5. `v0.7.0` incluye los controles del reproductor y la biblioteca local (`My list`); actualizar las capturas/descripción solo si se quiere destacar esas funciones. Si se decide seguir con M3U: recuperar `stash@{0}`, revisarlo, actualizar `docs/PRIVACY.md` y `docs/CERTIFICATION_NOTES.md`, y crear PR aparte para `v0.7.2`. La actualización llega como automática porque la identidad del paquete no cambia.
+5. `v0.7.3` incluye la barra de episodios con destino visible, `Continue watching` separado por tipo, antiespoilers locales y la paleta oscura; las capturas y notas ya reflejan esos cambios. Si se decide seguir con M3U: recuperar `stash@{0}`, revisarlo, actualizar `docs/PRIVACY.md` y `docs/CERTIFICATION_NOTES.md`, y crear PR aparte para `v0.7.4`. La actualización llega como automática porque la identidad del paquete no cambia.
 
 ### Notas de git
 
 - `main` protegida: cualquier cambio (incluido este documento) debe entrar por PR con los checks `render`, `verify`, `build-android`, `build-windows`.
-- No hacer `git add .`: quedan sin seguimiento `nul`, `test/manual/provider_login_manual_test.dart`, `test/manual/provider_ui_manual_test.dart` y `test/manual/store_screenshots_test.dart`. Son helpers locales con rutas/credenciales de entorno; **no subirlos**.
+- No hacer `git add .`: quedan sin seguimiento `nul`, `reports/`, `research_notes/` y `test/manual/`. Son helpers y notas locales; **no subirlos**.
