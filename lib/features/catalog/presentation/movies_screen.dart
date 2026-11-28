@@ -165,7 +165,10 @@ class _MoviesSkeleton extends StatelessWidget {
       child: ListView(
         physics: const NeverScrollableScrollPhysics(),
         children: [
-          const SizedBox(height: 380, child: ColoredBox(color: Colors.grey)),
+          const SizedBox(
+            height: 380,
+            child: ColoredBox(color: AppColors.surfaceHigh),
+          ),
           for (final title in const ['Popular', 'New releases'])
             SectionRow(
               title: title,

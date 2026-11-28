@@ -82,8 +82,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final seriesById = <int, Series>{for (final show in series) show.id: show};
 
     void openItem(LibraryItem item) {
-      final movie = movieById[item.id];
-      final show = seriesById[item.id];
+      final movie = item.kind == LibraryKind.movie ? movieById[item.id] : null;
+      final show = item.kind == LibraryKind.series ? seriesById[item.id] : null;
       if (movie != null) {
         Navigator.of(context).push(
           MaterialPageRoute<void>(
@@ -101,9 +101,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
     return CustomScrollView(
       slivers: [
+        const SliverToBoxAdapter(child: TopPad()),
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Row(
               children: [
                 Text(
@@ -168,8 +169,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               itemCount: items.length,
               itemBuilder: (context, index) {
                 final item = items[index];
-                final movie = movieById[item.id];
-                final show = seriesById[item.id];
+                final movie = item.kind == LibraryKind.movie
+                    ? movieById[item.id]
+                    : null;
+                final show = item.kind == LibraryKind.series
+                    ? seriesById[item.id]
+                    : null;
                 if (movie == null && show == null) {
                   return const SizedBox.shrink();
                 }
@@ -184,15 +189,23 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       onTap: () => openItem(item),
                     ),
                     Positioned(
-                      right: 6,
-                      top: 6,
-                      child: IconButton.filledTonal(
-                        key: Key('library-remove-${item.key}'),
-                        tooltip: 'Remove from My list',
-                        icon: const Icon(Icons.bookmark_remove, size: 18),
-                        onPressed: () => unawaited(
-                          repo.remove(item.key).then(
-                            (_) => ref.invalidate(libraryStateProvider),
+                      right: 4,
+                      top: 4,
+                      child: SizedBox(
+                        width: 40,
+                        height: 40,
+                        child: IconButton.filledTonal(
+                          key: Key('library-remove-${item.key}'),
+                          tooltip: 'Remove from My list',
+                          icon: const Icon(Icons.bookmark_remove, size: 18),
+                          padding: EdgeInsets.zero,
+                          constraints: BoxConstraints.tight(
+                            const Size(40, 40),
+                          ),
+                          onPressed: () => unawaited(
+                            repo.remove(item.key).then(
+                              (_) => ref.invalidate(libraryStateProvider),
+                            ),
                           ),
                         ),
                       ),

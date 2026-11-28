@@ -3,20 +3,34 @@ import 'package:material_ui/material_ui.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/playback_targets.dart';
+import 'package:streamora/features/catalog/presentation/series_detail_screen.dart';
 import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
+import 'package:streamora/features/player/presentation/player_screen.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/layout.dart';
+
+/// Filters saved progress to the kind shown in a given catalog tab.
+List<WatchProgress> continueWatchingFor(
+  Iterable<WatchProgress> progress,
+  PlaybackKind? kind,
+) => progress.where((p) => kind == null || p.kind == kind).toList();
 
 /// "Continue watching" row. Lives in the app layer because it combines the
 /// player's progress with the catalog.
 class ContinueWatchingSection extends ConsumerWidget {
-  /// Creates the section.
-  const new({super.key});
+  /// Creates the section for [kind], or for all kinds when null.
+  const new({this.kind, super.key});
+
+  /// Only show progress of this kind; null shows movies and episodes.
+  final PlaybackKind? kind;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final progress = ref.watch(continueWatchingProvider).value ?? const [];
+    final progress = continueWatchingFor(
+      ref.watch(continueWatchingProvider).value ?? const [],
+      kind,
+    );
     if (progress.isEmpty) return const SizedBox.shrink();
     final movies = ref.watch(moviesProvider).value ?? const <Movie>[];
     final hasEpisodes = progress.any((p) => p.kind == PlaybackKind.episode);
@@ -83,9 +97,24 @@ class _ContinueEpisodeCard extends ConsumerWidget {
       progress: progress.fraction,
       onTap: () {
         if (detail == null || episode == null) return;
-        play(
-          context,
-          episodeTarget(ref.read(catalogRepositoryProvider), detail, episode),
+        final target = episodeTarget(
+          ref.read(catalogRepositoryProvider),
+          detail,
+          episode,
+        );
+        // Open the series first so "back" from the player returns to it.
+        final navigator = Navigator.of(context);
+        navigator.push<void>(
+          MaterialPageRoute<void>(
+            builder: (_) => SeriesDetailScreen(
+              series: show,
+              onReady: () => navigator.push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => PlayerScreen(target: target),
+                ),
+              ),
+            ),
+          ),
         );
       },
     );

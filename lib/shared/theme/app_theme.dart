@@ -1,28 +1,27 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Visual identity of Streamore: navy blue surfaces with an electric cyan
-/// accent.
+/// Visual identity of Streamore: near-black surfaces with a deep blue accent.
 abstract final class AppColors {
   /// App background.
-  static const background = Color(0xFF0A1128);
+  static const background = Color(0xFF05070C);
 
   /// Raised surfaces (cards, bars).
-  static const surface = Color(0xFF121C3D);
+  static const surface = Color(0xFF0D1420);
 
   /// Higher surfaces (chips, inputs).
-  static const surfaceHigh = Color(0xFF1B2750);
+  static const surfaceHigh = Color(0xFF172438);
 
   /// Brand accent.
-  static const accent = Color(0xFF3DD6F5);
+  static const accent = Color(0xFF3F7FD1);
 
   /// Text drawn on top of the accent.
-  static const onAccent = Color(0xFF06101F);
+  static const onAccent = Color(0xFFFFFFFF);
 
   /// Primary text.
-  static const text = Color(0xFFF4F7FF);
+  static const text = Color(0xFFF2F6FC);
 
   /// Secondary text.
-  static const textMuted = Color(0xFF8FA0C8);
+  static const textMuted = Color(0xFF9AA9C0);
 
   /// Semantic red used only for the LIVE badge.
   static const live = Color(0xFFFF4D5E);
