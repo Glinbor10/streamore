@@ -12,7 +12,7 @@ PlaybackTarget _target(int id, String subtitle) => PlaybackTarget(
 );
 
 void main() {
-  testWidgets('names the episode each button jumps to', (tester) async {
+  testWidgets('shows a short episode number on each button', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -27,9 +27,15 @@ void main() {
     );
 
     expect(find.byKey(const Key('prev-episode')), findsOneWidget);
-    expect(find.textContaining('Prev: S1 E2'), findsOneWidget);
+    expect(find.text('Prev Ep 2'), findsOneWidget);
     expect(find.byKey(const Key('next-episode')), findsOneWidget);
-    expect(find.textContaining('Next: S1 E4'), findsOneWidget);
+    expect(find.text('Next Ep 4'), findsOneWidget);
+    expect(find.textContaining('The earlier one'), findsNothing);
+    expect(find.textContaining('The later one'), findsNothing);
+    expect(
+      find.byWidgetPredicate((w) => w is SizedBox && w.width == 16),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 

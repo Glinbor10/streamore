@@ -17,6 +17,8 @@ import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/player/data/prefs_progress_repository.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
 import 'package:streamora/main.dart';
+import 'package:streamora/shared/widgets/cards.dart';
+import 'package:streamora/shared/widgets/layout.dart';
 
 import '../features/auth/fakes.dart';
 
@@ -149,14 +151,19 @@ void _suite(String platform, Size size, double dpr) {
     await tester.pumpAndSettle();
     await _shot(tester, '$platform-2-movies', dpr);
 
-    await tester.tap(find.text('More info'));
+    expect(find.byType(HeroBanner), findsNothing);
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is PosterCard && w.progress == null,
+      ).hitTestable().first,
+    );
     await tester.pumpAndSettle();
     await _shot(tester, '$platform-3-movie-detail', dpr);
     await tester.tap(find.byIcon(Icons.arrow_back));
     await tester.pumpAndSettle();
 
     await _scrollDown(tester, size.height * 0.8);
-    await _shot(tester, '$platform-4-movies-rows', dpr);
+    await _shot(tester, '$platform-4-movies-grid', dpr);
 
     await tester.tap(find.byKey(const Key('nav-series')));
     await tester.pumpAndSettle();

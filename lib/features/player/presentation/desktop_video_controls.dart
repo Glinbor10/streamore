@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:streamora/features/player/presentation/desktop_shortcuts.dart';
+import 'package:streamora/shared/theme/app_theme.dart';
 
 /// Builds mouse-and-keyboard controls for the Windows player.
 ///
@@ -22,6 +23,8 @@ Widget desktopVideoControls({
     keyboardShortcuts: desktopShortcuts(actions),
     controlsHoverDuration: const Duration(seconds: 4),
     bottomButtonBar: bottomButtonBar,
+    seekBarPositionColor: AppColors.accent,
+    seekBarThumbColor: AppColors.accent,
   );
 
   return MaterialDesktopVideoControlsTheme(

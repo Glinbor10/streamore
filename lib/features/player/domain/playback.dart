@@ -26,9 +26,17 @@ class PlaybackTarget {
     required this.url,
     this.subtitle,
     this.seriesId,
-    this.upNext = const [],
-    this.previous,
-  });
+    List<PlaybackTarget> upNext = const [],
+    PlaybackTarget? previous,
+    this.upNextBuilder,
+    this.previousBuilder,
+  })  :
+        // Public parameter name stays; the private field backs the getter.
+        // ignore: prefer_initializing_formals
+        _upNext = upNext,
+        // Public parameter name stays; the private field backs the getter.
+        // ignore: prefer_initializing_formals
+        _previous = previous;
 
   /// Kind of content.
   final PlaybackKind kind;
@@ -49,10 +57,21 @@ class PlaybackTarget {
   final int? seriesId;
 
   /// Episodes that follow this one, in playback order.
-  final List<PlaybackTarget> upNext;
+  List<PlaybackTarget> get upNext =>
+      _upNext.isEmpty ? (upNextBuilder?.call() ?? const []) : _upNext;
+
+  final List<PlaybackTarget> _upNext;
 
   /// Episode that comes before this one, if any.
-  final PlaybackTarget? previous;
+  PlaybackTarget? get previous => _previous ?? previousBuilder?.call();
+
+  final PlaybackTarget? _previous;
+
+  /// Builds the next episode on demand, keeping the whole queue linked.
+  final List<PlaybackTarget> Function()? upNextBuilder;
+
+  /// Builds the previous episode on demand, keeping the whole queue linked.
+  final PlaybackTarget? Function()? previousBuilder;
 
   /// Key under which progress is stored; null for live TV.
   String? get progressKey =>
@@ -70,7 +89,8 @@ class PlaybackTarget {
     url: url,
     subtitle: subtitle,
     seriesId: seriesId,
-    previous: previous,
+    previousBuilder: previousBuilder,
+    previous: _previous,
     upNext: next,
   );
 
@@ -85,8 +105,10 @@ class PlaybackTarget {
     url: url,
     subtitle: subtitle,
     seriesId: seriesId,
-    previous: previous ?? this.previous,
-    upNext: upNext ?? this.upNext,
+    previous: previous ?? _previous,
+    previousBuilder: previousBuilder,
+    upNext: upNext ?? _upNext,
+    upNextBuilder: upNextBuilder,
   );
 }
 
