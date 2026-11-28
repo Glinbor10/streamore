@@ -27,7 +27,7 @@ PlaybackTarget movieTarget(CatalogRepository repo, Movie movie) =>
       url: repo.movieUrl(movie),
     );
 
-/// Target for [episode] of [detail], with every later episode queued.
+/// Target for [episode] of [detail], with its neighbours in playback order.
 PlaybackTarget episodeTarget(
   CatalogRepository repo,
   SeriesDetail detail,
@@ -46,6 +46,10 @@ PlaybackTarget episodeTarget(
   );
 
   final index = ordered.indexWhere((e) => e.id == episode.id);
-  final following = index < 0 ? <Episode>[] : ordered.skip(index + 1);
-  return build(episode).withUpNext([for (final e in following) build(e)]);
+  if (index < 0) return build(episode);
+  final targets = [for (final e in ordered) build(e)];
+  return targets[index].withNeighbours(
+    previous: index > 0 ? targets[index - 1] : null,
+    upNext: targets.skip(index + 1).toList(),
+  );
 }

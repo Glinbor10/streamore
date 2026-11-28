@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/playback_targets.dart';
-import 'package:streamora/features/catalog/presentation/series_detail_screen.dart';
 import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
 import 'package:streamora/shared/widgets/cards.dart';
@@ -47,17 +46,7 @@ class ContinueWatchingSection extends ConsumerWidget {
           final show = series.where((s) => s.id == p.seriesId).firstOrNull;
           if (show == null) continue;
           cards.add(
-            PosterCard(
-              title: show.title,
-              imageUrl: show.coverUrl,
-              subtitle: p.subtitle,
-              progress: p.fraction,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => SeriesDetailScreen(series: show),
-                ),
-              ),
-            ),
+            _ContinueEpisodeCard(progress: p, show: show),
           );
         case PlaybackKind.live:
           break;
@@ -68,6 +57,37 @@ class ContinueWatchingSection extends ConsumerWidget {
       title: 'Continue watching',
       itemCount: cards.length,
       itemBuilder: (_, i) => cards[i],
+    );
+  }
+}
+
+class _ContinueEpisodeCard extends ConsumerWidget {
+  const new({required this.progress, required this.show});
+
+  final WatchProgress progress;
+  final Series show;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final detail = ref.watch(seriesDetailProvider(show)).value;
+    final episode = detail == null
+        ? null
+        : [
+            for (final s in detail.seasons) ...?detail.episodesBySeason[s],
+          ].where((e) => e.id == progress.id).firstOrNull;
+
+    return PosterCard(
+      title: show.title,
+      imageUrl: show.coverUrl,
+      subtitle: progress.subtitle,
+      progress: progress.fraction,
+      onTap: () {
+        if (detail == null || episode == null) return;
+        play(
+          context,
+          episodeTarget(ref.read(catalogRepositoryProvider), detail, episode),
+        );
+      },
     );
   }
 }

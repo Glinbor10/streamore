@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:streamora/app/watched.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/playback_targets.dart';
@@ -27,7 +28,16 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
   Widget build(BuildContext context) {
     final series = widget.series;
     final detail = ref.watch(seriesDetailProvider(series));
+    final watchedKeys = ref.watch(watchedKeysProvider).value ?? <String>{};
+    final watchedRepo = ref.read(watchedRepositoryProvider);
     final isWide = MediaQuery.sizeOf(context).width >= desktopBreakpoint;
+
+    bool isWatched(Episode e) => watchedKeys.contains('episode:${e.id}');
+
+    Future<void> toggleWatched(Episode e) async {
+      await watchedRepo.setWatched('episode:${e.id}', !isWatched(e));
+      ref.invalidate(watchedKeysProvider);
+    }
     final meta = [
       if (series.year != null) series.year!,
       if (series.rating != null) '${series.rating!.toStringAsFixed(1)}/10',
@@ -111,9 +121,37 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
                   ? _season!
                   : d.seasons.first;
               final episodes = d.episodesBySeason[selected] ?? const [];
+              final allEpisodes = [
+                for (final s in d.seasons) ...?d.episodesBySeason[s],
+              ];
+              final allWatched =
+                  allEpisodes.isNotEmpty && allEpisodes.every(isWatched);
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Wrap(
+                      spacing: 8,
+                      children: [
+                        if (allWatched)
+                          const Chip(
+                            key: Key('series-watched'),
+                            avatar: Icon(Icons.check_circle, size: 18),
+                            label: Text('Watched'),
+                          ),
+                        Text(
+                          '${allEpisodes.where(isWatched).length} of '
+                          '${allEpisodes.length} episodes watched',
+                          style: const TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   SizedBox(
                     height: 44,
                     child: ListView(
@@ -143,6 +181,8 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
                         imageUrl: e.imageUrl,
                         duration: e.duration,
                         plot: e.plot,
+                        watched: isWatched(e),
+                        onToggleWatched: () => toggleWatched(e),
                         onTap: () => play(
                           context,
                           episodeTarget(

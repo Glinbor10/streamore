@@ -100,6 +100,8 @@ class EpisodeCard extends StatelessWidget {
     this.imageUrl,
     this.duration,
     this.plot,
+    this.watched = false,
+    this.onToggleWatched,
     super.key,
   });
 
@@ -117,6 +119,12 @@ class EpisodeCard extends StatelessWidget {
 
   /// Short synopsis.
   final String? plot;
+
+  /// Whether this episode has been watched.
+  final bool watched;
+
+  /// Called when the watched marker is toggled.
+  final VoidCallback? onToggleWatched;
 
   /// Called when tapped.
   final VoidCallback onTap;
@@ -144,6 +152,16 @@ class EpisodeCard extends StatelessWidget {
                         size: 36,
                       ),
                     ),
+                    if (watched)
+                      const Positioned(
+                        top: 6,
+                        left: 6,
+                        child: Icon(
+                          Icons.check_circle,
+                          color: AppColors.accent,
+                          size: 22,
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -180,6 +198,23 @@ class EpisodeCard extends StatelessWidget {
                         ),
                       ),
                     ],
+                    if (onToggleWatched != null)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: IconButton(
+                          key: Key('episode-watched-$number'),
+                          tooltip: watched
+                              ? 'Mark as unwatched'
+                              : 'Mark as watched',
+                          icon: Icon(
+                            watched
+                                ? Icons.check_circle
+                                : Icons.check_circle_outline,
+                            color: watched ? AppColors.accent : null,
+                          ),
+                          onPressed: onToggleWatched,
+                        ),
+                      ),
                   ],
                 ),
               ),

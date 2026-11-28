@@ -28,9 +28,15 @@ void main() {
     expect(target.upNext, hasLength(ordered.length - 1));
     expect(target.upNext.first.id, ordered[1].id);
     expect(target.seriesId, series.id);
+    expect(target.previous, isNull);
+
+    final middle = episodeTarget(repo, detail, ordered[1]);
+    expect(middle.previous?.id, ordered[0].id);
+    expect(middle.upNext.first.id, ordered[2].id);
 
     final last = episodeTarget(repo, detail, ordered.last);
     expect(last.upNext, isEmpty);
+    expect(last.previous?.id, ordered[ordered.length - 2].id);
   });
 
   test('live target has no progress', () async {
