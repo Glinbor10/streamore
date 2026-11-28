@@ -23,6 +23,7 @@ If you choose to connect your own Xtream provider, you enter a **server URL, use
 
 - **Watch progress** (item identifier, position and timestamp) is kept in local app preferences. It does not contain credentials or playback URLs.
 - **Watched markers** (local item identifiers only, for example `episode:42`) are kept in local app preferences so the app can show which movies and episodes you have finished. They contain no title, URL or credential and are removed when you sign out.
+- **My list** stores the movies and series you save, organized into the built-in Movies and Series folders and any folders you create. Only local identifiers, folder names and save timestamps are kept; titles and artwork are read from the catalog when you open the list. The list is removed when you sign out.
 - The media player and image cache may store media data locally to speed up playback.
 
 All of this stays on your device and is removed when you uninstall the app.

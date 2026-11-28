@@ -19,9 +19,10 @@ The app only connects to an Xtream server **explicitly entered by the user**. No
 - Xtream credentials are stored locally with the platform secure storage (Windows Credential Manager / DPAPI) and are never logged or sent to a developer-operated server.
 - Watch progress is stored locally and contains no playback URLs or credentials.
 - Watched markers are local item identifiers only and are cleared on sign-out; they contain no content metadata, URLs or credentials.
+- "My list" is a local library with user-created folders. It stores only local identifiers, folder names and timestamps; titles and artwork are read from the catalog. It is cleared on sign-out.
 - `runFullTrust` is required because playback uses the Win32 `media_kit`/libmpv engine and credentials use the Windows Credential Manager.
 - Some Xtream providers only offer plain HTTP; the app allows the user to configure such a server. Traffic goes directly to the server the user chose.
 
-Privacy policy: <https://raw.githubusercontent.com/Glinbor10/streamore/main/docs/PRIVACY.md>
+Privacy policy: <https://github.com/Glinbor10/streamore/blob/main/docs/PRIVACY.md>
 
 Contact: GitHub → Security tab → Report a vulnerability, <https://github.com/Glinbor10/streamore>.

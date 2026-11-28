@@ -1,0 +1,208 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:streamora/app/library.dart';
+import 'package:streamora/features/catalog/domain/media.dart';
+import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
+import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
+import 'package:streamora/features/catalog/presentation/movie_detail_screen.dart';
+import 'package:streamora/features/catalog/presentation/series_detail_screen.dart';
+import 'package:streamora/features/library/domain/library_item.dart';
+import 'package:streamora/shared/widgets/cards.dart';
+import 'package:streamora/shared/widgets/layout.dart';
+
+/// Local library: built-in Movies and Series folders first, then user folders.
+class LibraryScreen extends ConsumerStatefulWidget {
+  /// Creates the library screen.
+  const new({super.key});
+
+  @override
+  ConsumerState<LibraryScreen> createState() => _LibraryScreenState();
+}
+
+class _LibraryScreenState extends ConsumerState<LibraryScreen> {
+  String _folderId = LibraryFolder.movies;
+
+  Future<void> _createFolder(BuildContext context) async {
+    final controller = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('New folder'),
+        content: TextField(
+          key: const Key('library-folder-name'),
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(hintText: 'Folder name'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const Key('library-folder-save'),
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(controller.text.trim()),
+            child: const Text('Create'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || name.isEmpty) return;
+    await ref.read(libraryRepositoryProvider).createFolder(
+      LibraryFolder(
+        id: 'custom-${DateTime.now().microsecondsSinceEpoch}',
+        name: name,
+      ),
+    );
+    ref.invalidate(libraryStateProvider);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(libraryStateProvider).value;
+    final repo = ref.read(libraryRepositoryProvider);
+    final folders = state?.folders ??
+        [
+          LibraryFolder.defaultFor(LibraryKind.movie),
+          LibraryFolder.defaultFor(LibraryKind.series),
+        ];
+    final selected =
+        state != null && state.hasFolder(_folderId)
+            ? _folderId
+            : LibraryFolder.movies;
+    final items = state?.inFolder(selected) ?? const <LibraryItem>[];
+
+    final movies = ref.watch(moviesProvider).value ?? const <Movie>[];
+    final series = ref.watch(seriesListProvider).value ?? const <Series>[];
+    final movieById = <int, Movie>{for (final movie in movies) movie.id: movie};
+    final seriesById = <int, Series>{for (final show in series) show.id: show};
+
+    void openItem(LibraryItem item) {
+      final movie = movieById[item.id];
+      final show = seriesById[item.id];
+      if (movie != null) {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => MovieDetailScreen(movie: movie),
+          ),
+        );
+      } else if (show != null) {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => SeriesDetailScreen(series: show),
+          ),
+        );
+      }
+    }
+
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Row(
+              children: [
+                Text(
+                  'My list',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const Spacer(),
+                IconButton(
+                  key: const Key('library-new-folder'),
+                  tooltip: 'New folder',
+                  icon: const Icon(Icons.create_new_folder_outlined),
+                  onPressed: () => unawaited(_createFolder(context)),
+                ),
+              ],
+            ),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: 48,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              children: [
+                for (final folder in folders)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: FilterChip(
+                      key: Key('library-folder-${folder.id}'),
+                      label: Text(folder.name),
+                      selected: folder.id == selected,
+                      showCheckmark: false,
+                      onSelected: (_) => setState(() => _folderId = folder.id),
+                      onDeleted: folder.isDefault
+                          ? null
+                          : () => unawaited(
+                            repo.deleteFolder(folder.id).then((_) {
+                              ref.invalidate(libraryStateProvider);
+                              setState(() => _folderId = LibraryFolder.movies);
+                            }),
+                          ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        if (items.isEmpty)
+          const SliverFillRemaining(
+            hasScrollBody: false,
+            child: EmptyView(
+              message: 'Nothing saved here yet. Use “My list” on a title.',
+            ),
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, shellBottomPadding),
+            sliver: SliverGrid.builder(
+              gridDelegate: posterGridDelegate,
+              itemCount: items.length,
+              itemBuilder: (context, index) {
+                final item = items[index];
+                final movie = movieById[item.id];
+                final show = seriesById[item.id];
+                if (movie == null && show == null) {
+                  return const SizedBox.shrink();
+                }
+                return Stack(
+                  children: [
+                    PosterCard(
+                      title: movie?.title ?? show!.title,
+                      imageUrl: movie?.posterUrl ?? show?.coverUrl,
+                      subtitle: item.kind == LibraryKind.movie
+                          ? 'Movie'
+                          : 'Series',
+                      onTap: () => openItem(item),
+                    ),
+                    Positioned(
+                      right: 6,
+                      top: 6,
+                      child: IconButton.filledTonal(
+                        key: Key('library-remove-${item.key}'),
+                        tooltip: 'Remove from My list',
+                        icon: const Icon(Icons.bookmark_remove, size: 18),
+                        onPressed: () => unawaited(
+                          repo.remove(item.key).then(
+                            (_) => ref.invalidate(libraryStateProvider),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+      ],
+    );
+  }
+}

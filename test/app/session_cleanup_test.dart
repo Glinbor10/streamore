@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:streamora/app/library.dart';
 import 'package:streamora/app/session_cleanup.dart';
 import 'package:streamora/app/watched.dart';
 import 'package:streamora/features/auth/data/xtream_auth_repository.dart';
 import 'package:streamora/features/auth/domain/credential_store.dart';
 import 'package:streamora/features/auth/domain/credentials.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
+import 'package:streamora/features/library/domain/library_item.dart';
+import 'package:streamora/features/library/domain/library_repository.dart';
 import 'package:streamora/features/player/data/prefs_progress_repository.dart';
 import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/features/player/domain/watched_repository.dart';
@@ -50,6 +53,54 @@ class _FakeWatchedRepository implements WatchedRepository {
   }
 }
 
+class _FakeLibraryRepository implements LibraryRepository {
+  final List<LibraryItem> _items = [
+    const LibraryItem(
+      key: 'movie:1',
+      kind: LibraryKind.movie,
+      id: 1,
+      folderId: LibraryFolder.movies,
+      addedAtMs: 1,
+    ),
+  ];
+  int clears = 0;
+
+  @override
+  Future<List<LibraryItem>> all() async => _items;
+
+  @override
+  Future<List<LibraryFolder>> folders() async => [
+    LibraryFolder.defaultFor(LibraryKind.movie),
+    LibraryFolder.defaultFor(LibraryKind.series),
+  ];
+
+  @override
+  Future<bool> contains(String key) async =>
+      _items.any((item) => item.key == key);
+
+  @override
+  Future<void> add(LibraryItem item) async => _items.add(item);
+
+  @override
+  Future<void> remove(String key) async =>
+      _items.removeWhere((item) => item.key == key);
+
+  @override
+  Future<void> move(String key, String folderId) async {}
+
+  @override
+  Future<void> createFolder(LibraryFolder folder) async {}
+
+  @override
+  Future<void> deleteFolder(String folderId) async {}
+
+  @override
+  Future<void> clear() async {
+    clears++;
+    _items.clear();
+  }
+}
+
 WatchProgress _entry() => const WatchProgress(
   key: 'movie:1',
   kind: PlaybackKind.movie,
@@ -64,11 +115,13 @@ void main() {
   late String? blob;
   late PrefsProgressRepository progress;
   late _FakeWatchedRepository watched;
+  late _FakeLibraryRepository library;
   late int cacheClears;
 
   setUp(() async {
     blob = null;
     watched = _FakeWatchedRepository();
+    library = _FakeLibraryRepository();
     cacheClears = 0;
     progress = PrefsProgressRepository(
       reader: () async => blob,
@@ -85,6 +138,7 @@ void main() {
         ),
         progressRepositoryProvider.overrideWithValue(progress),
         watchedRepositoryProvider.overrideWithValue(watched),
+        libraryRepositoryProvider.overrideWithValue(library),
         imageCacheClearerProvider.overrideWithValue(() async => cacheClears++),
       ],
     );
@@ -92,8 +146,9 @@ void main() {
     return container;
   }
 
-  test('sign out removes credentials, progress, watched markers and artwork',
-      () async {
+  test(
+    'sign out removes credentials, progress, library, markers and artwork',
+    () async {
     final store = FakeCredentialStore()
       ..stored = const Credentials(
         server: 'http://fake.test',
@@ -109,6 +164,8 @@ void main() {
     expect(await progress.all(), isEmpty);
     expect(await watched.all(), isEmpty);
     expect(watched.clears, 1);
+    expect(await library.all(), isEmpty);
+    expect(library.clears, 1);
     expect(cacheClears, 1);
     expect(container.read(authControllerProvider).value, isNull);
   });
@@ -124,6 +181,8 @@ void main() {
       expect(await progress.all(), isNotEmpty);
       expect(await watched.all(), isNotEmpty);
       expect(watched.clears, 0);
+      expect(await library.all(), isNotEmpty);
+      expect(library.clears, 0);
       expect(cacheClears, 0);
     },
   );
