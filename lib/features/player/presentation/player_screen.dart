@@ -5,9 +5,13 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
+import 'package:streamora/app/watched.dart';
 import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/features/player/domain/progress_repository.dart';
 import 'package:streamora/features/player/domain/resume_policy.dart';
+import 'package:streamora/features/player/domain/seek.dart';
+import 'package:streamora/features/player/domain/watched_repository.dart';
+import 'package:streamora/features/player/presentation/player_orientation.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
 import 'package:streamora/shared/user_agent_client.dart';
 import 'package:streamora/shared/widgets/layout.dart';
@@ -33,6 +37,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   );
   late final VideoController _controller = VideoController(_player);
   late final ProgressRepository _repo = ref.read(progressRepositoryProvider);
+  late final WatchedRepository _watched = ref.read(watchedRepositoryProvider);
   late final ProviderContainer _container = ProviderScope.containerOf(context);
   late PlaybackTarget _target = widget.target;
   final List<StreamSubscription<Object?>> _subs = [];
@@ -45,6 +50,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   @override
   void initState() {
     super.initState();
+    unawaited(PlayerOrientation.enter());
     _subs
       ..add(_player.stream.position.listen((p) => _position = p))
       ..add(_player.stream.duration.listen((d) => _duration = d))
@@ -88,12 +94,20 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     }
   }
 
+  Future<void> _markWatched() async {
+    final key = _target.watchedKey;
+    if (key == null) return;
+    await _watched.setWatched(key, true);
+    _container.invalidate(watchedKeysProvider);
+  }
+
   Future<void> _save() async {
     final key = _target.progressKey;
     if (key == null) return;
     if (!ResumePolicy.shouldTrack(_position, _duration)) return;
     if (ResumePolicy.isFinished(_position, _duration)) {
       await _repo.remove(key);
+      await _markWatched();
     } else {
       await _repo.save(
         WatchProgress(
@@ -119,11 +133,17 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     }
   }
 
-  Future<void> _playNext() async {
-    final next = _target.upNext.first;
-    _target = next.withUpNext(_target.upNext.skip(1).toList());
-    _position = Duration.zero;
-    _duration = Duration.zero;
+  Future<void> _seekBy(Duration delta) => _player.seek(
+    seekBy(_position, delta, _duration),
+  );
+
+  Future<void> _switchTo(PlaybackTarget target) async {
+    setState(() {
+      _target = target;
+      _position = Duration.zero;
+      _duration = Duration.zero;
+      _ended = false;
+    });
     await _open();
   }
 
@@ -135,11 +155,28 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     }
     unawaited(_save());
     unawaited(_player.dispose());
+    unawaited(PlayerOrientation.exit());
     super.dispose();
   }
 
+  Widget _button({
+    required String key,
+    required String tooltip,
+    required IconData icon,
+    required VoidCallback onPressed,
+  }) => IconButton.filledTonal(
+    key: Key(key),
+    tooltip: tooltip,
+    icon: Icon(icon),
+    onPressed: onPressed,
+  );
+
   @override
   Widget build(BuildContext context) {
+    final isLive = _target.kind == PlaybackKind.live;
+    final previous = _target.previous;
+    final next = _target.upNext.isEmpty ? null : _target.upNext.first;
+
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
@@ -151,9 +188,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               alignment: Alignment.topLeft,
               child: Padding(
                 padding: const EdgeInsets.all(8),
-                child: IconButton.filledTonal(
+                child: _button(
+                  key: 'back',
                   tooltip: 'Back',
-                  icon: const Icon(Icons.arrow_back),
+                  icon: Icons.arrow_back,
                   onPressed: () => context.pop(),
                 ),
               ),
@@ -167,14 +205,76 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                 onRetry: _open,
               ),
             ),
-          if (_ended && _target.upNext.isNotEmpty)
+          if (!_failed && !isLive)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: SafeArea(
+                top: false,
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.black54,
+                        borderRadius: BorderRadius.circular(28),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (previous != null)
+                              _button(
+                                key: 'prev-episode',
+                                tooltip: 'Previous episode',
+                                icon: Icons.skip_previous,
+                                onPressed: () => unawaited(_switchTo(previous)),
+                              ),
+                            _button(
+                              key: 'seek-back',
+                              tooltip: 'Back 10 seconds',
+                              icon: Icons.replay_10,
+                              onPressed: () => unawaited(_seekBy(
+                                const Duration(seconds: -10),
+                              )),
+                            ),
+                            _button(
+                              key: 'seek-forward',
+                              tooltip: 'Forward 10 seconds',
+                              icon: Icons.forward_10,
+                              onPressed: () => unawaited(_seekBy(
+                                const Duration(seconds: 10),
+                              )),
+                            ),
+                            if (next != null)
+                              _button(
+                                key: 'next-episode',
+                                tooltip: 'Next episode',
+                                icon: Icons.skip_next,
+                                onPressed: () => unawaited(_switchTo(next)),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          if (_ended && next != null)
             Positioned(
               right: 24,
               bottom: 96,
               child: FilledButton.icon(
-                onPressed: _playNext,
+                key: const Key('next-prompt'),
+                onPressed: () => unawaited(_switchTo(next)),
                 icon: const Icon(Icons.skip_next),
-                label: Text('Next: ${_target.upNext.first.subtitle ?? ''}'),
+                label: Text('Next: ${next.subtitle ?? ''}'),
               ),
             ),
         ],

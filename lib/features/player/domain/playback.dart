@@ -27,6 +27,7 @@ class PlaybackTarget {
     this.subtitle,
     this.seriesId,
     this.upNext = const [],
+    this.previous,
   });
 
   /// Kind of content.
@@ -50,8 +51,15 @@ class PlaybackTarget {
   /// Episodes that follow this one, in playback order.
   final List<PlaybackTarget> upNext;
 
+  /// Episode that comes before this one, if any.
+  final PlaybackTarget? previous;
+
   /// Key under which progress is stored; null for live TV.
   String? get progressKey =>
+      kind == PlaybackKind.live ? null : '${kind.name}:$id';
+
+  /// Key under which the watched marker is stored; null for live TV.
+  String? get watchedKey =>
       kind == PlaybackKind.live ? null : '${kind.name}:$id';
 
   /// Copy with a different queue of following episodes.
@@ -62,7 +70,23 @@ class PlaybackTarget {
     url: url,
     subtitle: subtitle,
     seriesId: seriesId,
+    previous: previous,
     upNext: next,
+  );
+
+  /// Copy with explicit neighbours in the episode queue.
+  PlaybackTarget withNeighbours({
+    PlaybackTarget? previous,
+    List<PlaybackTarget>? upNext,
+  }) => PlaybackTarget(
+    kind: kind,
+    id: id,
+    title: title,
+    url: url,
+    subtitle: subtitle,
+    seriesId: seriesId,
+    previous: previous ?? this.previous,
+    upNext: upNext ?? this.upNext,
   );
 }
 

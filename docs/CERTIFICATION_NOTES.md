@@ -18,6 +18,7 @@ The app only connects to an Xtream server **explicitly entered by the user**. No
 - No user accounts are created by the developer.
 - Xtream credentials are stored locally with the platform secure storage (Windows Credential Manager / DPAPI) and are never logged or sent to a developer-operated server.
 - Watch progress is stored locally and contains no playback URLs or credentials.
+- Watched markers are local item identifiers only and are cleared on sign-out; they contain no content metadata, URLs or credentials.
 - `runFullTrust` is required because playback uses the Win32 `media_kit`/libmpv engine and credentials use the Windows Credential Manager.
 - Some Xtream providers only offer plain HTTP; the app allows the user to configure such a server. Traffic goes directly to the server the user chose.
 
