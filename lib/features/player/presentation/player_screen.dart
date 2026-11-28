@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +13,8 @@ import 'package:streamora/features/player/domain/resume_policy.dart';
 import 'package:streamora/features/player/domain/seek.dart';
 import 'package:streamora/features/player/domain/video_fit.dart';
 import 'package:streamora/features/player/domain/watched_repository.dart';
+import 'package:streamora/features/player/presentation/desktop_shortcuts.dart';
+import 'package:streamora/features/player/presentation/desktop_video_controls.dart';
 import 'package:streamora/features/player/presentation/player_orientation.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
 import 'package:streamora/shared/user_agent_client.dart';
@@ -181,6 +184,72 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     onPressed: onPressed,
   );
 
+  /// Windows uses mouse and keyboard instead of touch gestures.
+  bool get _isDesktop => defaultTargetPlatform == TargetPlatform.windows;
+
+  Widget _desktopControls(VideoState state) {
+    final isLive = _target.kind == PlaybackKind.live;
+    final previous = _target.previous;
+    final next = _target.upNext.isEmpty ? null : _target.upNext.first;
+    final player = _player;
+
+    final actions = DesktopShortcutActions(
+      play: () => unawaited(player.play()),
+      pause: () => unawaited(player.pause()),
+      playOrPause: () => unawaited(player.playOrPause()),
+      // Live streams have no seekable timeline; the seek bar is hidden too.
+      seek: isLive ? (_) {} : (delta) => unawaited(_seekBy(delta)),
+      volume: (delta) => unawaited(
+        player.setVolume(
+          (player.state.volume + delta).clamp(0.0, 100.0),
+        ),
+      ),
+      toggleFullscreen: () => unawaited(state.toggleFullscreen()),
+      exitFullscreen: () => unawaited(state.exitFullscreen()),
+      isFullscreen: state.isFullscreen,
+      close: () => context.pop(),
+      previousEpisode:
+          previous == null ? null : () => unawaited(_switchTo(previous)),
+      nextEpisode: next == null ? null : () => unawaited(_switchTo(next)),
+    );
+
+    return desktopVideoControls(
+      state: state,
+      actions: actions,
+      displaySeekBar: !isLive,
+      bottomButtonBar: [
+        if (previous != null)
+          desktopButton(
+            key: 'desktop-prev-episode',
+            tooltip: 'Previous episode (P)',
+            icon: Icons.skip_previous,
+            onPressed: () => unawaited(_switchTo(previous)),
+          ),
+        const Tooltip(
+          message: 'Play / Pause (Space)',
+          child: MaterialDesktopPlayOrPauseButton(),
+        ),
+        if (next != null)
+          desktopButton(
+            key: 'desktop-next-episode',
+            tooltip: 'Next episode (N)',
+            icon: Icons.skip_next,
+            onPressed: () => unawaited(_switchTo(next)),
+          ),
+        const Tooltip(
+          message: 'Volume (up / down arrows)',
+          child: MaterialDesktopVolumeButton(),
+        ),
+        const MaterialDesktopPositionIndicator(),
+        const Spacer(),
+        const Tooltip(
+          message: 'Full screen (F)',
+          child: MaterialDesktopFullscreenButton(),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isLive = _target.kind == PlaybackKind.live;
@@ -197,7 +266,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Video(controller: _controller, fit: fit),
+          Video(
+            controller: _controller,
+            fit: fit,
+            controls: _isDesktop ? _desktopControls : AdaptiveVideoControls,
+          ),
           SafeArea(
             child: Align(
               alignment: Alignment.topLeft,
@@ -234,7 +307,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                 onRetry: _open,
               ),
             ),
-          if (!_failed && !isLive)
+          // On mobile the native double-tap handles +/-10 s, and on Windows
+          // the arrow keys and the seek bar do. Extra buttons would duplicate
+          // both, so only episode switching needs an overlay on mobile.
+          if (!_failed &&
+              !isLive &&
+              !_isDesktop &&
+              (previous != null || next != null))
             Positioned(
               left: 0,
               right: 0,
@@ -264,22 +343,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                                 icon: Icons.skip_previous,
                                 onPressed: () => unawaited(_switchTo(previous)),
                               ),
-                            _button(
-                              key: 'seek-back',
-                              tooltip: 'Back 10 seconds',
-                              icon: Icons.replay_10,
-                              onPressed: () => unawaited(_seekBy(
-                                const Duration(seconds: -10),
-                              )),
-                            ),
-                            _button(
-                              key: 'seek-forward',
-                              tooltip: 'Forward 10 seconds',
-                              icon: Icons.forward_10,
-                              onPressed: () => unawaited(_seekBy(
-                                const Duration(seconds: 10),
-                              )),
-                            ),
                             if (next != null)
                               _button(
                                 key: 'next-episode',
