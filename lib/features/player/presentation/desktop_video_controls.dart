@@ -5,15 +5,14 @@ import 'package:streamora/shared/theme/app_theme.dart';
 
 /// Builds mouse-and-keyboard controls for the Windows player.
 ///
-/// The stock desktop controls already provide a seek bar you can click or
-/// drag, hover to reveal, and a full screen button. This adds tooltips and
-/// replaces the default 2-second arrow keys with the 10-second shortcuts used
-/// everywhere else in the app.
+/// media_kit's stock desktop controls are kept as-is: they already provide the
+/// playlist skip buttons, a clickable seek bar, hover to reveal, full screen
+/// and volume. This only adds tooltips, Streamore's blue seek bar and the
+/// 10-second shortcuts used everywhere else in the app.
 Widget desktopVideoControls({
   required VideoState state,
   required DesktopShortcutActions actions,
   required bool displaySeekBar,
-  required List<Widget> bottomButtonBar,
 }) {
   final theme = MaterialDesktopVideoControlsThemeData(
     displaySeekBar: displaySeekBar,
@@ -22,7 +21,6 @@ Widget desktopVideoControls({
     playAndPauseOnTap: true,
     keyboardShortcuts: desktopShortcuts(actions),
     controlsHoverDuration: const Duration(seconds: 4),
-    bottomButtonBar: bottomButtonBar,
     seekBarPositionColor: AppColors.accent,
     seekBarThumbColor: AppColors.accent,
   );
@@ -33,19 +31,3 @@ Widget desktopVideoControls({
     child: MaterialDesktopVideoControls(state),
   );
 }
-
-/// A tooltip-wrapped button that works inside the desktop controls overlay.
-Widget desktopButton({
-  required String key,
-  required String tooltip,
-  required IconData icon,
-  required VoidCallback onPressed,
-}) => Tooltip(
-  message: tooltip,
-  child: IconButton(
-    key: Key(key),
-    color: Colors.white,
-    icon: Icon(icon),
-    onPressed: onPressed,
-  ),
-);

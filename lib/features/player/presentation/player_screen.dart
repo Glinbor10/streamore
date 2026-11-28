@@ -14,7 +14,6 @@ import 'package:streamora/features/player/domain/video_fit.dart';
 import 'package:streamora/features/player/domain/watched_repository.dart';
 import 'package:streamora/features/player/presentation/desktop_shortcuts.dart';
 import 'package:streamora/features/player/presentation/desktop_video_controls.dart';
-import 'package:streamora/features/player/presentation/episode_switch_bar.dart';
 import 'package:streamora/features/player/presentation/player_navigation.dart';
 import 'package:streamora/features/player/presentation/player_orientation.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
@@ -46,14 +45,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   late final WatchedRepository _watched = ref.read(watchedRepositoryProvider);
   late final ProviderContainer _container = ProviderScope.containerOf(context);
   late PlaybackTarget _target = widget.target;
+  List<PlaybackTarget> _queue = const [];
+  int _queueIndex = 0;
   final List<StreamSubscription<Object?>> _subs = [];
   Timer? _saveTimer;
-  Timer? _episodeBarTimer;
-  bool _episodeBarVisible = true;
   Duration _position = Duration.zero;
   Duration _duration = Duration.zero;
   bool _failed = false;
-  bool _ended = false;
 
   @override
   void initState() {
@@ -69,7 +67,24 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       )
       ..add(
         _player.stream.completed.listen((done) {
-          if (done) unawaited(_onCompleted());
+          if (done) unawaited(_save());
+        }),
+      )
+      ..add(
+        _player.stream.playlist.listen((playlist) {
+          final i = playlist.index;
+          if (!mounted || i < 0 || i >= _queue.length || i == _queueIndex) {
+            return;
+          }
+          // Save the outgoing episode before switching target: media_kit may
+          // advance on its own when a playlist item finishes.
+          unawaited(_save());
+          setState(() {
+            _queueIndex = i;
+            _target = _queue[i];
+            _position = Duration.zero;
+            _duration = Duration.zero;
+          });
         }),
       );
     _saveTimer = Timer.periodic(
@@ -77,37 +92,38 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       (_) => unawaited(_save()),
     );
     unawaited(_open());
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _revealEpisodeBar();
-    });
-  }
-
-  /// Shows the episode bar briefly, then hides it until the next interaction.
-  void _revealEpisodeBar() {
-    if (!mounted) return;
-    setState(() => _episodeBarVisible = true);
-    _episodeBarTimer?.cancel();
-    _episodeBarTimer = Timer(const Duration(seconds: 4), () {
-      if (mounted) setState(() => _episodeBarVisible = false);
-    });
   }
 
   Future<void> _open() async {
-    if (mounted) {
-      setState(() {
-        _failed = false;
-        _ended = false;
-      });
-    }
+    final queue = playbackQueue(_target);
+    final index = queue.indexWhere(
+      (item) => item.kind == _target.kind && item.id == _target.id,
+    );
+    final queueIndex = index < 0 ? 0 : index;
+    if (mounted) setState(() => _failed = false);
+
     final key = _target.progressKey;
     final saved = key == null ? null : await _repo.get(key);
     final start = ResumePolicy.resumeAt(saved);
+    _queue = queue;
+    _queueIndex = queueIndex;
     try {
       await _player.open(
-        Media(
-          _target.url,
-          httpHeaders: {'User-Agent': xtreamUserAgent},
-          start: start == Duration.zero ? null : start,
+        Playlist(
+          [
+            for (final item in queue)
+              Media(
+                item.url,
+                httpHeaders: {'User-Agent': xtreamUserAgent},
+                start:
+                    item.kind == _target.kind &&
+                            item.id == _target.id &&
+                            start != Duration.zero
+                        ? start
+                        : null,
+              ),
+          ],
+          index: queueIndex,
         ),
       );
     } on Object {
@@ -147,13 +163,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     _container.invalidate(continueWatchingProvider);
   }
 
-  Future<void> _onCompleted() async {
-    await _save();
-    if (mounted && _target.upNext.isNotEmpty) {
-      setState(() => _ended = true);
-    }
-  }
-
   Future<void> _seekBy(Duration delta) => _player.seek(
     seekBy(_position, delta, _duration),
   );
@@ -167,21 +176,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     if (mounted) ref.invalidate(videoFitProvider);
   }
 
-  Future<void> _switchTo(PlaybackTarget target) async {
-    setState(() {
-      _target = target;
-      _position = Duration.zero;
-      _duration = Duration.zero;
-      _ended = false;
-    });
-    await _open();
-    _revealEpisodeBar();
-  }
-
   @override
   void dispose() {
     _saveTimer?.cancel();
-    _episodeBarTimer?.cancel();
     for (final s in _subs) {
       unawaited(s.cancel());
     }
@@ -208,8 +205,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 
   Widget _desktopControls(VideoState state) {
     final isLive = _target.kind == PlaybackKind.live;
-    final previous = _target.previous;
-    final next = _target.upNext.isEmpty ? null : _target.upNext.first;
     final player = _player;
 
     final actions = DesktopShortcutActions(
@@ -227,53 +222,20 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       exitFullscreen: () => unawaited(state.exitFullscreen()),
       isFullscreen: state.isFullscreen,
       close: () => popPlayer(context),
-      previousEpisode:
-          previous == null ? null : () => unawaited(_switchTo(previous)),
-      nextEpisode: next == null ? null : () => unawaited(_switchTo(next)),
+      // media_kit no-ops at the ends of the playlist.
+      previousEpisode: () => unawaited(player.previous()),
+      nextEpisode: () => unawaited(player.next()),
     );
 
     return desktopVideoControls(
       state: state,
       actions: actions,
       displaySeekBar: !isLive,
-      bottomButtonBar: [
-        if (previous != null)
-          desktopButton(
-            key: 'desktop-prev-episode',
-            tooltip: 'Previous (P): ${previous.subtitle ?? previous.title}',
-            icon: Icons.skip_previous,
-            onPressed: () => unawaited(_switchTo(previous)),
-          ),
-        const Tooltip(
-          message: 'Play / Pause (Space)',
-          child: MaterialDesktopPlayOrPauseButton(),
-        ),
-        if (next != null)
-          desktopButton(
-            key: 'desktop-next-episode',
-            tooltip: 'Next (N): ${next.subtitle ?? next.title}',
-            icon: Icons.skip_next,
-            onPressed: () => unawaited(_switchTo(next)),
-          ),
-        const Tooltip(
-          message: 'Volume (up / down arrows)',
-          child: MaterialDesktopVolumeButton(),
-        ),
-        const MaterialDesktopPositionIndicator(),
-        const Spacer(),
-        const Tooltip(
-          message: 'Full screen (F)',
-          child: MaterialDesktopFullscreenButton(),
-        ),
-      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final isLive = _target.kind == PlaybackKind.live;
-    final previous = _target.previous;
-    final next = _target.upNext.isEmpty ? null : _target.upNext.first;
     final videoFit = ref.watch(videoFitProvider).value ?? VideoFitMode.fill;
     final fit = switch (videoFit) {
       VideoFitMode.fill => BoxFit.cover,
@@ -332,46 +294,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               child: ErrorView(
                 message: 'This stream could not be played.',
                 onRetry: _open,
-              ),
-            ),
-          // Translucent: native controls still receive the tap, we only use
-          // it to bring the episode bar back after it auto-hides.
-          if (!_isDesktop)
-            Positioned.fill(
-              child: Listener(
-                behavior: HitTestBehavior.translucent,
-                onPointerDown: (_) => _revealEpisodeBar(),
-              ),
-            ),
-          // On mobile the native double-tap handles +/-10 s, and on Windows
-          // the arrow keys and the seek bar do. Extra buttons would duplicate
-          // both, so only episode switching needs an overlay on mobile.
-          if (!_failed &&
-              !isLive &&
-              !_isDesktop &&
-              !_ended &&
-              _episodeBarVisible &&
-              (previous != null || next != null))
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: EpisodeSwitchBar(
-                previous: previous,
-                next: next,
-                onPrevious: () => unawaited(_switchTo(previous!)),
-                onNext: () => unawaited(_switchTo(next!)),
-              ),
-            ),
-          if (_ended && next != null)
-            Positioned(
-              right: 24,
-              bottom: 96,
-              child: FilledButton.icon(
-                key: const Key('next-prompt'),
-                onPressed: () => unawaited(_switchTo(next)),
-                icon: const Icon(Icons.skip_next),
-                label: Text('Next ${episodeLabel(next)}'),
               ),
             ),
         ],
