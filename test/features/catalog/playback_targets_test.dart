@@ -65,6 +65,23 @@ void main() {
     expect(current.previous, isNull);
   });
 
+  test('playback queue hands media_kit every episode in order', () async {
+    final series = (await repo.series()).first;
+    final detail = await repo.seriesDetail(series);
+    final ordered = [
+      for (final s in detail.seasons) ...detail.episodesBySeason[s]!,
+    ];
+    final ids = ordered.map((e) => e.id).toList();
+
+    for (final episode in ordered) {
+      final target = episodeTarget(repo, detail, episode);
+      expect(playbackQueue(target).map((t) => t.id).toList(), ids);
+    }
+
+    final movie = movieTarget(repo, (await repo.movies()).first);
+    expect(playbackQueue(movie), [movie]);
+  });
+
   test('live target has no progress', () async {
     final channel = (await repo.liveChannels()).first;
     expect(liveTarget(repo, channel).progressKey, isNull);

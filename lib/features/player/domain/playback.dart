@@ -112,6 +112,23 @@ class PlaybackTarget {
   );
 }
 
+/// Full playback queue for [target], in playback order.
+///
+/// media_kit only shows its skip buttons when its playlist has more than one
+/// item, so episodes are handed over as a whole queue. Movies and live streams
+/// stay as a single item.
+List<PlaybackTarget> playbackQueue(PlaybackTarget target) {
+  if (target.kind != PlaybackKind.episode) return [target];
+  final before = <PlaybackTarget>[];
+  final seen = <int>{target.id};
+  var current = target.previous;
+  while (current != null && seen.add(current.id)) {
+    before.insert(0, current);
+    current = current.previous;
+  }
+  return [...before, target, ...target.upNext];
+}
+
 /// Saved watching position of a movie or episode.
 @immutable
 class WatchProgress {
