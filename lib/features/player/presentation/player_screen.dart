@@ -10,6 +10,7 @@ import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/features/player/domain/progress_repository.dart';
 import 'package:streamora/features/player/domain/resume_policy.dart';
 import 'package:streamora/features/player/domain/seek.dart';
+import 'package:streamora/features/player/domain/video_fit.dart';
 import 'package:streamora/features/player/domain/watched_repository.dart';
 import 'package:streamora/features/player/presentation/player_orientation.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
@@ -137,6 +138,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     seekBy(_position, delta, _duration),
   );
 
+  Future<void> _toggleVideoFit() async {
+    final repo = ref.read(videoFitRepositoryProvider);
+    final current = ref.read(videoFitProvider).value ?? VideoFitMode.fill;
+    await repo.save(
+      current == VideoFitMode.fill ? VideoFitMode.fit : VideoFitMode.fill,
+    );
+    if (mounted) ref.invalidate(videoFitProvider);
+  }
+
   Future<void> _switchTo(PlaybackTarget target) async {
     setState(() {
       _target = target;
@@ -176,23 +186,42 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     final isLive = _target.kind == PlaybackKind.live;
     final previous = _target.previous;
     final next = _target.upNext.isEmpty ? null : _target.upNext.first;
+    final videoFit = ref.watch(videoFitProvider).value ?? VideoFitMode.fill;
+    final fit = switch (videoFit) {
+      VideoFitMode.fill => BoxFit.cover,
+      VideoFitMode.fit => BoxFit.contain,
+    };
 
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Video(controller: _controller),
+          Video(controller: _controller, fit: fit),
           SafeArea(
             child: Align(
               alignment: Alignment.topLeft,
               child: Padding(
                 padding: const EdgeInsets.all(8),
-                child: _button(
-                  key: 'back',
-                  tooltip: 'Back',
-                  icon: Icons.arrow_back,
-                  onPressed: () => context.pop(),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _button(
+                      key: 'back',
+                      tooltip: 'Back',
+                      icon: Icons.arrow_back,
+                      onPressed: () => context.pop(),
+                    ),
+                    const SizedBox(width: 8),
+                    _button(
+                      key: 'video-fit',
+                      tooltip: videoFit == VideoFitMode.fill
+                          ? 'Show full image'
+                          : 'Fill screen',
+                      icon: Icons.aspect_ratio,
+                      onPressed: () => unawaited(_toggleVideoFit()),
+                    ),
+                  ],
                 ),
               ),
             ),
