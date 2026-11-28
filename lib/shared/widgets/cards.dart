@@ -92,7 +92,19 @@ class PosterCard extends StatelessWidget {
   }
 }
 
-/// 16:9 episode card.
+/// Visual state of an episode in a series list.
+enum EpisodeStatus {
+  /// Not played yet: still and synopsis stay hidden.
+  unwatched,
+
+  /// Started but not finished: still visible with saved progress.
+  watching,
+
+  /// Finished or manually marked as watched.
+  watched,
+}
+
+/// Episode card whose thumbnail fills the whole card height.
 class EpisodeCard extends StatelessWidget {
   /// Creates an episode card.
   const new({
@@ -102,7 +114,8 @@ class EpisodeCard extends StatelessWidget {
     this.imageUrl,
     this.duration,
     this.plot,
-    this.watched = false,
+    this.status = EpisodeStatus.unwatched,
+    this.progress,
     this.onToggleWatched,
     super.key,
   });
@@ -122,8 +135,11 @@ class EpisodeCard extends StatelessWidget {
   /// Short synopsis.
   final String? plot;
 
-  /// Whether this episode has been watched.
-  final bool watched;
+  /// Whether the episode is unwatched, in progress or watched.
+  final EpisodeStatus status;
+
+  /// Watched fraction shown while [status] is `watching`.
+  final double? progress;
 
   /// Called when the watched marker is toggled.
   final VoidCallback? onToggleWatched;
@@ -131,30 +147,30 @@ class EpisodeCard extends StatelessWidget {
   /// Called when tapped.
   final VoidCallback onTap;
 
+  bool get _hideSpoilers => status == EpisodeStatus.unwatched;
+
   @override
   Widget build(BuildContext context) {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
+        key: const Key('episode-card-body'),
         onTap: onTap,
-        child: Row(
-          children: [
-            SizedBox(
-              width: 160,
-              child: AspectRatio(
-                aspectRatio: 16 / 9,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: 160,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    if (watched)
-                      Artwork(
-                        title: title,
-                        imageUrl: imageUrl,
-                        showTitle: false,
-                      )
-                    else
+                    if (_hideSpoilers)
                       ImageFiltered(
-                        imageFilter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                        imageFilter: ui.ImageFilter.blur(
+                          sigmaX: 8,
+                          sigmaY: 8,
+                        ),
                         child: ExcludeSemantics(
                           child: Artwork(
                             title: title,
@@ -162,92 +178,141 @@ class EpisodeCard extends StatelessWidget {
                             showTitle: false,
                           ),
                         ),
+                      )
+                    else
+                      Artwork(
+                        title: title,
+                        imageUrl: imageUrl,
+                        showTitle: false,
                       ),
-                    if (!watched)
+                    Positioned(
+                      top: 6,
+                      left: 6,
+                      child: _StatusChip(status: status),
+                    ),
+                    if (status == EpisodeStatus.watching && progress != null)
                       Positioned(
-                        top: 6,
-                        right: 6,
-                        child: Tooltip(
-                          message: 'Hidden until watched',
-                          child: Icon(
-                            Icons.visibility_off,
-                            color: AppColors.text.withValues(alpha: 0.7),
-                            size: 20,
-                          ),
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: LinearProgressIndicator(
+                          value: progress,
+                          minHeight: 4,
+                          backgroundColor: Colors.black54,
                         ),
                       ),
                     Center(
                       child: Icon(
                         Icons.play_circle_outline,
-                        color: Colors.white.withValues(alpha: 0.7),
+                        color: AppColors.text.withValues(alpha: 0.75),
                         size: 36,
                       ),
                     ),
-                    if (watched)
-                      const Positioned(
-                        top: 6,
-                        left: 6,
-                        child: Icon(
-                          Icons.check_circle,
-                          color: AppColors.accent,
-                          size: 22,
-                        ),
-                      ),
                   ],
                 ),
               ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '$number. $title',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    if (duration != null)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                       Text(
-                        duration!,
-                        style: const TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 12,
-                        ),
-                      ),
-                    if (plot != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        watched ? plot! : 'Synopsis hidden to avoid spoilers',
-                        maxLines: 2,
+                        '$number. $title',
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 12,
-                        ),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
-                    ],
-                    if (onToggleWatched != null)
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: IconButton(
-                          key: Key('episode-watched-$number'),
-                          tooltip: watched
-                              ? 'Mark as unwatched'
-                              : 'Mark as watched',
-                          icon: Icon(
-                            watched
-                                ? Icons.check_circle
-                                : Icons.check_circle_outline,
-                            color: watched ? AppColors.accent : null,
+                      if (duration != null)
+                        Text(
+                          duration!,
+                          style: const TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 12,
                           ),
-                          onPressed: onToggleWatched,
                         ),
-                      ),
-                  ],
+                      if (plot != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          _hideSpoilers
+                              ? 'Synopsis hidden to avoid spoilers'
+                              : plot!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                      if (onToggleWatched != null)
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton.icon(
+                            key: Key('episode-watched-$number'),
+                            onPressed: onToggleWatched,
+                            icon: Icon(
+                              status == EpisodeStatus.watched
+                                  ? Icons.check_circle
+                                  : Icons.check_circle_outline,
+                              size: 18,
+                            ),
+                            label: Text(
+                              status == EpisodeStatus.watched
+                                  ? 'Mark unwatched'
+                                  : 'Mark watched',
+                            ),
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              foregroundColor: status == EpisodeStatus.watched
+                                  ? AppColors.accent
+                                  : AppColors.textMuted,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  const new({required this.status});
+
+  final EpisodeStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, label) = switch (status) {
+      EpisodeStatus.unwatched => (Icons.visibility_off, 'Unwatched'),
+      EpisodeStatus.watching => (Icons.play_arrow, 'Watching'),
+      EpisodeStatus.watched => (Icons.check, 'Watched'),
+    };
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 12, color: AppColors.accent),
+            const SizedBox(width: 3),
+            Text(
+              label,
+              style: const TextStyle(
+                color: AppColors.text,
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ],
