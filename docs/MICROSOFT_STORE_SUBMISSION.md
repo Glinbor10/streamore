@@ -21,7 +21,7 @@ Manual operativo para preparar y enviar Streamore a Microsoft Store **sin compra
 | Release enviada | `v0.6.3` (fix del User-Agent). No `v1.0.0`. |
 | Idiomas del listing | Inglés obligatorio; español opcional (España). Notas de certificación **siempre en inglés**. |
 | Telemetría | Ninguna. Solo log local saneado en Debug Console. |
-| M3U | Fuera de este envío; queda en `stash@{0}` para `v0.7.0`. |
+| M3U | Fuera de este envío; queda en `stash@{0}` para `v0.7.2`. |
 
 ### Verificación previa al envío
 
@@ -312,7 +312,7 @@ Built for Windows 10/11 (x64)
 2. Comprobar **Demo Mode**: catálogo ficticio y reproducción de un vídeo de Blender Foundation.
 3. Comprobar **login real** con el servidor del usuario (credenciales introducidas a mano; **no documentarlas aquí**).
 4. Comprobar reproducción de **un canal en vivo**. Películas/series pueden salir vacías si la licencia del proveedor tiene `portal_vod: no` / `portal_series: no`: no es un fallo de la app.
-5. `v0.7.0` incluye los controles del reproductor y la biblioteca local (`My list`); actualizar las capturas/descripción solo si se quiere destacar esas funciones. Si se decide seguir con M3U: recuperar `stash@{0}`, revisarlo, actualizar `docs/PRIVACY.md` y `docs/CERTIFICATION_NOTES.md`, y crear PR aparte para `v0.7.1`. La actualización llega como automática porque la identidad del paquete no cambia.
+5. `v0.7.0` incluye los controles del reproductor y la biblioteca local (`My list`); actualizar las capturas/descripción solo si se quiere destacar esas funciones. Si se decide seguir con M3U: recuperar `stash@{0}`, revisarlo, actualizar `docs/PRIVACY.md` y `docs/CERTIFICATION_NOTES.md`, y crear PR aparte para `v0.7.2`. La actualización llega como automática porque la identidad del paquete no cambia.
 
 ### Notas de git
 
