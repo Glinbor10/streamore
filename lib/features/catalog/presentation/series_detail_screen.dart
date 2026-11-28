@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:streamora/app/episode_status.dart';
 import 'package:streamora/app/library_toggle.dart';
 import 'package:streamora/app/watched.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
@@ -45,10 +46,20 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
     final series = widget.series;
     final detail = ref.watch(seriesDetailProvider(series));
     final watchedKeys = ref.watch(watchedKeysProvider).value ?? <String>{};
+    final episodeProgress =
+        ref.watch(episodeProgressProvider).value ?? const <String, double>{};
     final watchedRepo = ref.read(watchedRepositoryProvider);
     final isWide = MediaQuery.sizeOf(context).width >= desktopBreakpoint;
 
     bool isWatched(Episode e) => watchedKeys.contains('episode:${e.id}');
+
+    EpisodeStatus statusOf(Episode e) {
+      if (isWatched(e)) return EpisodeStatus.watched;
+      if (episodeProgress.containsKey('episode:${e.id}')) {
+        return EpisodeStatus.watching;
+      }
+      return EpisodeStatus.unwatched;
+    }
 
     Future<void> toggleWatched(Episode e) async {
       await watchedRepo.setWatched('episode:${e.id}', !isWatched(e));
@@ -202,7 +213,8 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
                         imageUrl: e.imageUrl,
                         duration: e.duration,
                         plot: e.plot,
-                        watched: isWatched(e),
+                        status: statusOf(e),
+                        progress: episodeProgress['episode:${e.id}'],
                         onToggleWatched: () => toggleWatched(e),
                         onTap: () => play(
                           context,

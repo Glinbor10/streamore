@@ -1,6 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/features/player/domain/playback.dart';
 
+/// Short label for an episode, without the title that would be cut off.
+String episodeLabel(PlaybackTarget target) {
+  final subtitle = target.subtitle;
+  if (subtitle == null || subtitle.isEmpty) return target.title;
+  final match = RegExp(r'\bE(\d+)\b').firstMatch(subtitle);
+  if (match != null) return 'Ep ${match.group(1)}';
+  return subtitle.split(' · ').first;
+}
+
 /// Compact bar that names the episode each button jumps to.
 class EpisodeSwitchBar extends StatelessWidget {
   /// Creates the bar from the neighbours of the current episode.
@@ -32,6 +41,38 @@ class EpisodeSwitchBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (previous == null && next == null) return const SizedBox.shrink();
+    final buttons = <Widget>[
+      if (previous != null)
+        FilledButton.tonal(
+          key: const Key('prev-episode'),
+          onPressed: onPrevious,
+          style: _style,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.skip_previous, size: 20),
+              const SizedBox(width: 6),
+              Text('Prev ${episodeLabel(previous!)}'),
+            ],
+          ),
+        ),
+      if (previous != null && next != null) const SizedBox(width: 16),
+      if (next != null)
+        FilledButton.tonal(
+          key: const Key('next-episode'),
+          onPressed: onNext,
+          style: _style,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.skip_next, size: 20),
+              const SizedBox(width: 6),
+              Text('Next ${episodeLabel(next!)}'),
+            ],
+          ),
+        ),
+    ];
+
     return SafeArea(
       top: false,
       child: Center(
@@ -45,57 +86,13 @@ class EpisodeSwitchBar extends StatelessWidget {
                 borderRadius: BorderRadius.circular(28),
               ),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (previous != null)
-                      Flexible(
-                        child: FilledButton.tonal(
-                          key: const Key('prev-episode'),
-                          onPressed: onPrevious,
-                          style: _style,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.skip_previous, size: 20),
-                              const SizedBox(width: 4),
-                              Flexible(
-                                child: Text(
-                                  'Prev: '
-                                  '${previous!.subtitle ?? previous!.title}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    if (next != null)
-                      Flexible(
-                        child: FilledButton.tonal(
-                          key: const Key('next-episode'),
-                          onPressed: onNext,
-                          style: _style,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.skip_next, size: 20),
-                              const SizedBox(width: 4),
-                              Flexible(
-                                child: Text(
-                                  'Next: '
-                                  '${next!.subtitle ?? next!.title}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
+                  children: buttons,
                 ),
               ),
             ),

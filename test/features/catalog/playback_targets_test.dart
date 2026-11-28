@@ -39,6 +39,32 @@ void main() {
     expect(last.previous?.id, ordered[ordered.length - 2].id);
   });
 
+  test('skip buttons keep working after several jumps', () async {
+    final series = (await repo.series()).first;
+    final detail = await repo.seriesDetail(series);
+    final ordered = [
+      for (final s in detail.seasons) ...detail.episodesBySeason[s]!,
+    ];
+    expect(ordered.length, greaterThanOrEqualTo(4));
+
+    var current = episodeTarget(repo, detail, ordered.first);
+    for (var i = 1; i < ordered.length; i++) {
+      expect(current.upNext, isNotEmpty);
+      current = current.upNext.first;
+      expect(current.id, ordered[i].id);
+      expect(current.previous?.id, ordered[i - 1].id);
+    }
+    expect(current.upNext, isEmpty);
+
+    for (var i = ordered.length - 2; i >= 0; i--) {
+      expect(current.previous, isNotNull);
+      current = current.previous!;
+      expect(current.id, ordered[i].id);
+      expect(current.upNext.first.id, ordered[i + 1].id);
+    }
+    expect(current.previous, isNull);
+  });
+
   test('live target has no progress', () async {
     final channel = (await repo.liveChannels()).first;
     expect(liveTarget(repo, channel).progressKey, isNull);

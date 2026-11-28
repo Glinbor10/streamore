@@ -67,7 +67,8 @@ void main() {
     ) async {
       await pumpDemo(tester, size);
       expect(find.byType(AdaptiveShell), findsOneWidget);
-      expect(find.text('Play'), findsWidgets);
+      expect(find.text('Search movies'), findsOneWidget);
+      expect(find.text('Play'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }

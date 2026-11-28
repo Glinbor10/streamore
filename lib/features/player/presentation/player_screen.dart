@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
@@ -16,8 +15,10 @@ import 'package:streamora/features/player/domain/watched_repository.dart';
 import 'package:streamora/features/player/presentation/desktop_shortcuts.dart';
 import 'package:streamora/features/player/presentation/desktop_video_controls.dart';
 import 'package:streamora/features/player/presentation/episode_switch_bar.dart';
+import 'package:streamora/features/player/presentation/player_navigation.dart';
 import 'package:streamora/features/player/presentation/player_orientation.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
+import 'package:streamora/features/player/presentation/video_controls_theme.dart';
 import 'package:streamora/shared/user_agent_client.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 
@@ -225,7 +226,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       toggleFullscreen: () => unawaited(state.toggleFullscreen()),
       exitFullscreen: () => unawaited(state.exitFullscreen()),
       isFullscreen: state.isFullscreen,
-      close: () => context.pop(),
+      close: () => popPlayer(context),
       previousEpisode:
           previous == null ? null : () => unawaited(_switchTo(previous)),
       nextEpisode: next == null ? null : () => unawaited(_switchTo(next)),
@@ -284,11 +285,19 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Video(
-            controller: _controller,
-            fit: fit,
-            controls: _isDesktop ? _desktopControls : AdaptiveVideoControls,
-          ),
+          if (_isDesktop)
+            Video(
+              controller: _controller,
+              fit: fit,
+              controls: _desktopControls,
+            )
+          else
+            mobileVideoControlsTheme(
+              Video(
+                controller: _controller,
+                fit: fit,
+              ),
+            ),
           SafeArea(
             child: Align(
               alignment: Alignment.topLeft,
@@ -301,7 +310,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                       key: 'back',
                       tooltip: 'Back',
                       icon: Icons.arrow_back,
-                      onPressed: () => context.pop(),
+                      onPressed: () => popPlayer(context),
                     ),
                     const SizedBox(width: 8),
                     _button(
@@ -362,7 +371,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                 key: const Key('next-prompt'),
                 onPressed: () => unawaited(_switchTo(next)),
                 icon: const Icon(Icons.skip_next),
-                label: Text('Next: ${next.subtitle ?? ''}'),
+                label: Text('Next ${episodeLabel(next)}'),
               ),
             ),
         ],
