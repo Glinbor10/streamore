@@ -126,10 +126,10 @@ Añadir inglés (obligatorio) y español (opcional). El título es `Streamore` e
 
 Campos por idioma: descripción, notas de versión (**vacío** en el primer envío), características (≤20 viñetas), capturas (≥1), descripción corta (≤270 caracteres recomendados), título corto, título de la voz, palabras clave (≤7, ≤40 caracteres cada una, ≤21 palabras en total), copyright, términos adicionales (vacío) y "Desarrollado por".
 
-**Palabras clave usadas (ES):** `reproductor de vídeo`, `reproductor multimedia`, `streaming`, `Xtream`, `OTT`, `canales en directo`, `IPTV`.
-**Palabras clave usadas (EN):** `video player`, `media player`, `streaming`, `Xtream`, `OTT`, `live channels`, `IPTV`.
+**Palabras clave usadas (ES):** `IPTV`, `IPTV player`, `live TV channels`, `reproductor IPTV`, `canales en vivo`, `TV en directo`, `reproductor de television` (16 palabras, ≤40 caracteres cada una).
+**Palabras clave usadas (EN):** las mismas, o `IPTV`, `IPTV player`, `live TV channels`, `video player`, `media player`, `Xtream`, `OTT` si la ficha en inglés ya usa esos términos.
 
-Regla de keywords: `IPTV` suelto es un término técnico legítimo y ayuda en búsquedas. **Nunca** `IPTV gratis`, `canales gratis`, `televisión gratis`, `ver TV sin pagar`, `piracy`, `crack`. Evitar también "free TV".
+Regla de keywords: `IPTV` suelto es un término técnico legítimo porque la app reproduce canales en vivo del servidor que configura el usuario. **Nunca** `IPTV gratis`, `canales gratis`, `televisión gratis`, `ver TV sin pagar`, `piracy`, `crack`. Evitar también "free TV" y marcas de terceros (por ejemplo Stremio o nombres de proveedores). No anunciar M3U, EPG ni debrid mientras no estén implementados.
 
 **Copyright:** `© 2026 Guillermo Linares Borrego`. **Desarrollado por:** `Glinbor10` (o el nombre legal).
 
@@ -157,6 +157,23 @@ Generados desde `assets/brand/icon-1024.png` con `System.Drawing` (azul marino `
 | Icono de la aplicación 1:1 | `icon-300.png`, `icon-150.png`, `icon-71.png` | 300/150/71 | Opcional; por defecto se usa el icono del paquete. |
 | Arte de superhéroe 16:9 | — | — | Solo con tráiler. Sin tráiler, dejar vacío. |
 | Imágenes de Xbox | — | — | Vacías: no distribuimos para Xbox. |
+
+### 2.6.1 Posicionamiento para quien busque «IPTV»
+
+Aplicar en la **siguiente actualización**, sin cambiar el paquete: Partner Center → **Iniciar actualización** → ficha de cada idioma.
+
+| Campo | Valor recomendado |
+|---|---|
+| Título corto (≤50) | `Streamore IPTV` (visible sobre todo en Xbox). |
+| Título de ordenación (≤255) | `Streamore IPTV player`. |
+| Descripción corta | «Streamore reproduce películas, series y canales en vivo (IPTV) con el proveedor que tú configures. No incluye canales, credenciales ni listas M3U. Demo Mode para probarlo sin iniciar sesión.» |
+| Descripción | Empezar con «Streamore es un reproductor de películas, series y canales en vivo (IPTV) que usa el catálogo de tu propio proveedor. No incluye contenido, credenciales ni listas M3U: tú decides qué servicio conectar.» El resto del texto del §5.1 sigue siendo válido. |
+| Características | Añadir `Reproductor de películas, series y canales en vivo (IPTV)` y `Usa tu propio proveedor: no incluye canales ni credenciales`. |
+| Keywords | Las 7 del bloque anterior, en la sección **Información adicional** de cada idioma. |
+
+No renombrar la app: cambiar el nombre reservado de una app publicada obligaría a cambiar también el manifiesto del paquete. Para una actualización solo de metadatos se reutiliza el MSIX ya certificado (`v0.6.3.0` o el que esté vigente) y se envía de nuevo a certificación. En **Notas para certificación** se puede indicar: `Metadata-only update to improve discoverability for IPTV-related searches. No functionality changes.`
+
+El ranking orgánico para un término competitivo como «IPTV» tarda; no comprar reseñas ni prometer canales incluidos.
 
 ### 2.7 Opciones de envío
 
@@ -295,7 +312,7 @@ Built for Windows 10/11 (x64)
 2. Comprobar **Demo Mode**: catálogo ficticio y reproducción de un vídeo de Blender Foundation.
 3. Comprobar **login real** con el servidor del usuario (credenciales introducidas a mano; **no documentarlas aquí**).
 4. Comprobar reproducción de **un canal en vivo**. Películas/series pueden salir vacías si la licencia del proveedor tiene `portal_vod: no` / `portal_series: no`: no es un fallo de la app.
-5. Si se decide seguir con M3U: recuperar `stash@{0}`, revisarlo, actualizar `docs/PRIVACY.md` y `docs/CERTIFICATION_NOTES.md`, y crear PR aparte para `v0.7.0`. La actualización llega como automática porque la identidad del paquete no cambia.
+5. `v0.7.0` incluye los controles del reproductor y la biblioteca local (`My list`); actualizar las capturas/descripción solo si se quiere destacar esas funciones. Si se decide seguir con M3U: recuperar `stash@{0}`, revisarlo, actualizar `docs/PRIVACY.md` y `docs/CERTIFICATION_NOTES.md`, y crear PR aparte para `v0.7.1`. La actualización llega como automática porque la identidad del paquete no cambia.
 
 ### Notas de git
 
