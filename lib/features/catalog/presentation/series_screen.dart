@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+import 'package:streamora/app/continue_watching.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
 import 'package:streamora/features/catalog/presentation/series_detail_screen.dart';
+import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/layout.dart';
@@ -58,6 +60,10 @@ class _SeriesContent extends ConsumerWidget {
             onSelected: notifier.selectCategory,
           ),
         ),
+        if (query.isEmpty)
+          const SliverToBoxAdapter(
+            child: ContinueWatchingSection(kind: PlaybackKind.episode),
+          ),
         if (filtered.isEmpty)
           const SliverFillRemaining(
             hasScrollBody: false,

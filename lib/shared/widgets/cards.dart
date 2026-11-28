@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/artwork.dart';
@@ -144,11 +146,40 @@ class EpisodeCard extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    Artwork(title: title, imageUrl: imageUrl, showTitle: false),
-                    const Center(
+                    if (watched)
+                      Artwork(
+                        title: title,
+                        imageUrl: imageUrl,
+                        showTitle: false,
+                      )
+                    else
+                      ImageFiltered(
+                        imageFilter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                        child: ExcludeSemantics(
+                          child: Artwork(
+                            title: title,
+                            imageUrl: imageUrl,
+                            showTitle: false,
+                          ),
+                        ),
+                      ),
+                    if (!watched)
+                      Positioned(
+                        top: 6,
+                        right: 6,
+                        child: Tooltip(
+                          message: 'Hidden until watched',
+                          child: Icon(
+                            Icons.visibility_off,
+                            color: AppColors.text.withValues(alpha: 0.7),
+                            size: 20,
+                          ),
+                        ),
+                      ),
+                    Center(
                       child: Icon(
                         Icons.play_circle_outline,
-                        color: Colors.white70,
+                        color: Colors.white.withValues(alpha: 0.7),
                         size: 36,
                       ),
                     ),
@@ -189,7 +220,7 @@ class EpisodeCard extends StatelessWidget {
                     if (plot != null) ...[
                       const SizedBox(height: 4),
                       Text(
-                        plot!,
+                        watched ? plot! : 'Synopsis hidden to avoid spoilers',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -260,8 +291,12 @@ class ChannelCard extends StatelessWidget {
                 children: [
                   Artwork(title: title, imageUrl: logoUrl, showTitle: false),
                   const Positioned(top: 8, left: 8, child: LiveBadge()),
-                  const Center(
-                    child: Icon(Icons.live_tv, color: Colors.white70, size: 32),
+                  Center(
+                    child: Icon(
+                      Icons.live_tv,
+                      color: AppColors.text.withValues(alpha: 0.7),
+                      size: 32,
+                    ),
                   ),
                 ],
               ),

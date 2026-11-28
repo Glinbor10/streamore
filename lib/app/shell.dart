@@ -6,6 +6,7 @@ import 'package:streamora/app/session_cleanup.dart';
 import 'package:streamora/features/catalog/presentation/live_screen.dart';
 import 'package:streamora/features/catalog/presentation/movies_screen.dart';
 import 'package:streamora/features/catalog/presentation/series_screen.dart';
+import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 import 'package:streamora/shared/widgets/logo.dart';
@@ -54,7 +55,9 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
 
   static const List<Widget> _screens = [
     LiveScreen(),
-    MoviesScreen(continueWatching: ContinueWatchingSection()),
+    MoviesScreen(
+      continueWatching: ContinueWatchingSection(kind: PlaybackKind.movie),
+    ),
     SeriesScreen(),
     LibraryScreen(),
   ];

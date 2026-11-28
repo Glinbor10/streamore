@@ -107,4 +107,21 @@ void main() {
     expect(find.byKey(const Key('library-new-folder')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('library header clears the app bar and its button works', (
+    tester,
+  ) async {
+    await pumpDemo(tester, const Size(1280, 800));
+    await tester.tap(find.byKey(const Key('nav-library')));
+    await tester.pumpAndSettle();
+
+    final top =
+        tester.getTopLeft(find.byKey(const Key('library-new-folder'))).dy;
+    expect(top, greaterThanOrEqualTo(kToolbarHeight - 1));
+
+    await tester.tap(find.byKey(const Key('library-new-folder')));
+    await tester.pumpAndSettle();
+    expect(find.text('New folder'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

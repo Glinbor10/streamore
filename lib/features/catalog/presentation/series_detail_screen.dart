@@ -13,11 +13,14 @@ import 'package:streamora/shared/widgets/layout.dart';
 
 /// Series detail with a season selector and 16:9 episode cards.
 class SeriesDetailScreen extends ConsumerStatefulWidget {
-  /// Creates the screen.
-  const new({required this.series, super.key});
+  /// Creates the screen. [onReady] runs once on the first frame.
+  const new({required this.series, this.onReady, super.key});
 
   /// The series to show.
   final Series series;
+
+  /// Hook for the app layer to open a requested episode after navigation.
+  final VoidCallback? onReady;
 
   @override
   ConsumerState<SeriesDetailScreen> createState() => _SeriesDetailState();
@@ -25,6 +28,17 @@ class SeriesDetailScreen extends ConsumerStatefulWidget {
 
 class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
   int? _season;
+
+  @override
+  void initState() {
+    super.initState();
+    final onReady = widget.onReady;
+    if (onReady != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) onReady();
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

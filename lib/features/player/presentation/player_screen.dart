@@ -15,6 +15,7 @@ import 'package:streamora/features/player/domain/video_fit.dart';
 import 'package:streamora/features/player/domain/watched_repository.dart';
 import 'package:streamora/features/player/presentation/desktop_shortcuts.dart';
 import 'package:streamora/features/player/presentation/desktop_video_controls.dart';
+import 'package:streamora/features/player/presentation/episode_switch_bar.dart';
 import 'package:streamora/features/player/presentation/player_orientation.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
 import 'package:streamora/shared/user_agent_client.dart';
@@ -46,6 +47,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   late PlaybackTarget _target = widget.target;
   final List<StreamSubscription<Object?>> _subs = [];
   Timer? _saveTimer;
+  Timer? _episodeBarTimer;
+  bool _episodeBarVisible = true;
   Duration _position = Duration.zero;
   Duration _duration = Duration.zero;
   bool _failed = false;
@@ -73,6 +76,19 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       (_) => unawaited(_save()),
     );
     unawaited(_open());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _revealEpisodeBar();
+    });
+  }
+
+  /// Shows the episode bar briefly, then hides it until the next interaction.
+  void _revealEpisodeBar() {
+    if (!mounted) return;
+    setState(() => _episodeBarVisible = true);
+    _episodeBarTimer?.cancel();
+    _episodeBarTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted) setState(() => _episodeBarVisible = false);
+    });
   }
 
   Future<void> _open() async {
@@ -158,11 +174,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       _ended = false;
     });
     await _open();
+    _revealEpisodeBar();
   }
 
   @override
   void dispose() {
     _saveTimer?.cancel();
+    _episodeBarTimer?.cancel();
     for (final s in _subs) {
       unawaited(s.cancel());
     }
@@ -221,7 +239,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
         if (previous != null)
           desktopButton(
             key: 'desktop-prev-episode',
-            tooltip: 'Previous episode (P)',
+            tooltip: 'Previous (P): ${previous.subtitle ?? previous.title}',
             icon: Icons.skip_previous,
             onPressed: () => unawaited(_switchTo(previous)),
           ),
@@ -232,7 +250,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
         if (next != null)
           desktopButton(
             key: 'desktop-next-episode',
-            tooltip: 'Next episode (N)',
+            tooltip: 'Next (N): ${next.subtitle ?? next.title}',
             icon: Icons.skip_next,
             onPressed: () => unawaited(_switchTo(next)),
           ),
@@ -307,55 +325,33 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                 onRetry: _open,
               ),
             ),
+          // Translucent: native controls still receive the tap, we only use
+          // it to bring the episode bar back after it auto-hides.
+          if (!_isDesktop)
+            Positioned.fill(
+              child: Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerDown: (_) => _revealEpisodeBar(),
+              ),
+            ),
           // On mobile the native double-tap handles +/-10 s, and on Windows
           // the arrow keys and the seek bar do. Extra buttons would duplicate
           // both, so only episode switching needs an overlay on mobile.
           if (!_failed &&
               !isLive &&
               !_isDesktop &&
+              !_ended &&
+              _episodeBarVisible &&
               (previous != null || next != null))
             Positioned(
               left: 0,
               right: 0,
               bottom: 0,
-              child: SafeArea(
-                top: false,
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: Colors.black54,
-                        borderRadius: BorderRadius.circular(28),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (previous != null)
-                              _button(
-                                key: 'prev-episode',
-                                tooltip: 'Previous episode',
-                                icon: Icons.skip_previous,
-                                onPressed: () => unawaited(_switchTo(previous)),
-                              ),
-                            if (next != null)
-                              _button(
-                                key: 'next-episode',
-                                tooltip: 'Next episode',
-                                icon: Icons.skip_next,
-                                onPressed: () => unawaited(_switchTo(next)),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+              child: EpisodeSwitchBar(
+                previous: previous,
+                next: next,
+                onPrevious: () => unawaited(_switchTo(previous!)),
+                onNext: () => unawaited(_switchTo(next!)),
               ),
             ),
           if (_ended && next != null)
