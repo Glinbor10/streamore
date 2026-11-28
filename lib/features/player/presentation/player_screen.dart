@@ -197,7 +197,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       play: () => unawaited(player.play()),
       pause: () => unawaited(player.pause()),
       playOrPause: () => unawaited(player.playOrPause()),
-      seek: (delta) => unawaited(_seekBy(delta)),
+      // Live streams have no seekable timeline; the seek bar is hidden too.
+      seek: isLive ? (_) {} : (delta) => unawaited(_seekBy(delta)),
       volume: (delta) => unawaited(
         player.setVolume(
           (player.state.volume + delta).clamp(0.0, 100.0),
