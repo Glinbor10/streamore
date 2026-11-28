@@ -1,9 +1,9 @@
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:streamora/app/library.dart';
 import 'package:streamora/app/watched.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
-
 
 /// Empties the cached artwork. Override in tests.
 final imageCacheClearerProvider = Provider<Future<void> Function()>(
@@ -29,11 +29,17 @@ Future<void> signOut(ProviderContainer container) async {
     // Best effort: credentials are already gone.
   }
   try {
+    await container.read(libraryRepositoryProvider).clear();
+  } on Object {
+    // Best effort: credentials are already gone.
+  }
+  try {
     await container.read(imageCacheClearerProvider)();
   } on Object {
     // Best effort.
   }
   container
     ..invalidate(continueWatchingProvider)
-    ..invalidate(watchedKeysProvider);
+    ..invalidate(watchedKeysProvider)
+    ..invalidate(libraryStateProvider);
 }

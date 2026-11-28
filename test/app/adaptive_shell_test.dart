@@ -3,12 +3,14 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:streamora/app/library.dart';
 import 'package:streamora/app/session_cleanup.dart';
 import 'package:streamora/app/shell.dart';
 import 'package:streamora/features/auth/data/xtream_auth_repository.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/features/catalog/data/demo_catalog_repository.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
+import 'package:streamora/features/library/data/prefs_library_repository.dart';
 import 'package:streamora/features/player/data/prefs_progress_repository.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
 import 'package:streamora/main.dart';
@@ -27,6 +29,12 @@ Future<void> pumpDemo(WidgetTester tester, Size size) async {
         imageCacheClearerProvider.overrideWithValue(() async {}),
         progressRepositoryProvider.overrideWithValue(
           PrefsProgressRepository(
+            reader: Future.value,
+            writer: (_) => Future.value(),
+          ),
+        ),
+        libraryRepositoryProvider.overrideWithValue(
+          PrefsLibraryRepository(
             reader: Future.value,
             writer: (_) => Future.value(),
           ),
@@ -85,6 +93,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Search channels'), findsOneWidget);
     expect(find.text('LIVE'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('library tab shows the built-in folders', (tester) async {
+    await pumpDemo(tester, const Size(1280, 800));
+    await tester.tap(find.byKey(const Key('nav-library')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('My list'), findsWidgets);
+    expect(find.byKey(const Key('library-folder-movies')), findsOneWidget);
+    expect(find.byKey(const Key('library-folder-series')), findsOneWidget);
+    expect(find.byKey(const Key('library-new-folder')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
