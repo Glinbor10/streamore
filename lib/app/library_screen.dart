@@ -25,41 +25,27 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   String _folderId = LibraryFolder.movies;
 
   Future<void> _createFolder(BuildContext context) async {
-    final controller = TextEditingController();
     final name = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Nueva carpeta'),
-        content: TextField(
-          key: const Key('library-folder-name'),
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(hintText: 'Nombre de la carpeta'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            key: const Key('library-folder-save'),
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(controller.text.trim()),
-            child: const Text('Crear'),
-          ),
-        ],
-      ),
+      builder: (_) => const _FolderNameDialog(),
     );
-    controller.dispose();
     if (name == null || name.isEmpty) return;
-    await ref
-        .read(libraryRepositoryProvider)
-        .createFolder(
-          LibraryFolder(
-            id: 'custom-${DateTime.now().microsecondsSinceEpoch}',
-            name: name,
-          ),
-        );
+    try {
+      await ref
+          .read(libraryRepositoryProvider)
+          .createFolder(
+            LibraryFolder(
+              id: 'custom-${DateTime.now().microsecondsSinceEpoch}',
+              name: name,
+            ),
+          );
+    } on Object {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo crear la carpeta.')),
+      );
+      return;
+    }
     ref.invalidate(libraryStateProvider);
   }
 
@@ -230,4 +216,42 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       ],
     );
   }
+}
+
+class _FolderNameDialog extends StatefulWidget {
+  const new();
+
+  @override
+  State<_FolderNameDialog> createState() => _FolderNameDialogState();
+}
+
+class _FolderNameDialogState extends State<_FolderNameDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Nueva carpeta'),
+    content: TextField(
+      key: const Key('library-folder-name'),
+      controller: _controller,
+      decoration: const InputDecoration(hintText: 'Nombre de la carpeta'),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton(
+        key: const Key('library-folder-save'),
+        onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
+        child: const Text('Crear'),
+      ),
+    ],
+  );
 }
