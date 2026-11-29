@@ -87,12 +87,9 @@ class MovieDetailScreen extends ConsumerWidget {
                         movieTarget(ref.read(catalogRepositoryProvider), movie),
                       ),
                       icon: const Icon(Icons.play_arrow),
-                      label: const Text('Play'),
+                      label: const Text('Reproducir'),
                     ),
-                    LibraryToggleButton(
-                      kind: LibraryKind.movie,
-                      id: movie.id,
-                    ),
+                    LibraryToggleButton(kind: LibraryKind.movie, id: movie.id),
                   ],
                 ),
                 if (plot != null) ...[
@@ -102,7 +99,7 @@ class MovieDetailScreen extends ConsumerWidget {
                 if (detail?.cast != null) ...[
                   const SizedBox(height: 16),
                   Text(
-                    'Cast: ${detail!.cast}',
+                    'Reparto: ${detail!.cast}',
                     style: const TextStyle(color: AppColors.textMuted),
                   ),
                 ],

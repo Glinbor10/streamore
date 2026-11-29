@@ -15,7 +15,7 @@
     <DisplayName>Streamore</DisplayName>
     <PublisherDisplayName>Glinbor10</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
-    <Description>Generic OTT player with a Netflix-style interface. No content is included: use Demo Mode or connect your own Xtream provider.</Description>
+    <Description>Reproductor OTT genérico con una interfaz estilo Netflix. No incluye contenido: usa el Modo demo o conecta tu propio proveedor Xtream.</Description>
   </Properties>
 
   <Dependencies>
@@ -31,7 +31,7 @@
     <Application Id="App" Executable="streamora.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
         DisplayName="Streamore"
-        Description="Generic OTT player. No content is bundled; use Demo Mode or your own Xtream provider."
+        Description="Reproductor OTT genérico. No incluye contenido; usa el Modo demo o tu propio proveedor Xtream."
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png">

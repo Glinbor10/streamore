@@ -67,8 +67,8 @@ void main() {
     ) async {
       await pumpDemo(tester, size);
       expect(find.byType(AdaptiveShell), findsOneWidget);
-      expect(find.text('Search movies'), findsOneWidget);
-      expect(find.text('Play'), findsNothing);
+      expect(find.text('Buscar películas'), findsOneWidget);
+      expect(find.text('Reproducir'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
@@ -89,11 +89,11 @@ void main() {
     await pumpDemo(tester, const Size(1280, 800));
     await tester.tap(find.byKey(const Key('nav-series')));
     await tester.pumpAndSettle();
-    expect(find.text('Search series'), findsOneWidget);
+    expect(find.text('Buscar series'), findsOneWidget);
     await tester.tap(find.byKey(const Key('nav-live')));
     await tester.pumpAndSettle();
-    expect(find.text('Search channels'), findsOneWidget);
-    expect(find.text('LIVE'), findsWidgets);
+    expect(find.text('Buscar canales'), findsOneWidget);
+    expect(find.text('EN DIRECTO'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 
@@ -102,7 +102,7 @@ void main() {
     await tester.tap(find.byKey(const Key('nav-library')));
     await tester.pumpAndSettle();
 
-    expect(find.text('My list'), findsWidgets);
+    expect(find.text('Mi lista'), findsWidgets);
     expect(find.byKey(const Key('library-folder-movies')), findsOneWidget);
     expect(find.byKey(const Key('library-folder-series')), findsOneWidget);
     expect(find.byKey(const Key('library-new-folder')), findsOneWidget);
@@ -116,13 +116,14 @@ void main() {
     await tester.tap(find.byKey(const Key('nav-library')));
     await tester.pumpAndSettle();
 
-    final top =
-        tester.getTopLeft(find.byKey(const Key('library-new-folder'))).dy;
+    final top = tester
+        .getTopLeft(find.byKey(const Key('library-new-folder')))
+        .dy;
     expect(top, greaterThanOrEqualTo(kToolbarHeight - 1));
 
     await tester.tap(find.byKey(const Key('library-new-folder')));
     await tester.pumpAndSettle();
-    expect(find.text('New folder'), findsOneWidget);
+    expect(find.text('Nueva carpeta'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

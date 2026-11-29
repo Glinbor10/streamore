@@ -53,7 +53,7 @@ class ContinueWatchingSection extends ConsumerWidget {
             PosterCard(
               title: movie.title,
               imageUrl: movie.posterUrl,
-              subtitle: 'Resume',
+              subtitle: 'Reanudar',
               progress: p.fraction,
               onTap: () => play(
                 context,
@@ -78,7 +78,7 @@ class ContinueWatchingSection extends ConsumerWidget {
     }
     if (cards.isEmpty) return const SizedBox.shrink();
     return SectionRow(
-      title: 'Continue watching',
+      title: 'Seguir viendo',
       itemCount: cards.length,
       itemBuilder: (_, i) => cards[i],
     );

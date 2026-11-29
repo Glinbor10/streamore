@@ -1,70 +1,56 @@
-# Privacy Policy — Streamore
+# Política de privacidad — Streamore
 
-**Last updated:** 2026-11-28
+**Última actualización:** 2026-11-28
 
-Streamore is a generic OTT player developed by Guillermo Linares Borrego ("the developer"). This policy describes what data the Windows and Android apps handle.
+Streamore es un reproductor OTT genérico desarrollado por Guillermo Linares Borrego («el desarrollador»). Esta política describe qué datos manejan las apps de Windows y Android.
 
-## Data collected by the developer
+## Datos recopilados por el desarrollador
 
-None. The app contains **no telemetry, analytics, advertising identifiers, crash reporting, usage statistics, accounts created by us, or in-app purchases**. We do not operate any backend that receives your data.
+Ninguno. La app **no contiene telemetría, analítica, identificadores publicitarios, informes de fallos, estadísticas de uso, cuentas creadas por nosotros ni compras integradas**. El desarrollador no opera ningún servidor que reciba tus datos.
 
-## Data you provide
+## Datos que aportas
 
-If you choose to connect your own Xtream provider, you enter a **server URL, username and password**. These values:
+Si decides conectar tu propio proveedor Xtream, introduces la **URL del servidor, el usuario y la contraseña**. Estos valores:
 
-- are stored **locally on your device** using the platform secure storage (Windows Credential Manager / DPAPI on Windows, encrypted preferences on Android);
-- are used only to authenticate against **the server you entered** and to request the catalog and streams you select;
-- are never logged and are never sent to any server operated by the developer (there is none);
-- can be removed at any time by clearing your credentials in the app or by uninstalling it.
+- se guardan **solo en tu dispositivo** mediante el almacenamiento seguro del sistema (Windows Credential Manager / DPAPI en Windows, preferencias cifradas en Android);
+- se usan únicamente para autenticarte contra **el servidor que indicaste** y para pedir el catálogo y las emisiones que seleccionas;
+- nunca se registran ni se envían a un servidor del desarrollador (no existe);
+- puedes eliminarlos en cualquier momento borrando tus credenciales en la app o desinstalándola.
 
-**Demo Mode** requires no account and stores no credentials.
+El **Modo demo** no requiere cuenta ni guarda credenciales.
 
-## Data stored locally
+## Datos guardados localmente
 
-- **Watch progress** (item identifier, position and timestamp) is kept in local app preferences. It does not contain credentials or playback URLs.
-- **Watched markers** (local item identifiers only, for example `episode:42`) are kept in local app preferences so the app can show which movies and episodes you have finished. They contain no title, URL or credential and are removed when you sign out.
-- **My list** stores the movies and series you save, organized into the built-in Movies and Series folders and any folders you create. Only local identifiers, folder names and save timestamps are kept; titles and artwork are read from the catalog when you open the list. The list is removed when you sign out.
-- **Video fit preference** (fill the screen or show the full frame) is kept in local app preferences. It contains no account, content or network data.
-- The media player and image cache may store media data locally to speed up playback.
+- **Progreso de reproducción** (identificador del contenido, posición y fecha): se guarda en las preferencias locales de la app. No contiene credenciales ni URLs de reproducción.
+- **Marcadores de visto** (solo identificadores locales, por ejemplo `episode:42`): se guardan en las preferencias locales para mostrar qué películas y episodios has terminado. No contienen título, URL ni credencial y se eliminan al cerrar sesión.
+- **Mi lista** guarda las películas y series que añades, organizadas en las carpetas integradas de Películas y Series y en las carpetas que crees. Solo se conservan identificadores locales, nombres de carpetas y fechas; los títulos y las carátulas se leen del catálogo al abrir la lista. La lista se elimina al cerrar sesión.
+- **Preferencia de ajuste de vídeo** (llenar la pantalla o mostrar la imagen completa): se guarda en las preferencias locales. No contiene datos de cuenta, contenido ni red.
+- El reproductor y la caché de imágenes pueden guardar datos multimedia localmente para acelerar la reproducción.
 
-All of this stays on your device and is removed when you uninstall the app.
+Todo esto permanece en tu dispositivo y se elimina al desinstalar la app.
 
-## Network access
+## Acceso a red
 
-The app communicates only with:
+La app solo se comunica con:
 
-1. the Xtream server **you** configured, and
-2. public URLs used by Demo Mode (open films from the Blender Foundation).
+1. el servidor Xtream **que tú** configuraste, y
+2. las URLs públicas que usa el Modo demo (películas abiertas de Blender Foundation).
 
-Some Xtream providers offer only plain HTTP. If you configure such a server, traffic to it is not encrypted. The developer does not proxy, record or inspect that traffic.
+Algunos proveedores Xtream solo ofrecen HTTP sin cifrar. Si configuras ese tipo de servidor, el tráfico hacia él no está cifrado. El desarrollador no intercepta, registra ni inspecciona ese tráfico.
 
-## Third-party components
+## Componentes de terceros
 
-Playback uses [media_kit](https://github.com/media-kit/media-kit) with libmpv (LGPL-2.1+). Demo Mode streams open films by the [Blender Foundation](https://www.blender.org/about/projects/) (CC BY). Their respective terms apply to those components.
+La reproducción usa [media_kit](https://github.com/media-kit/media-kit) con libmpv (LGPL-2.1+). El Modo demo reproduce películas abiertas de [Blender Foundation](https://www.blender.org/about/projects/) (CC BY). Sus respectivos términos se aplican a esos componentes.
 
-## Your choices
+## Tus opciones
 
-- Use **Demo Mode** instead of signing in.
-- Clear your credentials in the app, or uninstall it to remove all locally stored data.
+- Usa el **Modo demo** en lugar de iniciar sesión.
+- Borra tus credenciales en la app o desinstálala para eliminar todos los datos guardados localmente.
 
-## Contact
+## Contacto
 
-For privacy questions, contact the developer privately via **GitHub → Security tab → Report a vulnerability** at <https://github.com/Glinbor10/streamore>.
+Para preguntas sobre privacidad, contacta con el desarrollador de forma privada mediante **GitHub → pestaña Security → Report a vulnerability** en <https://github.com/Glinbor10/streamore>.
 
-## Changes
+## Cambios
 
-Updates to this policy will be published at this same URL.
-
----
-
-## Versión en español
-
-**Datos recopilados por el desarrollador:** ninguno. La app no tiene telemetría, analítica, publicidad, estadísticas de uso, cuentas propias ni compras integradas. El desarrollador no opera ningún servidor que reciba tus datos.
-
-**Datos que aportás:** si conectás tu propio proveedor Xtream, ingresás servidor, usuario y contraseña. Se guardan **solo en tu dispositivo** mediante almacenamiento seguro del sistema (Windows Credential Manager / DPAPI en Windows), se usan únicamente para autenticarte contra **ese servidor** y nunca se registran ni se envían a un servidor del desarrollador. El **Demo Mode** no pide credenciales.
-
-**Datos locales:** el progreso de reproducción y la caché multimedia se guardan localmente; no incluyen credenciales ni URLs de reproducción. Se eliminan al desinstalar la app.
-
-**Red:** la app solo se conecta al servidor que configuraste y a las URLs públicas de los videos de demostración de Blender Foundation. Algunos proveedores usan HTTP sin cifrar; en ese caso el tráfico hacia ese proveedor no está cifrado.
-
-**Contacto:** GitHub → pestaña Security → Report a vulnerability, en <https://github.com/Glinbor10/streamore>.
+Las actualizaciones de esta política se publicarán en esta misma URL.

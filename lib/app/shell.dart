@@ -29,13 +29,13 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
   static const List<NavItem> _items = [
     NavItem(
       id: 'live',
-      label: 'Live TV',
+      label: 'TV en directo',
       icon: Icons.live_tv_outlined,
       selectedIcon: Icons.live_tv,
     ),
     NavItem(
       id: 'movies',
-      label: 'Movies',
+      label: 'Películas',
       icon: Icons.movie_outlined,
       selectedIcon: Icons.movie,
     ),
@@ -47,7 +47,7 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
     ),
     NavItem(
       id: 'library',
-      label: 'My list',
+      label: 'Mi lista',
       icon: Icons.bookmark_border,
       selectedIcon: Icons.bookmark,
     ),
@@ -116,7 +116,7 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
         actions: [
           IconButton(
             key: const Key('logout'),
-            tooltip: 'Sign out',
+            tooltip: 'Cerrar sesión',
             icon: const Icon(Icons.logout),
             onPressed: () => signOut(ProviderScope.containerOf(context)),
           ),

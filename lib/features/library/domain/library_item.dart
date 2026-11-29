@@ -83,7 +83,7 @@ class LibraryFolder {
   /// Built-in folder for [kind].
   // ignore: prefer_constructors_over_static_methods
   static LibraryFolder defaultFor(LibraryKind kind) => switch (kind) {
-    LibraryKind.movie => const LibraryFolder(id: movies, name: 'Movies'),
+    LibraryKind.movie => const LibraryFolder(id: movies, name: 'Películas'),
     LibraryKind.series => const LibraryFolder(id: series, name: 'Series'),
   };
 
@@ -106,10 +106,7 @@ class LibraryFolder {
   static String defaultId(LibraryKind kind) => defaultFor(kind).id;
 
   /// Serializes this folder to JSON.
-  Map<String, Object?> toJson() => <String, Object?>{
-    'id': id,
-    'name': name,
-  };
+  Map<String, Object?> toJson() => <String, Object?>{'id': id, 'name': name};
 
   /// Parses a folder, returning null for malformed or built-in data.
   static LibraryFolder? fromJson(Object? value) {
@@ -140,10 +137,9 @@ class LibraryState {
   bool contains(String key) => items.any((item) => item.key == key);
 
   /// Items of [folderId], newest first.
-  List<LibraryItem> inFolder(String folderId) => items
-      .where((item) => item.folderId == folderId)
-      .toList()
-      ..sort((a, b) => b.addedAtMs.compareTo(a.addedAtMs));
+  List<LibraryItem> inFolder(String folderId) =>
+      items.where((item) => item.folderId == folderId).toList()
+        ..sort((a, b) => b.addedAtMs.compareTo(a.addedAtMs));
 
   /// Whether [folderId] still exists in this snapshot.
   bool hasFolder(String folderId) =>

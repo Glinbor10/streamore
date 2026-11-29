@@ -22,7 +22,7 @@ abstract final class XtreamMappers {
       if (i.streamId != null)
         LiveChannel(
           id: i.streamId!,
-          title: _clean(i.name) ?? 'Channel ${i.streamId}',
+          title: _clean(i.name) ?? 'Canal ${i.streamId}',
           logoUrl: _clean(i.streamIcon),
           categoryId: i.categoryId ?? _first(i.categoryIds),
         ),
@@ -34,7 +34,7 @@ abstract final class XtreamMappers {
       if (i.streamId != null)
         Movie(
           id: i.streamId!,
-          title: _clean(i.name) ?? _clean(i.title) ?? 'Movie ${i.streamId}',
+          title: _clean(i.name) ?? _clean(i.title) ?? 'Película ${i.streamId}',
           posterUrl: _clean(i.streamIcon),
           categoryId: i.categoryId ?? _first(i.categoryIds),
           year: _clean(i.year),
@@ -49,7 +49,7 @@ abstract final class XtreamMappers {
       if (i.seriesId != null)
         Series(
           id: i.seriesId!,
-          title: _clean(i.name) ?? _clean(i.title) ?? 'Series ${i.seriesId}',
+          title: _clean(i.name) ?? _clean(i.title) ?? 'Serie ${i.seriesId}',
           coverUrl: _clean(i.cover),
           backdropUrl: _first(i.backdropPath),
           categoryId: i.categoryId ?? _first(i.categoryIds),
@@ -86,7 +86,7 @@ abstract final class XtreamMappers {
             id: e.id!,
             season: season,
             number: e.episodeNum ?? 0,
-            title: _clean(e.title) ?? 'Episode ${e.episodeNum ?? ''}'.trim(),
+            title: _clean(e.title) ?? 'Episodio ${e.episodeNum ?? ''}'.trim(),
             imageUrl: _clean(e.info.movieImage) ?? _clean(e.info.coverBig),
             plot: _clean(e.info.plot),
             duration: _clean(e.info.duration),

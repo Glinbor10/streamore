@@ -19,7 +19,7 @@ void main() {
       x.LiveStreamItem(streamId: 6),
       x.LiveStreamItem(name: 'No id'),
     ]);
-    expect(result.map((c) => c.title), ['One', 'Channel 6']);
+    expect(result.map((c) => c.title), ['One', 'Canal 6']);
     expect(result.first.logoUrl, 'http://a/b.png');
   });
 
