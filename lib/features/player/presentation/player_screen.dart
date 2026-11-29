@@ -191,24 +191,16 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     if (mounted) ref.invalidate(videoFitProvider);
   }
 
-  String _trackLabel(Object track, String fallback) {
-    final dynamic t = track;
-    String? title;
-    String? language;
-    String? id;
-    try {
-      title = t.title as String?;
-    } catch (_) {}
-    try {
-      language = t.language as String?;
-    } catch (_) {}
-    try {
-      id = t.id?.toString();
-    } catch (_) {}
+  String _formatTrackLabel({
+    required String? title,
+    required String? language,
+    required String id,
+    required String fallback,
+  }) {
     final parts = <String>[
       if (title != null && title.trim().isNotEmpty) title.trim(),
       if (language != null && language.trim().isNotEmpty) language.trim(),
-      if (id != null && id.trim().isNotEmpty) '#$id',
+      if (id.trim().isNotEmpty) '#$id',
     ];
     return parts.isEmpty ? fallback : parts.join(' · ');
   }
@@ -232,7 +224,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
             for (final t in tracks)
               ListTile(
                 title: Text(
-                  _trackLabel(t, 'Pista de audio'),
+                  _formatTrackLabel(
+                    title: t.title,
+                    language: t.language,
+                    id: t.id,
+                    fallback: 'Pista de audio',
+                  ),
                   style: const TextStyle(color: Colors.white),
                 ),
                 trailing: t == selected
@@ -289,7 +286,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
             for (final t in tracks)
               ListTile(
                 title: Text(
-                  _trackLabel(t, 'Subtítulo'),
+                  _formatTrackLabel(
+                    title: t.title,
+                    language: t.language,
+                    id: t.id,
+                    fallback: 'Subtítulo',
+                  ),
                   style: const TextStyle(color: Colors.white),
                 ),
                 trailing: t == selected
