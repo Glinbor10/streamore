@@ -25,7 +25,7 @@ Name: "{group}\Streamore"; Filename: "{app}\streamora.exe"
 Name: "{autodesktop}\Streamore"; Filename: "{app}\streamora.exe"; Tasks: desktopicon
 
 [Tasks]
-Name: "desktopicon"; Description: "Create a desktop icon"
+Name: "desktopicon"; Description: "Crear un icono de escritorio"
 
 [Run]
-Filename: "{app}\streamora.exe"; Description: "Launch Streamore"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\streamora.exe"; Description: "Iniciar Streamore"; Flags: nowait postinstall skipifsilent

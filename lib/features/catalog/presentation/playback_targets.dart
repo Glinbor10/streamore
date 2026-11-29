@@ -43,7 +43,7 @@ PlaybackTarget episodeTarget(
     id: ordered[i].id,
     title: detail.series.title,
     subtitle:
-        'S${ordered[i].season} E${ordered[i].number} · ${ordered[i].title}',
+        'T${ordered[i].season} E${ordered[i].number} · ${ordered[i].title}',
     seriesId: detail.series.id,
     url: repo.episodeUrl(ordered[i]),
     previousBuilder: i > 0 ? () => buildAt(i - 1) : null,
@@ -58,7 +58,7 @@ PlaybackTarget episodeTarget(
       kind: PlaybackKind.episode,
       id: episode.id,
       title: detail.series.title,
-      subtitle: 'S${episode.season} E${episode.number} · ${episode.title}',
+      subtitle: 'T${episode.season} E${episode.number} · ${episode.title}',
       seriesId: detail.series.id,
       url: repo.episodeUrl(episode),
     );

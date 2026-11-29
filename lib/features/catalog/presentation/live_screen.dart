@@ -36,15 +36,15 @@ class LiveScreen extends ConsumerWidget {
           gridDelegate: _channelGrid,
           itemCount: 12,
           itemBuilder: (_, _) =>
-              ChannelCard(title: 'Loading channel', onTap: () {}),
+              ChannelCard(title: 'Cargando canal', onTap: () {}),
         ),
       ),
       error: (_, _) => ErrorView(
-        message: 'Could not load channels.',
+        message: 'No se pudieron cargar los canales.',
         onRetry: () => ref.invalidate(liveChannelsProvider),
       ),
       data: (items) => items.isEmpty
-          ? const EmptyView(message: 'No channels available.')
+          ? const EmptyView(message: 'No hay canales disponibles.')
           : const _LiveContent(),
     );
   }
@@ -68,7 +68,7 @@ class _LiveContent extends ConsumerWidget {
           child: SearchField(
             initialText: query.text,
             onChanged: notifier.setText,
-            hint: 'Search channels',
+            hint: 'Buscar canales',
           ),
         ),
         SliverToBoxAdapter(
@@ -81,7 +81,7 @@ class _LiveContent extends ConsumerWidget {
         if (filtered.isEmpty)
           const SliverFillRemaining(
             hasScrollBody: false,
-            child: EmptyView(message: 'No channels match your search.'),
+            child: EmptyView(message: 'Ningún canal coincide con tu búsqueda.'),
           )
         else
           SliverPadding(

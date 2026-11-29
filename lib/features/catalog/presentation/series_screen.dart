@@ -22,11 +22,11 @@ class SeriesScreen extends ConsumerWidget {
     return all.when(
       loading: () => const _SeriesSkeleton(),
       error: (_, _) => ErrorView(
-        message: 'Could not load series.',
+        message: 'No se pudieron cargar las series.',
         onRetry: () => ref.invalidate(seriesListProvider),
       ),
       data: (items) => items.isEmpty
-          ? const EmptyView(message: 'No series available.')
+          ? const EmptyView(message: 'No hay series disponibles.')
           : const _SeriesContent(),
     );
   }
@@ -50,7 +50,7 @@ class _SeriesContent extends ConsumerWidget {
           child: SearchField(
             initialText: query.text,
             onChanged: notifier.setText,
-            hint: 'Search series',
+            hint: 'Buscar series',
           ),
         ),
         SliverToBoxAdapter(
@@ -67,7 +67,9 @@ class _SeriesContent extends ConsumerWidget {
         if (filtered.isEmpty)
           const SliverFillRemaining(
             hasScrollBody: false,
-            child: EmptyView(message: 'No series match your search.'),
+            child: EmptyView(
+              message: 'Ninguna serie coincide con tu búsqueda.',
+            ),
           )
         else
           SliverPadding(
@@ -113,8 +115,11 @@ class _SeriesSkeleton extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 124, 16, 16),
         gridDelegate: posterGridDelegate,
         itemCount: 12,
-        itemBuilder: (_, _) =>
-            PosterCard(title: 'Loading title', subtitle: '2024', onTap: () {}),
+        itemBuilder: (_, _) => PosterCard(
+          title: 'Cargando título',
+          subtitle: '2024',
+          onTap: () {},
+        ),
       ),
     );
   }

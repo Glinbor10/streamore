@@ -85,5 +85,5 @@ const posterGridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
 /// Placeholder movies used while loading (rendered as skeletons).
 List<Movie> placeholderMovies([int count = 8]) => [
   for (var i = 0; i < count; i++)
-    Movie(id: -i, title: 'Loading title', year: '2024'),
+    Movie(id: -i, title: 'Cargando título', year: '2024'),
 ];
