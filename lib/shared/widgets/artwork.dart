@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:streamora/shared/user_agent_client.dart';
 import 'package:streamora/shared/widgets/artwork_cache.dart';
 
 /// Artwork that shows [imageUrl] when available and otherwise a gradient
@@ -42,13 +43,14 @@ class Artwork extends StatelessWidget {
         final height = bounded
             ? (constraints.maxHeight * scale).round().clamp(1, 1024)
             : null;
+        // Decode at display size, but leave the downloaded file untouched:
+        // disk resizing re-encodes artwork and broke images on Xtream origins.
         return CachedNetworkImage(
           imageUrl: url,
           cacheManager: artworkCacheManager,
+          httpHeaders: const {'User-Agent': xtreamUserAgent},
           memCacheWidth: width,
           memCacheHeight: height,
-          maxWidthDiskCache: width,
-          maxHeightDiskCache: height,
           fit: fit,
           fadeInDuration: const Duration(milliseconds: 200),
           placeholder: (_, _) => fallback,
