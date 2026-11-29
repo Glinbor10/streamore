@@ -3,23 +3,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:streamora/shared/widgets/artwork.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 
-Widget _card({
-  required EpisodeStatus status,
-  double? progress,
-}) =>
-    MaterialApp(
-      home: Scaffold(
-        body: EpisodeCard(
-          number: 3,
-          title: 'Episode three',
-          plot: 'Secret plot twist',
-          status: status,
-          progress: progress,
-          onToggleWatched: () {},
-          onTap: () {},
-        ),
-      ),
-    );
+Widget _card({required EpisodeStatus status, double? progress}) => MaterialApp(
+  home: Scaffold(
+    body: EpisodeCard(
+      number: 3,
+      title: 'Episode three',
+      plot: 'Secret plot twist',
+      status: status,
+      progress: progress,
+      onToggleWatched: () {},
+      onTap: () {},
+    ),
+  ),
+);
 
 void main() {
   testWidgets('unwatched episode hides still and synopsis', (tester) async {
@@ -27,10 +23,10 @@ void main() {
 
     expect(find.byType(ImageFiltered), findsOneWidget);
     expect(find.text('Secret plot twist'), findsNothing);
-    expect(find.text('Synopsis hidden to avoid spoilers'), findsOneWidget);
-    expect(find.text('Unwatched'), findsOneWidget);
-    expect(find.text('Watching'), findsNothing);
-    expect(find.text('Watched'), findsNothing);
+    expect(find.text('Sinopsis oculta para evitar spoilers'), findsOneWidget);
+    expect(find.text('No visto'), findsOneWidget);
+    expect(find.text('En progreso'), findsNothing);
+    expect(find.text('Visto'), findsNothing);
     expect(find.byType(LinearProgressIndicator), findsNothing);
   });
 
@@ -43,8 +39,8 @@ void main() {
 
     expect(find.byType(ImageFiltered), findsNothing);
     expect(find.text('Secret plot twist'), findsOneWidget);
-    expect(find.text('Synopsis hidden to avoid spoilers'), findsNothing);
-    expect(find.text('Watching'), findsOneWidget);
+    expect(find.text('Sinopsis oculta para evitar spoilers'), findsNothing);
+    expect(find.text('En progreso'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
   });
 
@@ -53,9 +49,9 @@ void main() {
 
     expect(find.byType(ImageFiltered), findsNothing);
     expect(find.text('Secret plot twist'), findsOneWidget);
-    expect(find.text('Synopsis hidden to avoid spoilers'), findsNothing);
-    expect(find.text('Watched'), findsOneWidget);
-    expect(find.text('Watching'), findsNothing);
+    expect(find.text('Sinopsis oculta para evitar spoilers'), findsNothing);
+    expect(find.text('Visto'), findsOneWidget);
+    expect(find.text('En progreso'), findsNothing);
     expect(find.byType(LinearProgressIndicator), findsNothing);
   });
 

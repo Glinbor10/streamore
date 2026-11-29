@@ -19,8 +19,7 @@ class LibraryToggleButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final key = LibraryItem.keyFor(kind, id);
-    final saved =
-        ref.watch(libraryStateProvider).value?.contains(key) ?? false;
+    final saved = ref.watch(libraryStateProvider).value?.contains(key) ?? false;
     final repo = ref.read(libraryRepositoryProvider);
 
     Future<void> toggle() async {
@@ -43,10 +42,8 @@ class LibraryToggleButton extends ConsumerWidget {
     return OutlinedButton.icon(
       key: Key('library-toggle-$kind-$id'),
       onPressed: () => unawaited(toggle()),
-      icon: Icon(
-        saved ? Icons.bookmark_added : Icons.bookmark_add_outlined,
-      ),
-      label: Text(saved ? 'In My list' : 'My list'),
+      icon: Icon(saved ? Icons.bookmark_added : Icons.bookmark_add_outlined),
+      label: Text(saved ? 'En Mi lista' : 'Mi lista'),
     );
   }
 }

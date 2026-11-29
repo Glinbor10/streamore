@@ -23,11 +23,11 @@ class MoviesScreen extends ConsumerWidget {
     return movies.when(
       loading: () => const _MoviesSkeleton(),
       error: (_, _) => ErrorView(
-        message: 'Could not load movies.',
+        message: 'No se pudieron cargar las películas.',
         onRetry: () => ref.invalidate(moviesProvider),
       ),
       data: (all) => all.isEmpty
-          ? const EmptyView(message: 'No movies available.')
+          ? const EmptyView(message: 'No hay películas disponibles.')
           : _MoviesContent(all: all, continueWatching: continueWatching),
     );
   }
@@ -58,7 +58,7 @@ class _MoviesContent extends ConsumerWidget {
           child: SearchField(
             initialText: query.text,
             onChanged: notifier.setText,
-            hint: 'Search movies',
+            hint: 'Buscar películas',
           ),
         ),
         SliverToBoxAdapter(
@@ -73,7 +73,9 @@ class _MoviesContent extends ConsumerWidget {
         if (filtered.isEmpty)
           const SliverFillRemaining(
             hasScrollBody: false,
-            child: EmptyView(message: 'No movies match your search.'),
+            child: EmptyView(
+              message: 'Ninguna película coincide con tu búsqueda.',
+            ),
           )
         else
           SliverPadding(
@@ -115,8 +117,11 @@ class _MoviesSkeleton extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 124, 16, 16),
         gridDelegate: posterGridDelegate,
         itemCount: 12,
-        itemBuilder: (_, _) =>
-            PosterCard(title: 'Loading title', subtitle: '2024', onTap: () {}),
+        itemBuilder: (_, _) => PosterCard(
+          title: 'Cargando título',
+          subtitle: '2024',
+          onTap: () {},
+        ),
       ),
     );
   }

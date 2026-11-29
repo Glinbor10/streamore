@@ -60,7 +60,7 @@ void main() {
     await tester.tap(find.byKey(const Key('login')));
     await tester.pump();
 
-    expect(find.text('Required'), findsNWidgets(3));
+    expect(find.text('Obligatorio'), findsNWidgets(3));
     expect(calls, 0);
   });
 
@@ -82,7 +82,7 @@ void main() {
     await tester.tap(find.byKey(const Key('login')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Invalid username or password.'), findsOneWidget);
+    expect(find.text('Usuario o contraseña incorrectos.'), findsOneWidget);
     expect(find.byKey(const Key('login')), findsOneWidget);
   });
 

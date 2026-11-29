@@ -112,7 +112,7 @@ class _RemoveButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Tooltip(
-    message: 'Remove from Continue watching',
+    message: 'Quitar de Seguir viendo',
     child: Material(
       color: Colors.black.withValues(alpha: 0.72),
       shape: const CircleBorder(),
@@ -269,7 +269,7 @@ class EpisodeCard extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           _hideSpoilers
-                              ? 'Synopsis hidden to avoid spoilers'
+                              ? 'Sinopsis oculta para evitar spoilers'
                               : plot!,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -293,8 +293,8 @@ class EpisodeCard extends StatelessWidget {
                             ),
                             label: Text(
                               status == EpisodeStatus.watched
-                                  ? 'Mark unwatched'
-                                  : 'Mark watched',
+                                  ? 'Marcar como no visto'
+                                  : 'Marcar como visto',
                             ),
                             style: TextButton.styleFrom(
                               visualDensity: VisualDensity.compact,
@@ -324,9 +324,9 @@ class _StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, label) = switch (status) {
-      EpisodeStatus.unwatched => (Icons.visibility_off, 'Unwatched'),
-      EpisodeStatus.watching => (Icons.play_arrow, 'Watching'),
-      EpisodeStatus.watched => (Icons.check, 'Watched'),
+      EpisodeStatus.unwatched => (Icons.visibility_off, 'No visto'),
+      EpisodeStatus.watching => (Icons.play_arrow, 'En progreso'),
+      EpisodeStatus.watched => (Icons.check, 'Visto'),
     };
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -430,7 +430,7 @@ class LiveBadge extends StatelessWidget {
       child: const Padding(
         padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         child: Text(
-          'LIVE',
+          'EN DIRECTO',
           style: TextStyle(
             color: Colors.white,
             fontSize: 10,

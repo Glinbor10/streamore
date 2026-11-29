@@ -124,22 +124,19 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     _queueIndex = queueIndex;
     try {
       await _player.open(
-        Playlist(
-          [
-            for (final item in queue)
-              Media(
-                item.url,
-                httpHeaders: {'User-Agent': xtreamUserAgent},
-                start:
-                    item.kind == _target.kind &&
-                            item.id == _target.id &&
-                            start != Duration.zero
-                        ? start
-                        : null,
-              ),
-          ],
-          index: queueIndex,
-        ),
+        Playlist([
+          for (final item in queue)
+            Media(
+              item.url,
+              httpHeaders: {'User-Agent': xtreamUserAgent},
+              start:
+                  item.kind == _target.kind &&
+                      item.id == _target.id &&
+                      start != Duration.zero
+                  ? start
+                  : null,
+            ),
+        ], index: queueIndex),
       );
     } on Object {
       if (mounted) setState(() => _failed = true);
@@ -178,9 +175,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     _container.invalidate(continueWatchingProvider);
   }
 
-  Future<void> _seekBy(Duration delta) => _player.seek(
-    seekBy(_position, delta, _duration),
-  );
+  Future<void> _seekBy(Duration delta) =>
+      _player.seek(seekBy(_position, delta, _duration));
 
   Future<void> _toggleVideoFit() async {
     final repo = ref.read(videoFitRepositoryProvider);
@@ -346,9 +342,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       // Live streams have no seekable timeline; the seek bar is hidden too.
       seek: isLive ? (_) {} : (delta) => unawaited(_seekBy(delta)),
       volume: (delta) => unawaited(
-        player.setVolume(
-          (player.state.volume + delta).clamp(0.0, 100.0),
-        ),
+        player.setVolume((player.state.volume + delta).clamp(0.0, 100.0)),
       ),
       toggleFullscreen: () => unawaited(state.toggleFullscreen()),
       exitFullscreen: () => unawaited(state.exitFullscreen()),
@@ -399,8 +393,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     };
     final currentEpisodeLabel = _currentEpisodeLabel();
     final prevTarget = _queueIndex > 0 ? _queue[_queueIndex - 1] : null;
-    final nextTarget =
-        _queueIndex < _queue.length - 1 ? _queue[_queueIndex + 1] : null;
+    final nextTarget = _queueIndex < _queue.length - 1
+        ? _queue[_queueIndex + 1]
+        : null;
     final prevEp = prevTarget == null ? null : _episodeNumber(prevTarget);
     final nextEp = nextTarget == null ? null : _episodeNumber(nextTarget);
 
@@ -410,17 +405,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
         fit: StackFit.expand,
         children: [
           if (_isDesktop)
-            Video(
-              controller: _controller,
-              fit: fit,
-              controls: _desktopControls,
-            )
+            Video(controller: _controller, fit: fit, controls: _desktopControls)
           else
             mobileVideoControlsTheme(
-              Video(
-                controller: _controller,
-                fit: fit,
-              ),
+              Video(controller: _controller, fit: fit),
               topButtonBar: [
                 MaterialCustomButton(
                   icon: const Icon(Icons.arrow_back),
@@ -518,7 +506,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                     children: [
                       _button(
                         key: 'back',
-                        tooltip: 'Back',
+                        tooltip: 'Atrás',
                         icon: Icons.arrow_back,
                         onPressed: () => popPlayer(context),
                       ),
@@ -526,8 +514,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                       _button(
                         key: 'video-fit',
                         tooltip: videoFit == VideoFitMode.fill
-                            ? 'Show full image'
-                            : 'Fill screen',
+                            ? 'Mostrar imagen completa'
+                            : 'Llenar pantalla',
                         icon: Icons.aspect_ratio,
                         onPressed: () => unawaited(_toggleVideoFit()),
                       ),
@@ -540,7 +528,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
             ColoredBox(
               color: Colors.black,
               child: ErrorView(
-                message: 'This stream could not be played.',
+                message: 'No se pudo reproducir esta emisión.',
                 onRetry: _open,
               ),
             ),

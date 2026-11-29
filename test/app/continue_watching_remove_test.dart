@@ -47,8 +47,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Continue watching'), findsOneWidget);
-    expect(find.text('Resume'), findsOneWidget);
+    expect(find.text('Seguir viendo'), findsOneWidget);
+    expect(find.text('Reanudar'), findsOneWidget);
     expect(find.byKey(const Key('continue-remove')), findsOneWidget);
     expect(await repository.all(), hasLength(1));
 
@@ -56,7 +56,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(await repository.all(), isEmpty);
-    expect(find.text('Resume'), findsNothing);
+    expect(find.text('Reanudar'), findsNothing);
     expect(find.byKey(const Key('continue-remove')), findsNothing);
   });
 }

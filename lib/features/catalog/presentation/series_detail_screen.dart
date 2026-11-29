@@ -65,6 +65,7 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
       await watchedRepo.setWatched('episode:${e.id}', !isWatched(e));
       ref.invalidate(watchedKeysProvider);
     }
+
     final meta = [
       if (series.year != null) series.year!,
       if (series.rating != null) '${series.rating!.toStringAsFixed(1)}/10',
@@ -118,10 +119,7 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
                 const SizedBox(height: 6),
                 Text(meta, style: const TextStyle(color: AppColors.textMuted)),
                 const SizedBox(height: 12),
-                LibraryToggleButton(
-                  kind: LibraryKind.series,
-                  id: series.id,
-                ),
+                LibraryToggleButton(kind: LibraryKind.series, id: series.id),
                 if (series.plot != null) ...[
                   const SizedBox(height: 12),
                   Text(series.plot!, style: const TextStyle(height: 1.4)),
@@ -138,7 +136,7 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
             error: (_, _) => SizedBox(
               height: 220,
               child: ErrorView(
-                message: 'Could not load episodes.',
+                message: 'No se pudieron cargar los episodios.',
                 onRetry: () => ref.invalidate(seriesDetailProvider(series)),
               ),
             ),
@@ -146,7 +144,7 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
               if (d.seasons.isEmpty) {
                 return const SizedBox(
                   height: 160,
-                  child: EmptyView(message: 'No episodes available.'),
+                  child: EmptyView(message: 'No hay episodios disponibles.'),
                 );
               }
               final selected = d.seasons.contains(_season)
@@ -170,11 +168,11 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
                           const Chip(
                             key: Key('series-watched'),
                             avatar: Icon(Icons.check_circle, size: 18),
-                            label: Text('Watched'),
+                            label: Text('Visto'),
                           ),
                         Text(
-                          '${allEpisodes.where(isWatched).length} of '
-                          '${allEpisodes.length} episodes watched',
+                          '${allEpisodes.where(isWatched).length} de '
+                          '${allEpisodes.length} episodios vistos',
                           style: const TextStyle(
                             color: AppColors.textMuted,
                             fontSize: 12,
@@ -194,7 +192,7 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
                           Padding(
                             padding: const EdgeInsets.only(right: 8),
                             child: ChoiceChip(
-                              label: Text('Season $s'),
+                              label: Text('Temporada $s'),
                               selected: s == selected,
                               showCheckmark: false,
                               onSelected: (_) => setState(() => _season = s),

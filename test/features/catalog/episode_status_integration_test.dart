@@ -109,16 +109,15 @@ WatchProgress _progress({
   required String key,
   required int id,
   required int positionMs,
-}) =>
-    WatchProgress(
-      key: key,
-      kind: PlaybackKind.episode,
-      id: id,
-      title: 'In progress',
-      positionMs: positionMs,
-      durationMs: 1_000_000,
-      updatedAtMs: 1,
-    );
+}) => WatchProgress(
+  key: key,
+  kind: PlaybackKind.episode,
+  id: id,
+  title: 'In progress',
+  positionMs: positionMs,
+  durationMs: 1_000_000,
+  updatedAtMs: 1,
+);
 
 void main() {
   testWidgets('series detail derives three episode states from saved data', (
@@ -143,11 +142,7 @@ void main() {
           catalogRepositoryProvider.overrideWithValue(repo),
           progressRepositoryProvider.overrideWithValue(
             _Progress([
-              _progress(
-                key: progressKey,
-                id: watching.id,
-                positionMs: 420_000,
-              ),
+              _progress(key: progressKey, id: watching.id, positionMs: 420_000),
             ]),
           ),
           watchedRepositoryProvider.overrideWithValue(_Watched({watchedKey})),
@@ -159,9 +154,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(EpisodeCard), findsWidgets);
-    expect(find.text('Watching'), findsOneWidget);
-    expect(find.text('Watched'), findsOneWidget);
-    expect(find.text('Unwatched'), findsWidgets);
+    expect(find.text('En progreso'), findsOneWidget);
+    expect(find.text('Visto'), findsOneWidget);
+    expect(find.text('No visto'), findsWidgets);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -185,11 +180,7 @@ void main() {
                   id: 2,
                   positionMs: 990_000,
                 ).toJson(),
-                _progress(
-                  key: 'episode:3',
-                  id: 3,
-                  positionMs: 2_000,
-                ).toJson(),
+                _progress(key: 'episode:3', id: 3, positionMs: 2_000).toJson(),
               ]),
             ),
             writer: (_) => Future.value(),

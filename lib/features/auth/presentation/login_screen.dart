@@ -51,20 +51,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   static String _message(AuthFailureType type) => switch (type) {
-    AuthFailureType.invalidUrl => 'The server address is not valid.',
+    AuthFailureType.invalidUrl => 'La dirección del servidor no es válida.',
     AuthFailureType.network =>
-      'Could not reach the server. Check your connection and try again.',
-    AuthFailureType.unauthorized => 'Invalid username or password.',
-    AuthFailureType.expiredAccount => 'This account is expired or disabled.',
+      'No se pudo conectar con el servidor. '
+          'Comprueba tu conexión e inténtalo de nuevo.',
+    AuthFailureType.unauthorized => 'Usuario o contraseña incorrectos.',
+    AuthFailureType.expiredAccount =>
+      'Esta cuenta ha caducado o está desactivada.',
     AuthFailureType.serverError =>
-      'The provider returned an error. Try again later.',
+      'El proveedor devolvió un error. Inténtalo más tarde.',
     AuthFailureType.blockedNetwork =>
-      'This provider is blocked from your current network.',
-    AuthFailureType.unknown => 'Something went wrong. Please try again.',
+      'Este proveedor está bloqueado desde tu red actual.',
+    AuthFailureType.unknown => 'Se produjo un error. Inténtalo de nuevo.',
   };
 
   static String? _required(String? value) =>
-      (value == null || value.trim().isEmpty) ? 'Required' : null;
+      (value == null || value.trim().isEmpty) ? 'Obligatorio' : null;
 
   @override
   Widget build(BuildContext context) {
@@ -90,7 +92,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                   const SizedBox(height: 4),
                   const Text(
-                    'All your streams, one place.',
+                    'Todas tus emisiones, en un solo lugar.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: AppColors.textMuted),
                   ),
@@ -100,7 +102,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     controller: _server,
                     keyboardType: TextInputType.url,
                     decoration: const InputDecoration(
-                      labelText: 'Server',
+                      labelText: 'Servidor',
                       hintText: 'example.com:8080',
                     ),
                     validator: _required,
@@ -109,7 +111,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   TextFormField(
                     key: const Key('username'),
                     controller: _username,
-                    decoration: const InputDecoration(labelText: 'Username'),
+                    decoration: const InputDecoration(labelText: 'Usuario'),
                     validator: _required,
                   ),
                   const SizedBox(height: 16),
@@ -117,7 +119,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     key: const Key('password'),
                     controller: _password,
                     obscureText: true,
-                    decoration: const InputDecoration(labelText: 'Password'),
+                    decoration: const InputDecoration(labelText: 'Contraseña'),
                     validator: _required,
                     onFieldSubmitted: (_) => _submit(),
                   ),
@@ -140,7 +142,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             dimension: 20,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text('Sign in'),
+                        : const Text('Iniciar sesión'),
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton(
@@ -148,7 +150,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     onPressed: _busy
                         ? null
                         : ref.read(authControllerProvider.notifier).startDemo,
-                    child: const Text('Demo Mode'),
+                    child: const Text('Modo demo'),
                   ),
                 ],
               ),
