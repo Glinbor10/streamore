@@ -16,6 +16,9 @@
       "program": "${workspaceFolder}/lib/main.dart",
       "deviceId": "emulator-5554",
       "flutterMode": "debug",
+      "toolArgs": [
+        "--dart-define=STREAMORA_ANDROID_EMULATOR=true"
+      ],
       "preLaunchTask": "Ensure Android Ready",
       "postDebugTask": "Stop Android Emulator"
     }
