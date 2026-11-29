@@ -113,7 +113,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         ),
         SliverToBoxAdapter(
           child: SizedBox(
-            height: 48,
+            height: 44,
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -121,15 +121,23 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 for (final folder in folders)
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
-                    child: FilterChip(
-                      key: Key('library-folder-${folder.id}'),
-                      label: Text(folder.name),
-                      selected: folder.id == selected,
-                      showCheckmark: false,
-                      onSelected: (_) => setState(() => _folderId = folder.id),
-                      onDeleted: folder.isDefault
-                          ? null
-                          : () => unawaited(
+                    child: folder.isDefault
+                        ? ChoiceChip(
+                            key: Key('library-folder-${folder.id}'),
+                            label: Text(folder.name),
+                            selected: folder.id == selected,
+                            showCheckmark: false,
+                            onSelected: (_) =>
+                                setState(() => _folderId = folder.id),
+                          )
+                        : FilterChip(
+                            key: Key('library-folder-${folder.id}'),
+                            label: Text(folder.name),
+                            selected: folder.id == selected,
+                            showCheckmark: false,
+                            onSelected: (_) =>
+                                setState(() => _folderId = folder.id),
+                            onDeleted: () => unawaited(
                               repo.deleteFolder(folder.id).then((_) {
                                 ref.invalidate(libraryStateProvider);
                                 setState(
@@ -137,7 +145,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                                 );
                               }),
                             ),
-                    ),
+                          ),
                   ),
               ],
             ),

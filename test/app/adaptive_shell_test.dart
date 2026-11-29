@@ -103,8 +103,18 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Mi lista'), findsWidgets);
-    expect(find.byKey(const Key('library-folder-movies')), findsOneWidget);
-    expect(find.byKey(const Key('library-folder-series')), findsOneWidget);
+    expect(
+      tester
+          .widget<ChoiceChip>(find.byKey(const Key('library-folder-movies')))
+          .selected,
+      isTrue,
+    );
+    expect(
+      tester
+          .widget<ChoiceChip>(find.byKey(const Key('library-folder-series')))
+          .selected,
+      isFalse,
+    );
     expect(find.byKey(const Key('library-new-folder')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
