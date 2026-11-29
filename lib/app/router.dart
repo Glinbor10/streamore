@@ -6,10 +6,12 @@ import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/features/auth/presentation/login_screen.dart';
 import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/features/player/presentation/player_screen.dart';
+import 'package:streamora/shared/perf/perf_metrics.dart';
 
 /// Application router with an authentication guard.
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
+  var homeMarked = false;
   ref
     ..listen(authControllerProvider, (_, _) => refresh.value++)
     ..onDispose(refresh.dispose);
@@ -22,6 +24,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (auth.isLoading) return location == '/splash' ? null : '/splash';
       final loggedIn = auth.value != null;
       if (!loggedIn) return location == '/login' ? null : '/login';
+      if (location == '/') {
+        if (!homeMarked) {
+          homeMarked = true;
+          perfMark('streamora.home.ready');
+        }
+        return null;
+      }
       return (location == '/login' || location == '/splash') ? '/' : null;
     },
     routes: [

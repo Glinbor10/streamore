@@ -1,14 +1,13 @@
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:streamora/app/library.dart';
 import 'package:streamora/app/watched.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
+import 'package:streamora/shared/widgets/artwork_cache.dart';
 
 /// Empties the cached artwork. Override in tests.
 final imageCacheClearerProvider = Provider<Future<void> Function()>(
-  (ref) =>
-      () => DefaultCacheManager().emptyCache(),
+  (ref) => clearArtworkCache,
 );
 
 /// Signs out and removes per-account local data.
