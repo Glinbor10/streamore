@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:streamora/shared/widgets/artwork_cache.dart';
 
 /// Artwork that shows [imageUrl] when available and otherwise a gradient
 /// generated from [title], so catalogs without images still look designed.
@@ -30,12 +31,30 @@ class Artwork extends StatelessWidget {
     final fallback = _Generated(title: title, showTitle: showTitle);
     final url = imageUrl;
     if (url == null || url.isEmpty) return fallback;
-    return CachedNetworkImage(
-      imageUrl: url,
-      fit: fit,
-      fadeInDuration: const Duration(milliseconds: 200),
-      placeholder: (_, _) => fallback,
-      errorWidget: (_, _, _) => fallback,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bounded =
+            constraints.hasBoundedWidth && constraints.hasBoundedHeight;
+        final scale = MediaQuery.devicePixelRatioOf(context);
+        final width = bounded
+            ? (constraints.maxWidth * scale).round().clamp(1, 1024)
+            : null;
+        final height = bounded
+            ? (constraints.maxHeight * scale).round().clamp(1, 1024)
+            : null;
+        return CachedNetworkImage(
+          imageUrl: url,
+          cacheManager: artworkCacheManager,
+          memCacheWidth: width,
+          memCacheHeight: height,
+          maxWidthDiskCache: width,
+          maxHeightDiskCache: height,
+          fit: fit,
+          fadeInDuration: const Duration(milliseconds: 200),
+          placeholder: (_, _) => fallback,
+          errorWidget: (_, _, _) => fallback,
+        );
+      },
     );
   }
 }

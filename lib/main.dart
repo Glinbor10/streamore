@@ -5,12 +5,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:streamora/app/composition.dart';
 import 'package:streamora/app/router.dart';
+import 'package:streamora/shared/perf/perf_metrics.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  perfMark('streamora.process.start');
   MediaKit.ensureInitialized();
+  perfMark('streamora.mediacit.ready');
   runApp(ProviderScope(overrides: appOverrides, child: const StreamoraApp()));
+  WidgetsBinding.instance.addPostFrameCallback(
+    (_) => perfMark('streamora.first.frame'),
+  );
 }
 
 /// Lets mouse and touch drag scrollables (needed on Windows).
