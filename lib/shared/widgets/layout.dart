@@ -61,7 +61,7 @@ class SectionRow extends StatelessWidget {
   }
 }
 
-/// Horizontal category filter chips with an "All" entry.
+/// Horizontal category filter chips.
 class CategoryChips extends StatelessWidget {
   /// Creates the chips.
   const new({
@@ -74,10 +74,10 @@ class CategoryChips extends StatelessWidget {
   /// Available categories as (id, name).
   final List<({int id, String name})> categories;
 
-  /// Selected category id, null for All.
+  /// Selected category id, null until the categories are loaded.
   final int? selectedId;
 
-  /// Called with the new selection (null for All).
+  /// Called with the new selection.
   final ValueChanged<int?> onSelected;
 
   @override
@@ -88,7 +88,6 @@ class CategoryChips extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         children: [
-          _chip('All', selectedId == null, () => onSelected(null)),
           for (final c in categories)
             _chip(c.name, selectedId == c.id, () => onSelected(c.id)),
         ],

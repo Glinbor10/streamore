@@ -32,7 +32,7 @@ class LiveScreen extends ConsumerWidget {
         ),
         child: GridView.builder(
           physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 100, 16, 16),
+          padding: const EdgeInsets.fromLTRB(16, 124, 16, 16),
           gridDelegate: _channelGrid,
           itemCount: 12,
           itemBuilder: (_, _) =>

@@ -68,7 +68,7 @@ class _MoviesContent extends ConsumerWidget {
             onSelected: notifier.selectCategory,
           ),
         ),
-        if (query.isEmpty && continueWatching != null)
+        if (query.text.trim().isEmpty && continueWatching != null)
           SliverToBoxAdapter(child: continueWatching),
         if (filtered.isEmpty)
           const SliverFillRemaining(
@@ -88,8 +88,7 @@ class _MoviesContent extends ConsumerWidget {
                   imageUrl: m.posterUrl,
                   subtitle: [
                     if (m.year != null) m.year!,
-                    if (m.rating != null)
-                      '${m.rating!.toStringAsFixed(1)}/10',
+                    if (m.rating != null) '${m.rating!.toStringAsFixed(1)}/10',
                   ].join('  ·  '),
                   onTap: () => open(m),
                 );
@@ -113,7 +112,7 @@ class _MoviesSkeleton extends StatelessWidget {
       ),
       child: GridView.builder(
         physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 100, 16, 16),
+        padding: const EdgeInsets.fromLTRB(16, 124, 16, 16),
         gridDelegate: posterGridDelegate,
         itemCount: 12,
         itemBuilder: (_, _) =>
