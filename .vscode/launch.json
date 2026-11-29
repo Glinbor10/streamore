@@ -24,6 +24,25 @@
       "program": "${workspaceFolder}/lib/main.dart",
       "deviceId": "windows",
       "flutterMode": "release"
+    },
+    {
+      "name": "Streamore Android (Debug - pack emulador)",
+      "request": "launch",
+      "type": "dart",
+      "program": "${workspaceFolder}/lib/main.dart",
+      "deviceId": "emulator-5554",
+      "flutterMode": "debug",
+      "preLaunchTask": "Ensure Android Ready",
+      "postDebugTask": "Stop Android Emulator"
+    },
+    {
+      "name": "Streamore Android (Debug - mantener emulador)",
+      "request": "launch",
+      "type": "dart",
+      "program": "${workspaceFolder}/lib/main.dart",
+      "deviceId": "emulator-5554",
+      "flutterMode": "debug",
+      "preLaunchTask": "Ensure Android Ready"
     }
   ]
 }
