@@ -60,7 +60,7 @@ class DomainCategoryChips extends StatelessWidget {
   /// Categories of the section.
   final List<MediaCategory> categories;
 
-  /// Selected category id, null until the categories are loaded.
+  /// Selected category id, or null when no category filter is applied.
   final int? selectedId;
 
   /// Called with the new selection.

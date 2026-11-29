@@ -38,6 +38,7 @@ abstract final class XtreamMappers {
           posterUrl: _clean(i.streamIcon),
           categoryId: i.categoryId ?? _first(i.categoryIds),
           year: _clean(i.year),
+          addedAt: i.added,
           rating: i.rating,
           extension: _clean(i.containerExtension) ?? 'mp4',
         ),
@@ -57,6 +58,9 @@ abstract final class XtreamMappers {
           genre: _clean(i.genre),
           rating: i.rating,
           year: _clean(i.year),
+          // Xtream's series list has no `added`; `last_modified` is the only
+          // timestamp it exposes and the closest signal for catalog arrival.
+          addedAt: i.lastModified,
         ),
   ];
 

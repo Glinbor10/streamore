@@ -9,6 +9,9 @@ typedef DemoJsonLoader = Future<String> Function();
 
 Future<String> _loadAsset() => rootBundle.loadString('assets/demo/demo.json');
 
+DateTime? _addedAt(Map<String, dynamic> item) =>
+    DateTime.tryParse(item['added']?.toString() ?? '');
+
 /// [CatalogRepository] backed by the bundled `assets/demo/demo.json`.
 class DemoCatalogRepository implements CatalogRepository {
   /// Creates the repository. `loader` is injectable for tests.
@@ -67,6 +70,7 @@ class DemoCatalogRepository implements CatalogRepository {
           title: i['title'] as String,
           categoryId: i['category'] as int?,
           year: i['year']?.toString(),
+          addedAt: _addedAt(i),
           rating: (i['rating'] as num?)?.toDouble(),
           posterUrl: i['poster'] as String?,
           directUrl: i['url'] as String?,
@@ -110,6 +114,7 @@ class DemoCatalogRepository implements CatalogRepository {
           genre: i['genre'] as String?,
           rating: (i['rating'] as num?)?.toDouble(),
           year: i['year']?.toString(),
+          addedAt: _addedAt(i),
         ),
       );
     }

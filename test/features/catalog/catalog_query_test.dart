@@ -20,6 +20,96 @@ void main() {
     );
   });
 
+  test('year sorting is newest first, with no-year items last', () {
+    final items = [
+      Movie(id: 1, title: 'Old', year: '2008'),
+      Movie(id: 2, title: 'Unknown'),
+      Movie(id: 3, title: 'Árbol', year: '2024'),
+      Movie(id: 4, title: 'animal', year: '2024'),
+      Movie(id: 5, title: 'New', year: '2010'),
+    ];
+
+    final sorted = sortEntriesByYear(items, (m) => m.year);
+
+    expect(sorted.map((m) => m.title), [
+      'animal',
+      'Árbol',
+      'New',
+      'Old',
+      'Unknown',
+    ]);
+    expect(items.first.title, 'Old');
+  });
+
+  test('year sorting reads years inside ranges and labels', () {
+    final items = [
+      Movie(id: 1, title: 'Range', year: '2020-2021'),
+      Movie(id: 2, title: 'Label', year: 'Desde 2022'),
+      Movie(id: 3, title: 'Plain', year: '2024'),
+      Movie(id: 4, title: 'Missing', year: 'N/A'),
+    ];
+
+    final sorted = sortEntriesByYear(items, (m) => m.year);
+
+    expect(sorted.map((m) => m.title), ['Plain', 'Label', 'Range', 'Missing']);
+  });
+
+  test('added-date sorting is newest first, with undated items last', () {
+    final added = DateTime.utc(2024);
+    final items = [
+      Movie(id: 1, title: 'Old', addedAt: DateTime.utc(2020), year: '2025'),
+      Movie(id: 2, title: 'Unknown', year: '2026'),
+      Movie(id: 3, title: 'New', addedAt: added, year: '1999'),
+      Movie(
+        id: 4,
+        title: 'Same day',
+        addedAt: added.add(const Duration(days: 1)),
+        year: '2001',
+      ),
+    ];
+
+    final sorted = sortEntriesByAddedAt(
+      items,
+      (m) => m.addedAt,
+      yearOf: (m) => m.year,
+    );
+
+    expect(sorted.map((m) => m.title), ['Same day', 'New', 'Old', 'Unknown']);
+    expect(items.first.title, 'Old');
+  });
+
+  test('added-date ties fall back to year, then title', () {
+    final added = DateTime.utc(2024);
+    final items = [
+      Movie(id: 1, title: 'Zeta', addedAt: added, year: '2020'),
+      Movie(id: 2, title: 'Alfa', addedAt: added, year: '2020'),
+      Movie(id: 3, title: 'Older release', addedAt: added, year: '1999'),
+    ];
+
+    final sorted = sortEntriesByAddedAt(
+      items,
+      (m) => m.addedAt,
+      yearOf: (m) => m.year,
+    );
+
+    expect(sorted.map((m) => m.title), ['Alfa', 'Zeta', 'Older release']);
+  });
+
+  test('added-date sorting falls back to year when no dates are available', () {
+    final items = [
+      Movie(id: 1, title: 'Old', year: '2010'),
+      Movie(id: 2, title: 'New', year: '2025'),
+    ];
+
+    final sorted = sortEntriesByAddedAt(
+      items,
+      (m) => m.addedAt,
+      yearOf: (m) => m.year,
+    );
+
+    expect(sorted.map((m) => m.title), ['New', 'Old']);
+  });
+
   test('empty query returns the same list', () {
     final items = _movies(20);
     expect(
