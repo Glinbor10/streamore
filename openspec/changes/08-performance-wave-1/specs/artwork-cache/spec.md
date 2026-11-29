@@ -1,5 +1,7 @@
 # Artwork cache
 
+> Nota: el redimensionado en disco de este escenario fue revertido por `10-artwork-regression`; se conserva el tamaño acotado de decodificación en memoria.
+
 Scenario: bounded poster decodes at display size
 - Given a poster rendered inside constrained 140x210 box at 2x device pixel ratio
 - When `Artwork` builds
