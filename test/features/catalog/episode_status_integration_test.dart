@@ -99,6 +99,9 @@ class _Library implements LibraryRepository {
   Future<void> createFolder(LibraryFolder folder) async {}
 
   @override
+  Future<void> renameFolder(String folderId, String name) async {}
+
+  @override
   Future<void> deleteFolder(String folderId) async {}
 
   @override

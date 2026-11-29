@@ -12,7 +12,6 @@ typedef LibraryBlobWriter = Future<void> Function(String value);
 
 const _prefsKey = 'local_library_v1';
 const _maxItems = 2000;
-const _maxFolders = 100;
 
 Future<String?> _readPrefs() => SharedPreferencesAsync().getString(_prefsKey);
 
@@ -71,7 +70,8 @@ class PrefsLibraryRepository implements LibraryRepository {
   Future<void> _save(_LibraryData data) => _write(
     jsonEncode(<String, Object?>{
       'folders': [
-        for (final folder in data.folders.take(_maxFolders)) folder.toJson(),
+        for (final folder in data.folders.take(maxLibraryFolders))
+          folder.toJson(),
       ],
       'items': [
         for (final item in data.items.take(_maxItems)) item.toJson(),
@@ -164,12 +164,44 @@ class PrefsLibraryRepository implements LibraryRepository {
 
   @override
   Future<void> createFolder(LibraryFolder folder) async {
-    if (folder.isDefault || folder.id.isEmpty || folder.name.isEmpty) return;
+    final name = folder.name.trim();
+    if (folder.isDefault || folder.id.isEmpty || name.isEmpty) return;
     final data = await _load();
+    if (data.folders.length >= maxLibraryFolders) return;
     if (data.folders.any((f) => f.id == folder.id)) return;
+    if (data.folders.any((f) => f.name.toLowerCase() == name.toLowerCase())) {
+      return;
+    }
     await _save(
       _LibraryData(
-        folders: [...data.folders, folder],
+        folders: [...data.folders, folder.copyWith(name: name)],
+        items: data.items,
+      ),
+    );
+  }
+
+  @override
+  Future<void> renameFolder(String folderId, String name) async {
+    final clean = name.trim();
+    if (folderId == LibraryFolder.movies ||
+        folderId == LibraryFolder.series ||
+        clean.isEmpty) {
+      return;
+    }
+    final data = await _load();
+    if (!data.folders.any((f) => f.id == folderId)) return;
+    if (data.folders.any(
+      (f) =>
+          f.id != folderId && f.name.toLowerCase() == clean.toLowerCase(),
+    )) {
+      return;
+    }
+    await _save(
+      _LibraryData(
+        folders: [
+          for (final folder in data.folders)
+            if (folder.id == folderId) folder.copyWith(name: clean) else folder,
+        ],
         items: data.items,
       ),
     );

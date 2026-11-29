@@ -1,5 +1,8 @@
 import 'package:streamora/features/library/domain/library_item.dart';
 
+/// Maximum number of user-created folders kept in the local blob.
+const maxLibraryFolders = 100;
+
 /// Local storage of the user's library and its folders.
 abstract interface class LibraryRepository {
   /// All saved items, newest first.
@@ -22,6 +25,9 @@ abstract interface class LibraryRepository {
 
   /// Creates a user folder.
   Future<void> createFolder(LibraryFolder folder);
+
+  /// Renames a user folder, keeping its items and icon.
+  Future<void> renameFolder(String folderId, String name);
 
   /// Removes a user folder and returns its items to their default folder.
   Future<void> deleteFolder(String folderId);

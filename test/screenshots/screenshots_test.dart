@@ -10,10 +10,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:streamora/app/library.dart';
 import 'package:streamora/features/auth/data/xtream_auth_repository.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/features/catalog/data/demo_catalog_repository.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
+import 'package:streamora/features/library/data/prefs_library_repository.dart';
 import 'package:streamora/features/player/data/prefs_progress_repository.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
 import 'package:streamora/main.dart';
@@ -87,14 +89,31 @@ String _seededProgress() => jsonEncode([
   },
 ]);
 
-Future<void> _pump(WidgetTester tester, Size size, double dpr) async {
+String _seededLibrary({
+  List<Map<String, Object?>> folders = const [],
+  List<Map<String, Object?>> items = const [],
+}) => jsonEncode(<String, Object?>{'folders': folders, 'items': items});
+
+Future<void> _pump(
+  WidgetTester tester,
+  Size size,
+  double dpr, {
+  String? libraryBlob,
+}) async {
   tester.view
     ..physicalSize = size * dpr
     ..devicePixelRatio = dpr;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
+      key: UniqueKey(),
       overrides: [
+        libraryRepositoryProvider.overrideWithValue(
+          PrefsLibraryRepository(
+            reader: () => Future.value(libraryBlob),
+            writer: (_) => Future.value(),
+          ),
+        ),
         progressRepositoryProvider.overrideWithValue(
           PrefsProgressRepository(
             reader: () => Future.value(_seededProgress()),
@@ -114,9 +133,37 @@ Future<void> _pump(WidgetTester tester, Size size, double dpr) async {
           ),
         ),
       ],
-      child: RepaintBoundary(key: _boundary, child: const StreamoraApp()),
+      child: RepaintBoundary(
+        key: _boundary,
+        child: StreamoraApp(key: UniqueKey()),
+      ),
     ),
   );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _pumpLibrary(
+  WidgetTester tester,
+  Size size,
+  double dpr,
+  String blob,
+) async {
+  await _pump(tester, size, dpr, libraryBlob: blob);
+  final demo = find.byKey(const Key('demo'));
+  if (demo.evaluate().isNotEmpty) {
+    await tester.tap(demo);
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.byKey(const Key('nav-library')));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _scrollFolderRow(WidgetTester tester) async {
+  final row = find.byWidgetPredicate(
+    (w) => w is ListView && w.scrollDirection == Axis.horizontal,
+  );
+  if (row.evaluate().isEmpty) return;
+  await tester.drag(row.first, const Offset(-200, 0));
   await tester.pumpAndSettle();
 }
 
@@ -172,6 +219,91 @@ void _suite(String platform, Size size, double dpr) {
     await tester.tap(find.byKey(const Key('nav-live')));
     await tester.pumpAndSettle();
     await _shot(tester, '$platform-6-live', dpr);
+
+    await _pumpLibrary(tester, size, dpr, _seededLibrary());
+    await _shot(tester, '$platform-7-library-empty', dpr);
+
+    await _pumpLibrary(
+      tester,
+      size,
+      dpr,
+      _seededLibrary(
+        items: [
+          {
+            'key': 'movie:2',
+            'kind': 'movie',
+            'id': 2,
+            'folderId': 'movies',
+            'addedAtMs': 4,
+          },
+          {
+            'key': 'movie:3',
+            'kind': 'movie',
+            'id': 3,
+            'folderId': 'movies',
+            'addedAtMs': 3,
+          },
+          {
+            'key': 'series:500',
+            'kind': 'series',
+            'id': 500,
+            'folderId': 'series',
+            'addedAtMs': 2,
+          },
+        ],
+      ),
+    );
+    await _shot(tester, '$platform-8-library-folders', dpr);
+
+    final customBlob = _seededLibrary(
+      folders: [
+        {'id': 'custom-marvel', 'name': 'Marvel', 'icon': 'bolt'},
+      ],
+      items: [
+        for (final id in [1, 2, 3, 10, 11, 12])
+          {
+            'key': 'movie:$id',
+            'kind': 'movie',
+            'id': id,
+            'folderId': 'custom-marvel',
+            'addedAtMs': id,
+          },
+        for (final id in [500, 501, 502])
+          {
+            'key': 'series:$id',
+            'kind': 'series',
+            'id': id,
+            'folderId': 'custom-marvel',
+            'addedAtMs': id,
+          },
+      ],
+    );
+    await _pumpLibrary(tester, size, dpr, customBlob);
+    if (size.width < 600) await _scrollFolderRow(tester);
+    await _shot(tester, '$platform-9-library-custom', dpr);
+
+    await tester.ensureVisible(
+      find.byKey(const Key('library-folder-custom-marvel')),
+    );
+    await tester.tap(find.byKey(const Key('library-folder-custom-marvel')));
+    await tester.pumpAndSettle();
+    await _shot(tester, '$platform-10-library-inside', dpr);
+
+    await _pumpLibrary(tester, size, dpr, customBlob);
+    await tester.tap(find.byKey(const Key('library-new-folder')));
+    await tester.pumpAndSettle();
+    await _shot(tester, '$platform-11-library-create', dpr);
+
+    await _pumpLibrary(tester, size, dpr, customBlob);
+    if (size.width < 600) await _scrollFolderRow(tester);
+    await tester.ensureVisible(
+      find.byKey(const Key('library-folder-delete-custom-marvel')),
+    );
+    await tester.tap(
+      find.byKey(const Key('library-folder-delete-custom-marvel')),
+    );
+    await tester.pumpAndSettle();
+    await _shot(tester, '$platform-12-library-delete', dpr);
   });
 }
 

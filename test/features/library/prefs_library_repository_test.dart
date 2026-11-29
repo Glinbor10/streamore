@@ -145,4 +145,59 @@ void main() {
     expect(await repo.all(), isEmpty);
     expect(await repo.folders(), hasLength(2));
   });
+
+  test('folder icon is stored and old blobs stay readable', () async {
+    await repo.createFolder(
+      const LibraryFolder(id: 'custom-1', name: 'Marvel', icon: 'bolt'),
+    );
+
+    expect((await repo.folders()).last.icon, 'bolt');
+    expect((jsonDecode(blob!) as Map<String, dynamic>)['folders'], [
+      {'id': 'custom-1', 'name': 'Marvel', 'icon': 'bolt'},
+    ]);
+
+    blob = jsonEncode(<String, Object?>{
+      'folders': [
+        {'id': 'custom-old', 'name': 'Old'},
+      ],
+      'items': const [],
+    });
+    expect((await repo.folders()).last.icon, isNull);
+  });
+
+  test('renaming keeps items and rejects invalid names', () async {
+    await repo.createFolder(
+      const LibraryFolder(id: 'custom-1', name: 'First'),
+    );
+    await repo.createFolder(
+      const LibraryFolder(id: 'custom-2', name: 'Second'),
+    );
+    await repo.add(item(folderId: 'custom-1'));
+
+    await repo.renameFolder('custom-1', ' Renamed ');
+    expect(
+      (await repo.folders()).firstWhere((f) => f.id == 'custom-1').name,
+      'Renamed',
+    );
+    expect((await repo.all()).single.folderId, 'custom-1');
+
+    await repo.renameFolder('custom-1', 'second');
+    expect(
+      (await repo.folders()).firstWhere((f) => f.id == 'custom-1').name,
+      'Renamed',
+    );
+    await repo.renameFolder(LibraryFolder.movies, 'Other');
+    expect((await repo.folders()).first.name, 'Películas');
+  });
+
+  test('duplicate folder names are rejected', () async {
+    await repo.createFolder(
+      const LibraryFolder(id: 'custom-1', name: 'Viajes'),
+    );
+    await repo.createFolder(
+      const LibraryFolder(id: 'custom-2', name: ' viajes '),
+    );
+
+    expect((await repo.folders()).where((f) => !f.isDefault), hasLength(1));
+  });
 }

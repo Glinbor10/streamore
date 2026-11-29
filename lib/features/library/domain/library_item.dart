@@ -77,8 +77,8 @@ class LibraryItem {
 /// A folder of the local library.
 @immutable
 class LibraryFolder {
-  /// Creates a folder.
-  const new({required this.id, required this.name});
+  /// Creates a folder with an optional stable palette icon key.
+  const new({required this.id, required this.name, this.icon});
 
   /// Built-in folder for [kind].
   // ignore: prefer_constructors_over_static_methods
@@ -99,25 +99,44 @@ class LibraryFolder {
   /// Name shown in the UI.
   final String name;
 
+  /// Optional stable key from the UI icon palette.
+  final String? icon;
+
   /// Whether this is one of the two built-in folders.
   bool get isDefault => id == movies || id == series;
+
+  /// Copy with a different name or icon.
+  LibraryFolder copyWith({String? name, String? icon}) => LibraryFolder(
+    id: id,
+    name: name ?? this.name,
+    icon: icon ?? this.icon,
+  );
 
   /// Default folder id for [kind].
   static String defaultId(LibraryKind kind) => defaultFor(kind).id;
 
-  /// Serializes this folder to JSON.
-  Map<String, Object?> toJson() => <String, Object?>{'id': id, 'name': name};
+  /// Serializes this folder to JSON. Old blobs without [icon] stay valid.
+  Map<String, Object?> toJson() => <String, Object?>{
+    'id': id,
+    'name': name,
+    if (icon != null) 'icon': icon,
+  };
 
   /// Parses a folder, returning null for malformed or built-in data.
   static LibraryFolder? fromJson(Object? value) {
     if (value is! Map<String, dynamic>) return null;
     final id = value['id'];
     final name = value['name'];
+    final icon = value['icon'];
     if (id is! String || name is! String) return null;
     if (id.isEmpty || name.isEmpty || id == movies || id == series) {
       return null;
     }
-    return LibraryFolder(id: id, name: name);
+    return LibraryFolder(
+      id: id,
+      name: name,
+      icon: icon is String && icon.isNotEmpty ? icon : null,
+    );
   }
 }
 
