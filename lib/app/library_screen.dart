@@ -33,7 +33,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         content: TextField(
           key: const Key('library-folder-name'),
           controller: controller,
-          autofocus: true,
           decoration: const InputDecoration(hintText: 'Nombre de la carpeta'),
         ),
         actions: [
@@ -52,14 +51,22 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     );
     controller.dispose();
     if (name == null || name.isEmpty) return;
-    await ref
-        .read(libraryRepositoryProvider)
-        .createFolder(
-          LibraryFolder(
-            id: 'custom-${DateTime.now().microsecondsSinceEpoch}',
-            name: name,
-          ),
-        );
+    try {
+      await ref
+          .read(libraryRepositoryProvider)
+          .createFolder(
+            LibraryFolder(
+              id: 'custom-${DateTime.now().microsecondsSinceEpoch}',
+              name: name,
+            ),
+          );
+    } on Object {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo crear la carpeta.')),
+      );
+      return;
+    }
     ref.invalidate(libraryStateProvider);
   }
 
