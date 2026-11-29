@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,13 +35,27 @@ class PlayerScreen extends ConsumerStatefulWidget {
 }
 
 class _PlayerScreenState extends ConsumerState<PlayerScreen> {
+  static const bool _androidEmulatorFallback = bool.fromEnvironment(
+    'STREAMORA_ANDROID_EMULATOR',
+  );
+
   late final Player _player = Player(
     configuration: const PlayerConfiguration(
       // Xtream playback only needs http(s); drop file, udp, rtp and data.
       protocolWhitelist: ['tcp', 'tls', 'http', 'https', 'crypto'],
     ),
   );
-  late final VideoController _controller = VideoController(_player);
+  late final VideoController _controller = VideoController(
+    _player,
+    configuration: _androidEmulatorFallback && Platform.isAndroid
+        ? const VideoControllerConfiguration(
+            // Workaround for Android emulator EGL/GLES black video with vo=gpu.
+            // See media-kit/media-kit#1343.
+            vo: 'mediacodec_embed',
+            hwdec: 'mediacodec',
+          )
+        : const VideoControllerConfiguration(),
+  );
   late final ProgressRepository _repo = ref.read(progressRepositoryProvider);
   late final WatchedRepository _watched = ref.read(watchedRepositoryProvider);
   late final ProviderContainer _container = ProviderScope.containerOf(context);
@@ -176,6 +191,121 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     if (mounted) ref.invalidate(videoFitProvider);
   }
 
+  String _trackLabel(Object track, String fallback) {
+    final dynamic t = track;
+    String? title;
+    String? language;
+    String? id;
+    try {
+      title = t.title as String?;
+    } catch (_) {}
+    try {
+      language = t.language as String?;
+    } catch (_) {}
+    try {
+      id = t.id?.toString();
+    } catch (_) {}
+    final parts = <String>[
+      if (title != null && title.trim().isNotEmpty) title.trim(),
+      if (language != null && language.trim().isNotEmpty) language.trim(),
+      if (id != null && id.trim().isNotEmpty) '#$id',
+    ];
+    return parts.isEmpty ? fallback : parts.join(' · ');
+  }
+
+  Future<void> _showAudioTracks() async {
+    final tracks = _player.state.tracks.audio
+        .where((t) => t != AudioTrack.auto() && t != AudioTrack.no())
+        .toList();
+    final selected = _player.state.track.audio;
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF1A1A1A),
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const ListTile(
+              title: Text('Audio', style: TextStyle(color: Colors.white)),
+            ),
+            for (final t in tracks)
+              ListTile(
+                title: Text(
+                  _trackLabel(t, 'Pista de audio'),
+                  style: const TextStyle(color: Colors.white),
+                ),
+                trailing: t == selected
+                    ? const Icon(Icons.check, color: Colors.white)
+                    : null,
+                onTap: () async {
+                  await _player.setAudioTrack(t);
+                  if (context.mounted) Navigator.pop(context);
+                },
+              ),
+            if (tracks.isEmpty)
+              const ListTile(
+                title: Text(
+                  'No hay pistas de audio disponibles',
+                  style: TextStyle(color: Colors.white70),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showSubtitleTracks() async {
+    final tracks = _player.state.tracks.subtitle
+        .where((t) => t != SubtitleTrack.auto() && t != SubtitleTrack.no())
+        .toList();
+    final selected = _player.state.track.subtitle;
+    final offSelected = selected == SubtitleTrack.no();
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF1A1A1A),
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const ListTile(
+              title: Text('Subtítulos', style: TextStyle(color: Colors.white)),
+            ),
+            ListTile(
+              title: const Text(
+                'Desactivados',
+                style: TextStyle(color: Colors.white),
+              ),
+              trailing: offSelected
+                  ? const Icon(Icons.check, color: Colors.white)
+                  : null,
+              onTap: () async {
+                await _player.setSubtitleTrack(SubtitleTrack.no());
+                if (context.mounted) Navigator.pop(context);
+              },
+            ),
+            for (final t in tracks)
+              ListTile(
+                title: Text(
+                  _trackLabel(t, 'Subtítulo'),
+                  style: const TextStyle(color: Colors.white),
+                ),
+                trailing: t == selected
+                    ? const Icon(Icons.check, color: Colors.white)
+                    : null,
+                onTap: () async {
+                  await _player.setSubtitleTrack(t);
+                  if (context.mounted) Navigator.pop(context);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _saveTimer?.cancel();
@@ -234,6 +364,30 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     );
   }
 
+  String? _episodeNumber(PlaybackTarget target) {
+    final sub = target.subtitle;
+    if (sub == null) return null;
+    final m = RegExp(r'E(\d+)').firstMatch(sub);
+    return m?.group(1);
+  }
+
+  String? _episodeTitle(PlaybackTarget target) {
+    final sub = target.subtitle;
+    if (sub == null) return null;
+    final parts = sub.split(' · ');
+    if (parts.length < 2) return null;
+    return parts.sublist(1).join(' · ').trim();
+  }
+
+  String? _currentEpisodeLabel() {
+    if (_target.kind != PlaybackKind.episode) return null;
+    final ep = _episodeNumber(_target);
+    final title = _episodeTitle(_target);
+    if (ep == null) return null;
+    if (title == null || title.isEmpty) return 'Ep. $ep';
+    return 'Ep. $ep: $title';
+  }
+
   @override
   Widget build(BuildContext context) {
     final videoFit = ref.watch(videoFitProvider).value ?? VideoFitMode.fill;
@@ -241,6 +395,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       VideoFitMode.fill => BoxFit.cover,
       VideoFitMode.fit => BoxFit.contain,
     };
+    final currentEpisodeLabel = _currentEpisodeLabel();
+    final prevTarget = _queueIndex > 0 ? _queue[_queueIndex - 1] : null;
+    final nextTarget =
+        _queueIndex < _queue.length - 1 ? _queue[_queueIndex + 1] : null;
+    final prevEp = prevTarget == null ? null : _episodeNumber(prevTarget);
+    final nextEp = nextTarget == null ? null : _episodeNumber(nextTarget);
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -259,35 +419,121 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                 controller: _controller,
                 fit: fit,
               ),
-            ),
-          SafeArea(
-            child: Align(
-              alignment: Alignment.topLeft,
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Row(
+              topButtonBar: [
+                MaterialCustomButton(
+                  icon: const Icon(Icons.arrow_back),
+                  onPressed: () => popPlayer(context),
+                ),
+                if (currentEpisodeLabel != null) ...[
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      currentEpisodeLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ] else
+                  const Spacer(),
+              ],
+              topButtonBarMargin: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 8,
+              ),
+              bottomButtonBar: [
+                const MaterialPositionIndicator(),
+                const Spacer(),
+                MaterialCustomButton(
+                  icon: const Icon(Icons.subtitles_outlined),
+                  onPressed: () => unawaited(_showSubtitleTracks()),
+                ),
+                MaterialCustomButton(
+                  icon: const Icon(Icons.audiotrack_outlined),
+                  onPressed: () => unawaited(_showAudioTracks()),
+                ),
+                MaterialCustomButton(
+                  icon: const Icon(Icons.aspect_ratio),
+                  onPressed: () => unawaited(_toggleVideoFit()),
+                ),
+              ],
+              primaryButtonBar: [
+                const Spacer(flex: 2),
+                Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _button(
-                      key: 'back',
-                      tooltip: 'Back',
-                      icon: Icons.arrow_back,
-                      onPressed: () => popPlayer(context),
+                    SizedBox(
+                      height: 16,
+                      child: prevEp == null
+                          ? null
+                          : Text(
+                              'Ep. $prevEp',
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 11,
+                              ),
+                            ),
                     ),
-                    const SizedBox(width: 8),
-                    _button(
-                      key: 'video-fit',
-                      tooltip: videoFit == VideoFitMode.fill
-                          ? 'Show full image'
-                          : 'Fill screen',
-                      icon: Icons.aspect_ratio,
-                      onPressed: () => unawaited(_toggleVideoFit()),
-                    ),
+                    const MaterialSkipPreviousButton(),
                   ],
+                ),
+                const Spacer(),
+                const MaterialPlayOrPauseButton(iconSize: 48),
+                const Spacer(),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      height: 16,
+                      child: nextEp == null
+                          ? null
+                          : Text(
+                              'Ep. $nextEp',
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 11,
+                              ),
+                            ),
+                    ),
+                    const MaterialSkipNextButton(),
+                  ],
+                ),
+                const Spacer(flex: 2),
+              ],
+            ),
+          if (_isDesktop)
+            SafeArea(
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _button(
+                        key: 'back',
+                        tooltip: 'Back',
+                        icon: Icons.arrow_back,
+                        onPressed: () => popPlayer(context),
+                      ),
+                      const SizedBox(width: 8),
+                      _button(
+                        key: 'video-fit',
+                        tooltip: videoFit == VideoFitMode.fill
+                            ? 'Show full image'
+                            : 'Fill screen',
+                        icon: Icons.aspect_ratio,
+                        onPressed: () => unawaited(_toggleVideoFit()),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
           if (_failed)
             ColoredBox(
               color: Colors.black,
