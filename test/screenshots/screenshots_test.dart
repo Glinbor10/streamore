@@ -158,15 +158,6 @@ Future<void> _pumpLibrary(
   await tester.pumpAndSettle();
 }
 
-Future<void> _scrollFolderRow(WidgetTester tester) async {
-  final row = find.byWidgetPredicate(
-    (w) => w is ListView && w.scrollDirection == Axis.horizontal,
-  );
-  if (row.evaluate().isEmpty) return;
-  await tester.drag(row.first, const Offset(-200, 0));
-  await tester.pumpAndSettle();
-}
-
 Future<void> _shot(WidgetTester tester, String name, double dpr) async {
   await tester.pumpAndSettle();
   await tester.runAsync(() async {
@@ -279,7 +270,6 @@ void _suite(String platform, Size size, double dpr) {
       ],
     );
     await _pumpLibrary(tester, size, dpr, customBlob);
-    if (size.width < 600) await _scrollFolderRow(tester);
     await _shot(tester, '$platform-9-library-custom', dpr);
 
     await tester.ensureVisible(
@@ -295,7 +285,6 @@ void _suite(String platform, Size size, double dpr) {
     await _shot(tester, '$platform-11-library-create', dpr);
 
     await _pumpLibrary(tester, size, dpr, customBlob);
-    if (size.width < 600) await _scrollFolderRow(tester);
     await tester.ensureVisible(
       find.byKey(const Key('library-folder-delete-custom-marvel')),
     );

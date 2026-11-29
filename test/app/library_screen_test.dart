@@ -243,4 +243,35 @@ void main() {
     expect(find.byType(SnackBar), findsOneWidget);
     expect(repo._folders, isEmpty);
   });
+
+  testWidgets('narrow layout wraps cards instead of overflowing sideways', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repo = _FakeLibraryRepository(
+      folders: const [
+        LibraryFolder(id: 'custom-1', name: 'Marvel'),
+        LibraryFolder(id: 'custom-2', name: 'Viajes'),
+      ],
+    );
+    await _pump(tester, repo);
+
+    final movies = tester.getTopLeft(
+      find.byKey(const Key('library-folder-movies')),
+    );
+    final series = tester.getTopLeft(
+      find.byKey(const Key('library-folder-series')),
+    );
+    final custom = tester.getTopLeft(
+      find.byKey(const Key('library-folder-custom-1')),
+    );
+
+    expect(series.dx, greaterThan(movies.dx));
+    expect(series.dy, closeTo(movies.dy, 1));
+    expect(custom.dy, greaterThan(movies.dy));
+    expect(tester.takeException(), isNull);
+  });
 }

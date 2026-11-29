@@ -57,4 +57,5 @@ Cuando se abre la pestaña «Mi lista», la pantalla muestra tarjetas grandes pa
 - **WHEN** la pantalla es ancha
 - **THEN** las tarjetas se disponen en una rejilla fluida de tarjetas de ~180 px
 - **WHEN** la pantalla es estrecha
-- **THEN** las tarjetas se disponen en un carrusel horizontal de una sola fila con snap
+- **THEN** las tarjetas se disponen en 2 columnas y las que no caben bajan a la fila siguiente
+- **AND** no hay desplazamiento horizontal

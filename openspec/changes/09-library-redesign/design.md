@@ -47,7 +47,7 @@ No se guarda ninguna URL nueva: el mosaico solo lee metadatos que el catálogo y
 `LayoutBuilder` con el breakpoint existente `isWide` (600 px):
 
 - Wide: rejilla fluida de tarjetas de ~180 px de ancho (varias columnas según el ancho disponible).
-- Narrow: `ListView` horizontal con `scrollDirection: Axis.horizontal`, `PageScrollPhysics` y tarjetas de ~150 px; una sola fila para que el resto de la pantalla no se desplace.
+- Narrow: `Wrap` de 2 columnas con tarjetas calculadas desde el ancho disponible; las tarjetas que no caben bajan a la fila siguiente. No hay desplazamiento horizontal.
 
 En ambos casos el contenido de la carpeta activa empieza justo debajo de las tarjetas.
 

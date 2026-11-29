@@ -11,7 +11,7 @@
 5. [x] Crear `FolderCard` con mosaico de los 4 últimos títulos, contador, icono/badge y fallback degradado
 6. [x] Definir la paleta fija de iconos y las claves estables `library-*` nuevas
 7. [x] Sustituir los `FilterChip` por tarjetas, con fijas primero, custom después y tarjeta `+` al final
-8. [x] Implementar el layout adaptativo: carrusel horizontal por debajo de 600 px y rejilla adaptable de tarjetas de 180 px por encima
+8. [x] Implementar el layout adaptativo: rejilla de 2 columnas por debajo de 600 px y rejilla fluida de tarjetas de 180 px por encima
 9. [x] Implementar la vista interior de carpeta con migas, back, `PopScope` y rejilla de pósters mixta como la pestaña Series
 10. [x] Sustituir el diálogo de crear por crear/renombrar validado y añadir confirmación de borrado con aviso de redistribución
 11. [x] Mostrar errores de escritura con `SnackBar` y sustituir `.value` por `AsyncValue.when` con carga mínima y `ErrorView`

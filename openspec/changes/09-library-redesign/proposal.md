@@ -12,7 +12,7 @@ Rediseñar la pantalla local «Mi lista» para que las carpetas se entiendan de 
 - Para la portada se usa el collage automático; cuando no hay títulos o el usuario quiere distinguirla, se elige un icono de una paleta fija. No se suben fotos ni se guardan URLs.
 - La barra de navegación sigue diciendo «Mi lista»; la cabecera de la pantalla dice «Mi biblioteca».
 - Se hace por fases: primero el rediseño visual y crear/renombrar/borrar; mover, deshacer y estados avanzados después.
-- Layout adaptativo: rejilla en Windows (≥600 px), carrusel horizontal en móvil (<600 px).
+- Layout adaptativo: rejilla fluida en ambas plataformas, con tarjetas de ~180 px en Windows (≥600 px) y 2 columnas que bajan a la fila siguiente en móvil (<600 px).
 
 ## Alcance
 

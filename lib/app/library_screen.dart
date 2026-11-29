@@ -214,7 +214,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final wide = constraints.maxWidth >= desktopBreakpoint;
-              final width = wide ? 180.0 : 150.0;
+              final width = wide
+                  ? 180.0
+                  : ((constraints.maxWidth - 32 - 12) / 2).clamp(
+                      120.0,
+                      200.0,
+                    );
               final cards = <Widget>[
                 for (final folder in state.folders)
                   FolderCard(
@@ -237,21 +242,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   onTap: () => unawaited(_createFolder(state.folders)),
                 ),
               ];
-              if (wide) {
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Wrap(spacing: 12, runSpacing: 12, children: cards),
-                );
-              }
-              return SizedBox(
-                height: 210,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: cards.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 12),
-                  itemBuilder: (_, index) => cards[index],
-                ),
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Wrap(spacing: 12, runSpacing: 12, children: cards),
               );
             },
           ),
