@@ -74,7 +74,7 @@ class CategoryChips extends StatelessWidget {
   /// Available categories as (id, name).
   final List<({int id, String name})> categories;
 
-  /// Selected category id, null until the categories are loaded.
+  /// Selected category id, or null when no category filter is applied.
   final int? selectedId;
 
   /// Called with the new selection.

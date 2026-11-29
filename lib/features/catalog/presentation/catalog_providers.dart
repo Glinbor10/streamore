@@ -13,16 +13,7 @@ final liveCategoriesProvider = FutureProvider<List<MediaCategory>>(
   (ref) => ref.watch(catalogRepositoryProvider).liveCategories(),
 );
 
-/// Live TV category ids, used to pick the default filter.
-final liveCategoryIdsProvider = Provider<List<int>>(
-  (ref) => [
-    for (final c
-        in ref.watch(liveCategoriesProvider).value ?? const <MediaCategory>[])
-      c.id,
-  ],
-);
-
-/// All live channels.
+/// All live channels, in the order provided by the source.
 final liveChannelsProvider = FutureProvider<List<LiveChannel>>(
   (ref) => ref.watch(catalogRepositoryProvider).liveChannels(),
 );
@@ -32,38 +23,30 @@ final movieCategoriesProvider = FutureProvider<List<MediaCategory>>(
   (ref) => ref.watch(catalogRepositoryProvider).movieCategories(),
 );
 
-/// Movie category ids, used to pick the default filter.
-final movieCategoryIdsProvider = Provider<List<int>>(
-  (ref) => [
-    for (final c
-        in ref.watch(movieCategoriesProvider).value ?? const <MediaCategory>[])
-      c.id,
-  ],
-);
-
-/// All movies.
-final moviesProvider = FutureProvider<List<Movie>>(
-  (ref) => ref.watch(catalogRepositoryProvider).movies(),
-);
+/// All movies, most recently added to the provider's catalog first.
+final moviesProvider = FutureProvider<List<Movie>>((ref) async {
+  final movies = await ref.watch(catalogRepositoryProvider).movies();
+  return sortEntriesByAddedAt(
+    movies,
+    (movie) => movie.addedAt,
+    yearOf: (movie) => movie.year,
+  );
+});
 
 /// Series categories.
 final seriesCategoriesProvider = FutureProvider<List<MediaCategory>>(
   (ref) => ref.watch(catalogRepositoryProvider).seriesCategories(),
 );
 
-/// Series category ids, used to pick the default filter.
-final seriesCategoryIdsProvider = Provider<List<int>>(
-  (ref) => [
-    for (final c
-        in ref.watch(seriesCategoriesProvider).value ?? const <MediaCategory>[])
-      c.id,
-  ],
-);
-
-/// All series.
-final seriesListProvider = FutureProvider<List<Series>>(
-  (ref) => ref.watch(catalogRepositoryProvider).series(),
-);
+/// All series, most recently added to the provider's catalog first.
+final seriesListProvider = FutureProvider<List<Series>>((ref) async {
+  final series = await ref.watch(catalogRepositoryProvider).series();
+  return sortEntriesByAddedAt(
+    series,
+    (item) => item.addedAt,
+    yearOf: (item) => item.year,
+  );
+});
 
 /// Extra information of a movie.
 // ignore: specify_nonobvious_property_types
@@ -79,19 +62,15 @@ final seriesDetailProvider = FutureProvider.family<SeriesDetail, Series>(
 
 /// Holds the category and text filter of one section.
 class CatalogQueryNotifier extends Notifier<CatalogQuery> {
-  /// Creates a notifier that starts on the first category of the section.
-  new(this._categoryIds);
-
-  final Provider<List<int>> _categoryIds;
+  /// Starts with no category filter so search covers the whole section.
+  new();
 
   @override
-  CatalogQuery build() {
-    final ids = ref.watch(_categoryIds);
-    return CatalogQuery(categoryId: ids.isEmpty ? null : ids.first);
-  }
+  CatalogQuery build() => const CatalogQuery();
 
-  /// Selects a category.
-  void selectCategory(int? id) => state = state.withCategory(id);
+  /// Selects [id], or clears the category filter when it is already selected.
+  void selectCategory(int? id) =>
+      state = state.withCategory(state.categoryId == id ? null : id);
 
   /// Sets the search text.
   void setText(String text) => state = state.withText(text);
@@ -99,18 +78,18 @@ class CatalogQueryNotifier extends Notifier<CatalogQuery> {
 
 /// Filter of the Live TV section.
 final liveQueryProvider = NotifierProvider<CatalogQueryNotifier, CatalogQuery>(
-  () => CatalogQueryNotifier(liveCategoryIdsProvider),
+  CatalogQueryNotifier.new,
 );
 
 /// Filter of the Movies section.
 final movieQueryProvider = NotifierProvider<CatalogQueryNotifier, CatalogQuery>(
-  () => CatalogQueryNotifier(movieCategoryIdsProvider),
+  CatalogQueryNotifier.new,
 );
 
 /// Filter of the Series section.
 final seriesQueryProvider =
     NotifierProvider<CatalogQueryNotifier, CatalogQuery>(
-      () => CatalogQueryNotifier(seriesCategoryIdsProvider),
+      CatalogQueryNotifier.new,
     );
 
 /// Live channels after applying [liveQueryProvider].

@@ -67,6 +67,7 @@ class Movie implements CatalogEntry {
     this.posterUrl,
     this.categoryId,
     this.year,
+    this.addedAt,
     this.rating,
     this.extension = 'mp4',
     this.directUrl,
@@ -88,6 +89,9 @@ class Movie implements CatalogEntry {
 
   /// Release year.
   final String? year;
+
+  /// Date the movie was added to the provider's catalog, when known.
+  final DateTime? addedAt;
 
   /// Rating from 0 to 10.
   final double? rating;
@@ -154,6 +158,7 @@ class Series implements CatalogEntry {
     this.genre,
     this.rating,
     this.year,
+    this.addedAt,
   }) : searchKey = TextNormalizer.normalize(title);
 
   /// Series identifier.
@@ -182,6 +187,9 @@ class Series implements CatalogEntry {
 
   /// Release year.
   final String? year;
+
+  /// Date the series was added to the provider's catalog, when known.
+  final DateTime? addedAt;
 
   @override
   final String searchKey;

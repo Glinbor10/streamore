@@ -36,6 +36,23 @@ void main() {
     expect(result.single.categoryId, 4);
   });
 
+  test('catalog dates are mapped from the provider', () {
+    final added = DateTime.utc(2024, 3, 2);
+    final movie = XtreamMappers.movies(const [
+      x.VodItem(streamId: 1, name: 'Film'),
+    ]).single;
+    final datedMovie = XtreamMappers.movies([
+      x.VodItem(streamId: 2, name: 'Dated film', added: added),
+    ]).single;
+    final series = XtreamMappers.series([
+      x.SeriesItem(seriesId: 3, name: 'Dated show', lastModified: added),
+    ]).single;
+
+    expect(movie.addedAt, isNull);
+    expect(datedMovie.addedAt, added);
+    expect(series.addedAt, added);
+  });
+
   test('series detail groups and sorts episodes by season', () {
     final series = XtreamMappers.series(const [
       x.SeriesItem(seriesId: 1, name: 'Show'),
