@@ -60,7 +60,7 @@ class _SeriesContent extends ConsumerWidget {
             onSelected: notifier.selectCategory,
           ),
         ),
-        if (query.isEmpty)
+        if (query.text.trim().isEmpty)
           const SliverToBoxAdapter(
             child: ContinueWatchingSection(kind: PlaybackKind.episode),
           ),
@@ -110,7 +110,7 @@ class _SeriesSkeleton extends StatelessWidget {
       ),
       child: GridView.builder(
         physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 100, 16, 16),
+        padding: const EdgeInsets.fromLTRB(16, 124, 16, 16),
         gridDelegate: posterGridDelegate,
         itemCount: 12,
         itemBuilder: (_, _) =>

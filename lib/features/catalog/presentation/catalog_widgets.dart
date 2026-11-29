@@ -2,14 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 
-/// Space that keeps content below the transparent app bar.
+/// Small gap below the app bar before the catalog controls.
 class TopPad extends StatelessWidget {
   /// Creates the spacer.
   const new({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      SizedBox(height: kToolbarHeight + MediaQuery.paddingOf(context).top);
+  Widget build(BuildContext context) => const SizedBox(height: 8);
 }
 
 /// Search box shared by the catalog sections.
@@ -61,7 +60,7 @@ class DomainCategoryChips extends StatelessWidget {
   /// Categories of the section.
   final List<MediaCategory> categories;
 
-  /// Selected category id, null for All.
+  /// Selected category id, null until the categories are loaded.
   final int? selectedId;
 
   /// Called with the new selection.

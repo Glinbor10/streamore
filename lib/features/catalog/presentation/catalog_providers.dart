@@ -13,6 +13,15 @@ final liveCategoriesProvider = FutureProvider<List<MediaCategory>>(
   (ref) => ref.watch(catalogRepositoryProvider).liveCategories(),
 );
 
+/// Live TV category ids, used to pick the default filter.
+final liveCategoryIdsProvider = Provider<List<int>>(
+  (ref) => [
+    for (final c
+        in ref.watch(liveCategoriesProvider).value ?? const <MediaCategory>[])
+      c.id,
+  ],
+);
+
 /// All live channels.
 final liveChannelsProvider = FutureProvider<List<LiveChannel>>(
   (ref) => ref.watch(catalogRepositoryProvider).liveChannels(),
@@ -23,6 +32,15 @@ final movieCategoriesProvider = FutureProvider<List<MediaCategory>>(
   (ref) => ref.watch(catalogRepositoryProvider).movieCategories(),
 );
 
+/// Movie category ids, used to pick the default filter.
+final movieCategoryIdsProvider = Provider<List<int>>(
+  (ref) => [
+    for (final c
+        in ref.watch(movieCategoriesProvider).value ?? const <MediaCategory>[])
+      c.id,
+  ],
+);
+
 /// All movies.
 final moviesProvider = FutureProvider<List<Movie>>(
   (ref) => ref.watch(catalogRepositoryProvider).movies(),
@@ -31,6 +49,15 @@ final moviesProvider = FutureProvider<List<Movie>>(
 /// Series categories.
 final seriesCategoriesProvider = FutureProvider<List<MediaCategory>>(
   (ref) => ref.watch(catalogRepositoryProvider).seriesCategories(),
+);
+
+/// Series category ids, used to pick the default filter.
+final seriesCategoryIdsProvider = Provider<List<int>>(
+  (ref) => [
+    for (final c
+        in ref.watch(seriesCategoriesProvider).value ?? const <MediaCategory>[])
+      c.id,
+  ],
 );
 
 /// All series.
@@ -52,10 +79,18 @@ final seriesDetailProvider = FutureProvider.family<SeriesDetail, Series>(
 
 /// Holds the category and text filter of one section.
 class CatalogQueryNotifier extends Notifier<CatalogQuery> {
-  @override
-  CatalogQuery build() => const CatalogQuery();
+  /// Creates a notifier that starts on the first category of the section.
+  new(this._categoryIds);
 
-  /// Selects a category (null for all).
+  final Provider<List<int>> _categoryIds;
+
+  @override
+  CatalogQuery build() {
+    final ids = ref.watch(_categoryIds);
+    return CatalogQuery(categoryId: ids.isEmpty ? null : ids.first);
+  }
+
+  /// Selects a category.
   void selectCategory(int? id) => state = state.withCategory(id);
 
   /// Sets the search text.
@@ -64,18 +99,18 @@ class CatalogQueryNotifier extends Notifier<CatalogQuery> {
 
 /// Filter of the Live TV section.
 final liveQueryProvider = NotifierProvider<CatalogQueryNotifier, CatalogQuery>(
-  CatalogQueryNotifier.new,
+  () => CatalogQueryNotifier(liveCategoryIdsProvider),
 );
 
 /// Filter of the Movies section.
 final movieQueryProvider = NotifierProvider<CatalogQueryNotifier, CatalogQuery>(
-  CatalogQueryNotifier.new,
+  () => CatalogQueryNotifier(movieCategoryIdsProvider),
 );
 
 /// Filter of the Series section.
 final seriesQueryProvider =
     NotifierProvider<CatalogQueryNotifier, CatalogQuery>(
-      CatalogQueryNotifier.new,
+      () => CatalogQueryNotifier(seriesCategoryIdsProvider),
     );
 
 /// Live channels after applying [liveQueryProvider].

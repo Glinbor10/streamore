@@ -38,6 +38,11 @@ class ContinueWatchingSection extends ConsumerWidget {
         ? ref.watch(seriesListProvider).value ?? const <Series>[]
         : const <Series>[];
 
+    Future<void> remove(WatchProgress entry) async {
+      await ref.read(progressRepositoryProvider).remove(entry.key);
+      ref.invalidate(continueWatchingProvider);
+    }
+
     final cards = <Widget>[];
     for (final p in progress) {
       switch (p.kind) {
@@ -54,13 +59,18 @@ class ContinueWatchingSection extends ConsumerWidget {
                 context,
                 movieTarget(ref.read(catalogRepositoryProvider), movie),
               ),
+              onRemove: () => remove(p),
             ),
           );
         case PlaybackKind.episode:
           final show = series.where((s) => s.id == p.seriesId).firstOrNull;
           if (show == null) continue;
           cards.add(
-            _ContinueEpisodeCard(progress: p, show: show),
+            _ContinueEpisodeCard(
+              progress: p,
+              show: show,
+              onRemove: () => remove(p),
+            ),
           );
         case PlaybackKind.live:
           break;
@@ -76,25 +86,31 @@ class ContinueWatchingSection extends ConsumerWidget {
 }
 
 class _ContinueEpisodeCard extends ConsumerWidget {
-  const new({required this.progress, required this.show});
+  const new({
+    required this.progress,
+    required this.show,
+    required this.onRemove,
+  });
 
   final WatchProgress progress;
   final Series show;
+  final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final detail = ref.watch(seriesDetailProvider(show)).value;
     final episode = detail == null
         ? null
-        : [
-            for (final s in detail.seasons) ...?detail.episodesBySeason[s],
-          ].where((e) => e.id == progress.id).firstOrNull;
+        : [for (final s in detail.seasons) ...?detail.episodesBySeason[s]]
+              .where((e) => e.id == progress.id)
+              .firstOrNull;
 
     return PosterCard(
       title: show.title,
       imageUrl: show.coverUrl,
       subtitle: progress.subtitle,
       progress: progress.fraction,
+      onRemove: onRemove,
       onTap: () {
         if (detail == null || episode == null) return;
         final target = episodeTarget(

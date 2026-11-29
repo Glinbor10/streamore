@@ -14,6 +14,7 @@ class PosterCard extends StatelessWidget {
     this.subtitle,
     this.width = 140,
     this.progress,
+    this.onRemove,
     super.key,
   });
 
@@ -34,6 +35,9 @@ class PosterCard extends StatelessWidget {
 
   /// Called when the card is tapped.
   final VoidCallback onTap;
+
+  /// Optional remove action shown as an X on the poster.
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -64,6 +68,12 @@ class PosterCard extends StatelessWidget {
                           backgroundColor: Colors.black54,
                         ),
                       ),
+                    if (onRemove != null)
+                      Positioned(
+                        top: 6,
+                        right: 6,
+                        child: _RemoveButton(onRemove: onRemove!),
+                      ),
                   ],
                 ),
               ),
@@ -90,6 +100,32 @@ class PosterCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Small X button that removes a card from "Continue watching".
+class _RemoveButton extends StatelessWidget {
+  /// Creates the button.
+  const new({required this.onRemove});
+
+  /// Called when the button is tapped.
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: 'Remove from Continue watching',
+    child: Material(
+      color: Colors.black.withValues(alpha: 0.72),
+      shape: const CircleBorder(),
+      child: InkWell(
+        key: const Key('continue-remove'),
+        onTap: onRemove,
+        child: const SizedBox.square(
+          dimension: 28,
+          child: Icon(Icons.close, size: 16, color: AppColors.text),
+        ),
+      ),
+    ),
+  );
 }
 
 /// Visual state of an episode in a series list.
@@ -167,10 +203,7 @@ class EpisodeCard extends StatelessWidget {
                   children: [
                     if (_hideSpoilers)
                       ImageFiltered(
-                        imageFilter: ui.ImageFilter.blur(
-                          sigmaX: 8,
-                          sigmaY: 8,
-                        ),
+                        imageFilter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
                         child: ExcludeSemantics(
                           child: Artwork(
                             title: title,

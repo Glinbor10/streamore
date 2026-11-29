@@ -9,7 +9,7 @@ abstract final class ResumePolicy {
   static const finishedFraction = 0.95;
 
   /// Maximum number of stored entries.
-  static const maxEntries = 200;
+  static const maxEntries = 30;
 
   /// True when [position] of [duration] is worth saving.
   static bool shouldTrack(Duration position, Duration duration) =>

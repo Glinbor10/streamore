@@ -80,7 +80,6 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
 
     if (isWide) {
       return Scaffold(
-        extendBodyBehindAppBar: true,
         appBar: AppBar(),
         body: Row(
           children: [
@@ -98,7 +97,6 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
 
     return Scaffold(
       extendBody: true,
-      extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: const Row(
           mainAxisSize: MainAxisSize.min,
