@@ -34,6 +34,8 @@ git push origin v0.7.3
 
 El workflow de release genera APKs, `portable.zip`, `setup.exe` y el artifact `msix-store`. El APK está firmado con el keystore de release restaurado desde secretos y se verifica el digest del certificado (`EXPECTED_CERT_SHA256`).
 
+También puede lanzarse a mano desde **Actions → Release → Run workflow**, indicando en `tag` el tag ya existente (por ejemplo `v0.7.3`). El workflow compila ese tag y publica la release con ese mismo nombre; al pushear un tag `v*` sigue ejecutándose automáticamente.
+
 Descarga del paquete a subir:
 
 ```powershell
