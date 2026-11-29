@@ -102,7 +102,7 @@ void main() {
     await tester.tap(find.byKey(const Key('nav-library')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Mi lista'), findsWidgets);
+    expect(find.text('Mi biblioteca'), findsOneWidget);
     expect(find.byKey(const Key('library-folder-movies')), findsOneWidget);
     expect(find.byKey(const Key('library-folder-series')), findsOneWidget);
     expect(find.byKey(const Key('library-new-folder')), findsOneWidget);
