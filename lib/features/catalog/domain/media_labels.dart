@@ -32,3 +32,11 @@ List<String> genreList(String? raw) => [
   for (final genre in (raw ?? '').split(RegExp('[/,]')))
     if (genre.trim().isNotEmpty) genre.trim(),
 ];
+
+/// Episode title without the series name and the SxxExx code that some
+/// providers put in front ("Trinity (2026) S01E01 - Title" becomes "Title").
+String cleanEpisodeTitle(String title) {
+  final match = RegExp(r'^.*?\bS\d{1,2}E\d{1,3}\s*[-–:]\s*(.+)$')
+      .firstMatch(title.trim());
+  return match?.group(1)?.trim() ?? title;
+}

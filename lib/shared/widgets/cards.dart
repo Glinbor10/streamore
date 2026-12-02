@@ -293,23 +293,17 @@ class EpisodeCard extends StatelessWidget {
                         if (onToggleWatched != null)
                           Align(
                             alignment: Alignment.centerRight,
-                            child: TextButton.icon(
+                            child: IconButton(
                               key: Key('episode-watched-$number'),
+                              tooltip: status == EpisodeStatus.watched
+                                  ? 'Marcar como no visto'
+                                  : 'Marcar como visto',
                               onPressed: onToggleWatched,
                               icon: Icon(
                                 status == EpisodeStatus.watched
                                     ? Icons.check_circle
                                     : Icons.check_circle_outline,
-                                size: 18,
-                              ),
-                              label: Text(
-                                status == EpisodeStatus.watched
-                                    ? 'Marcar como no visto'
-                                    : 'Marcar como visto',
-                              ),
-                              style: TextButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                                foregroundColor: status == EpisodeStatus.watched
+                                color: status == EpisodeStatus.watched
                                     ? AppColors.accent
                                     : AppColors.textMuted,
                               ),
@@ -335,6 +329,8 @@ class _StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Most episodes are unwatched, so only the other states get a badge.
+    if (status == EpisodeStatus.unwatched) return const SizedBox.shrink();
     final (icon, label) = switch (status) {
       EpisodeStatus.unwatched => (Icons.visibility_off, 'No visto'),
       EpisodeStatus.watching => (Icons.play_arrow, 'En progreso'),

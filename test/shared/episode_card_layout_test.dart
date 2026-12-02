@@ -23,7 +23,7 @@ void main() {
     await tester.pumpWidget(_card());
 
     final size = tester.getSize(find.byKey(const Key('episode-card-body')));
-    expect(size.height, 127);
+    expect(size.height, 135);
     expect(find.byType(IntrinsicHeight), findsNothing);
   });
 }

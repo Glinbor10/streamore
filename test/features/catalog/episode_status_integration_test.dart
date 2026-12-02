@@ -156,7 +156,8 @@ void main() {
     expect(find.byType(EpisodeCard), findsWidgets);
     expect(find.text('En progreso'), findsOneWidget);
     expect(find.text('Visto'), findsOneWidget);
-    expect(find.text('No visto'), findsWidgets);
+    expect(find.text('No visto'), findsNothing);
+    expect(find.textContaining('Continuar'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

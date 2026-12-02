@@ -91,7 +91,9 @@ abstract final class XtreamMappers {
             id: e.id!,
             season: season,
             number: e.episodeNum ?? 0,
-            title: _clean(e.title) ?? 'Episodio ${e.episodeNum ?? ''}'.trim(),
+            title: _clean(e.title) == null
+                ? 'Episodio ${e.episodeNum ?? ''}'.trim()
+                : cleanEpisodeTitle(_clean(e.title)!),
             imageUrl: _clean(e.info.movieImage) ?? _clean(e.info.coverBig),
             plot: _clean(e.info.plot),
             duration: _clean(e.info.duration),

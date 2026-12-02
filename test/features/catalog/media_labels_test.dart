@@ -41,6 +41,27 @@ void main() {
     });
   });
 
+  group('cleanEpisodeTitle', () {
+    test('drops the series name and the SxxExx code', () {
+      expect(
+        cleanEpisodeTitle('Trinity (2026) S01E01 - El buque ante todo'),
+        'El buque ante todo',
+      );
+      expect(
+        cleanEpisodeTitle(
+          'Percy Jackson y los dioses del Olimpo (2023) S01E02 - Me convierto',
+        ),
+        'Me convierto',
+      );
+    });
+
+    test('keeps titles that have nothing to clean', () {
+      expect(cleanEpisodeTitle('Episodio 3'), 'Episodio 3');
+      expect(cleanEpisodeTitle('S01E01'), 'S01E01');
+      expect(cleanEpisodeTitle('Piloto - Parte 1'), 'Piloto - Parte 1');
+    });
+  });
+
   group('genreList', () {
     test('splits on slashes and commas', () {
       expect(genreList('Animación / Familia, Comedia'), [

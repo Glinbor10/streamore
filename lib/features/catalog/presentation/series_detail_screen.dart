@@ -4,6 +4,7 @@ import 'package:streamora/app/episode_status.dart';
 import 'package:streamora/app/library_toggle.dart';
 import 'package:streamora/app/watched.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
+import 'package:streamora/features/catalog/domain/next_episode.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/playback_targets.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
@@ -66,6 +67,18 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
       ref.invalidate(watchedKeysProvider);
     }
 
+    final next = nextEpisodeToPlay(
+      [
+        for (final s in detail.value?.seasons ?? const <int>[])
+          ...?detail.value?.episodesBySeason[s],
+      ],
+      isWatched: isWatched,
+      inProgress: (e) => episodeProgress.containsKey('episode:${e.id}'),
+    );
+
+    final resume =
+        next != null && episodeProgress.containsKey('episode:${next.id}');
+
     final meta = [
       if (series.year != null) series.year!,
       if (series.rating != null) '${series.rating!.toStringAsFixed(1)}/10',
@@ -119,7 +132,34 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
                 const SizedBox(height: 6),
                 Text(meta, style: const TextStyle(color: AppColors.textMuted)),
                 const SizedBox(height: 12),
-                LibraryToggleButton(kind: LibraryKind.series, id: series.id),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (next != null && detail.value != null)
+                      FilledButton.icon(
+                        key: const Key('series-play'),
+                        onPressed: () => play(
+                          context,
+                          episodeTarget(
+                            ref.read(catalogRepositoryProvider),
+                            detail.value!,
+                            next,
+                          ),
+                        ),
+                        icon: const Icon(Icons.play_arrow),
+                        label: Text(
+                          '${resume ? 'Continuar' : 'Reproducir'} '
+                          'T${next.season} E${next.number}',
+                        ),
+                      ),
+                    LibraryToggleButton(
+                      kind: LibraryKind.series,
+                      id: series.id,
+                    ),
+                  ],
+                ),
                 if (series.plot != null) ...[
                   const SizedBox(height: 12),
                   Text(series.plot!, style: const TextStyle(height: 1.4)),
