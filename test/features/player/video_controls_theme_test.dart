@@ -30,6 +30,28 @@ void main() {
     }
   });
 
+  testWidgets('seek bar and buttons are lifted off the bottom edge', (
+    tester,
+  ) async {
+    late MaterialVideoControlsTheme theme;
+    await tester.pumpWidget(
+      mobileVideoControlsTheme(
+        Builder(
+          builder: (context) {
+            theme = MaterialVideoControlsTheme.of(context);
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+
+    for (final data in [theme.normal, theme.fullscreen]) {
+      expect(data.seekBarMargin.bottom, greaterThanOrEqualTo(24));
+      expect(data.bottomButtonBarMargin.bottom, data.seekBarMargin.bottom);
+      expect(data.seekBarContainerHeight, greaterThanOrEqualTo(48));
+    }
+  });
+
   group('vertical gestures', () {
     Future<List<MaterialVideoControlsThemeData>> themes(
       WidgetTester tester, {
