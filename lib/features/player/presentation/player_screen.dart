@@ -9,6 +9,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 import 'package:streamora/app/watched.dart';
 import 'package:streamora/features/player/domain/playback.dart';
+import 'package:streamora/features/player/domain/playback_recovery.dart';
 import 'package:streamora/features/player/domain/progress_repository.dart';
 import 'package:streamora/features/player/domain/resume_policy.dart';
 import 'package:streamora/features/player/domain/seek.dart';
@@ -38,7 +39,8 @@ class PlayerScreen extends ConsumerStatefulWidget {
   ConsumerState<PlayerScreen> createState() => _PlayerScreenState();
 }
 
-class _PlayerScreenState extends ConsumerState<PlayerScreen> {
+class _PlayerScreenState extends ConsumerState<PlayerScreen>
+    with WidgetsBindingObserver {
   static const bool _androidEmulatorFallback = bool.fromEnvironment(
     'STREAMORA_ANDROID_EMULATOR',
   );
@@ -71,6 +73,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   Duration _position = Duration.zero;
   Duration _duration = Duration.zero;
   bool _failed = false;
+  final PlaybackRecovery _recovery = PlaybackRecovery();
   // Levels the gestures start from; the mobile controls wait for them.
   ({double volume, double brightness})? _gestureStart;
 
@@ -83,14 +86,32 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(PlayerOrientation.enter());
     if (!_isDesktop) unawaited(_loadGestureStart());
     _subs
-      ..add(_player.stream.position.listen((p) => _position = p))
+      ..add(
+        _player.stream.position.listen((p) {
+          _position = p;
+          _recovery.onPosition(p);
+        }),
+      )
       ..add(_player.stream.duration.listen((d) => _duration = d))
       ..add(
         _player.stream.error.listen((_) {
-          if (mounted) setState(() => _failed = true);
+          if (!mounted) return;
+          // Streams drop while the app is in the background: reopen at the
+          // current position before showing the error.
+          final at = _position;
+          if (_recovery.tryRecover(at)) {
+            unawaited(
+              Future<void>.delayed(_recovery.retryDelay, () {
+                if (mounted && !_failed) unawaited(_open(resumeAt: at));
+              }),
+            );
+          } else {
+            setState(() => _failed = true);
+          }
         }),
       )
       ..add(
@@ -123,7 +144,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     unawaited(_open());
   }
 
-  Future<void> _open() async {
+  Future<void> _open({Duration? resumeAt}) async {
     final queue = playbackQueue(_target);
     final index = queue.indexWhere(
       (item) => item.kind == _target.kind && item.id == _target.id,
@@ -133,7 +154,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 
     final key = _target.progressKey;
     final saved = key == null ? null : await _repo.get(key);
-    final start = ResumePolicy.resumeAt(saved);
+    final start = resumeAt ?? ResumePolicy.resumeAt(saved);
     _queue = queue;
     _queueIndex = queueIndex;
     _refreshLabels();
@@ -328,7 +349,18 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // The stream usually died while the app was away: try again right away
+    // instead of leaving the error screen up.
+    if (state == AppLifecycleState.resumed && _failed) {
+      _recovery.reset();
+      unawaited(_open(resumeAt: _position));
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _saveTimer?.cancel();
     for (final s in _subs) {
       unawaited(s.cancel());
