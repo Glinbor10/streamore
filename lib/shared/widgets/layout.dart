@@ -135,19 +135,37 @@ class CategoryChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // "Todos" is not a category: it clears the filter, so it stays pinned on
+    // the left with its own icon while the categories scroll next to it.
     return SizedBox(
       height: 44,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
         children: [
-          _chip('Todos', selectedId == null, () => onSelected(null)),
-          for (final c in categories)
-            _chip(
-              categoryLabel(c.name),
-              selectedId == c.id,
-              () => onSelected(c.id),
+          Padding(
+            padding: const EdgeInsets.only(left: 16, right: 8),
+            child: ChoiceChip(
+              avatar: const Icon(Icons.apps, size: 18),
+              label: const Text('Todos'),
+              selected: selectedId == null,
+              onSelected: (_) => onSelected(null),
+              showCheckmark: false,
             ),
+          ),
+          const VerticalDivider(width: 1, indent: 8, endIndent: 8),
+          Expanded(
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(left: 8, right: 16),
+              children: [
+                for (final c in categories)
+                  _chip(
+                    categoryLabel(c.name),
+                    selectedId == c.id,
+                    () => onSelected(c.id),
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
     );

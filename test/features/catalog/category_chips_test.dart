@@ -111,4 +111,42 @@ void main() {
     );
     expect(todos.selected, isFalse);
   });
+
+  testWidgets('"Todos" is pinned apart from the scrolling categories', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CategoryChips(
+            categories: [
+              for (var i = 0; i < 12; i++) (id: i, name: 'Categoría número $i'),
+            ],
+            selectedId: null,
+            onSelected: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    // It has its own icon, unlike the category chips.
+    expect(
+      find.descendant(
+        of: find.widgetWithText(ChoiceChip, 'Todos'),
+        matching: find.byIcon(Icons.apps),
+      ),
+      findsOneWidget,
+    );
+    // And it is not inside the horizontally scrolling list.
+    expect(
+      find.descendant(of: find.byType(ListView), matching: find.text('Todos')),
+      findsNothing,
+    );
+
+    await tester.drag(find.byType(ListView), const Offset(-600, 0));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Todos'), findsOneWidget);
+    expect(find.text('Categoría número 0'), findsNothing);
+  });
 }
