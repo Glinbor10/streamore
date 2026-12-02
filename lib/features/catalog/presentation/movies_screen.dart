@@ -68,7 +68,7 @@ class _MoviesContent extends ConsumerWidget {
             onSelected: notifier.selectCategory,
           ),
         ),
-        if (query.text.trim().isEmpty && continueWatching != null)
+        if (query.isEmpty && continueWatching != null)
           SliverToBoxAdapter(child: continueWatching),
         if (filtered.isEmpty)
           const SliverFillRemaining(

@@ -63,15 +63,16 @@ class PosterCard extends StatelessWidget {
                         right: 0,
                         bottom: 0,
                         child: LinearProgressIndicator(
-                          value: progress,
-                          minHeight: 4,
+                          // Even a few seconds of progress stays visible.
+                          value: progress!.clamp(0.04, 1.0),
+                          minHeight: 6,
                           backgroundColor: Colors.black54,
                         ),
                       ),
                     if (onRemove != null)
                       Positioned(
-                        top: 6,
-                        right: 6,
+                        top: 0,
+                        right: 0,
                         child: _RemoveButton(onRemove: onRemove!),
                       ),
                   ],
@@ -103,6 +104,8 @@ class PosterCard extends StatelessWidget {
 }
 
 /// Small X button that removes a card from "Continue watching".
+///
+/// The circle is 28 px but the touch target is 48 px.
 class _RemoveButton extends StatelessWidget {
   /// Creates the button.
   const new({required this.onRemove});
@@ -113,15 +116,23 @@ class _RemoveButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tooltip(
     message: 'Quitar de Seguir viendo',
-    child: Material(
-      color: Colors.black.withValues(alpha: 0.72),
-      shape: const CircleBorder(),
-      child: InkWell(
-        key: const Key('continue-remove'),
-        onTap: onRemove,
-        child: const SizedBox.square(
-          dimension: 28,
-          child: Icon(Icons.close, size: 16, color: AppColors.text),
+    child: InkResponse(
+      key: const Key('continue-remove'),
+      onTap: onRemove,
+      radius: 24,
+      child: SizedBox.square(
+        dimension: 48,
+        child: Center(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.72),
+              shape: BoxShape.circle,
+            ),
+            child: const SizedBox.square(
+              dimension: 28,
+              child: Icon(Icons.close, size: 16, color: AppColors.text),
+            ),
+          ),
         ),
       ),
     ),
@@ -214,11 +225,7 @@ class EpisodeCard extends StatelessWidget {
                       ),
                     )
                   else
-                    Artwork(
-                      title: title,
-                      imageUrl: imageUrl,
-                      showTitle: false,
-                    ),
+                    Artwork(title: title, imageUrl: imageUrl, showTitle: false),
                   Positioned(
                     top: 6,
                     left: 6,
@@ -302,10 +309,9 @@ class EpisodeCard extends StatelessWidget {
                               ),
                               style: TextButton.styleFrom(
                                 visualDensity: VisualDensity.compact,
-                                foregroundColor:
-                                    status == EpisodeStatus.watched
-                                        ? AppColors.accent
-                                        : AppColors.textMuted,
+                                foregroundColor: status == EpisodeStatus.watched
+                                    ? AppColors.accent
+                                    : AppColors.textMuted,
                               ),
                             ),
                           ),
