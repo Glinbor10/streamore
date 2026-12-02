@@ -29,23 +29,63 @@ Future<void> _open(
 }
 
 void main() {
-  group('trackLabel', () {
-    test('joins title, language and id', () {
+  group('trackLabels', () {
+    test('names the language instead of showing the code', () {
       expect(
-        trackLabel(
-          title: ' Main ',
-          language: 'es',
-          id: '2',
-          fallback: 'Audio track',
-        ),
-        'Main · es · #2',
+        trackLabels([
+          (title: null, language: 'spa'),
+          (title: null, language: 'eng'),
+        ], fallback: 'Audio'),
+        ['Español', 'Inglés'],
       );
     });
 
-    test('uses the fallback when there is nothing to show', () {
+    test('understands two-letter and alternative codes', () {
       expect(
-        trackLabel(title: ' ', language: null, id: '', fallback: 'Audio track'),
-        'Audio track',
+        trackLabels([
+          (title: null, language: 'es'),
+          (title: null, language: 'fre'),
+        ], fallback: 'Audio'),
+        ['Español', 'Francés'],
+      );
+    });
+
+    test('keeps a descriptive title next to the language', () {
+      expect(
+        trackLabels([
+          (title: 'Forzados', language: 'spa'),
+          (title: 'SDH', language: 'eng'),
+        ], fallback: 'Subtítulo'),
+        ['Forzados · Español', 'SDH · Inglés'],
+      );
+    });
+
+    test('does not repeat the language when the title already says it', () {
+      expect(
+        trackLabels([(title: 'Español', language: 'spa')], fallback: 'Audio'),
+        ['Español'],
+      );
+    });
+
+    test('numbers tracks that would look identical', () {
+      expect(
+        trackLabels([
+          (title: null, language: 'spa'),
+          (title: null, language: 'eng'),
+          (title: null, language: 'spa'),
+        ], fallback: 'Audio'),
+        ['Español (1)', 'Inglés', 'Español (2)'],
+      );
+    });
+
+    test('falls back to the code or a generic name', () {
+      expect(
+        trackLabels([
+          (title: null, language: 'xyz'),
+          (title: null, language: null),
+          (title: ' ', language: 'und'),
+        ], fallback: 'Pista'),
+        ['XYZ', 'Pista (1)', 'Pista (2)'],
       );
     });
   });
