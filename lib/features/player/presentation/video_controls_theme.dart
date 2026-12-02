@@ -1,11 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit_video/media_kit_video.dart';
+import 'package:streamora/features/player/presentation/gesture_indicator.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 
 /// Applies Streamore's accent and mobile controls behavior to media_kit.
 ///
 /// Keeps the seek bar in the app accent, enables double-tap seek, and allows
 /// injecting top bar buttons that hide/show with the controls.
+///
+/// Vertical swipes change the volume (right half) and the brightness (left
+/// half) when the matching callback is given. They only work while the
+/// controls are hidden, so the video stays clear while adjusting.
 Widget mobileVideoControlsTheme(
   Widget child, {
   List<Widget> topButtonBar = const [],
@@ -13,6 +18,10 @@ Widget mobileVideoControlsTheme(
   List<Widget>? bottomButtonBar,
   EdgeInsets? bottomButtonBarMargin,
   List<Widget>? primaryButtonBar,
+  double? initialVolume,
+  double? initialBrightness,
+  void Function(double)? onVolumeChanged,
+  void Function(double)? onBrightnessChanged,
 }) {
   final theme = kDefaultMaterialVideoControlsThemeData.copyWith(
     seekBarPositionColor: AppColors.accent,
@@ -26,6 +35,15 @@ Widget mobileVideoControlsTheme(
     seekBarHeight: 4,
     seekBarContainerHeight: 48,
     seekBarThumbSize: 14,
+    volumeGesture: onVolumeChanged != null,
+    brightnessGesture: onBrightnessChanged != null,
+    gesturesEnabledWhileControlsVisible: false,
+    initialVolume: initialVolume,
+    initialBrightness: initialBrightness,
+    onVolumeChanged: onVolumeChanged,
+    onBrightnessChanged: onBrightnessChanged,
+    volumeIndicatorBuilder: volumeGestureIndicator,
+    brightnessIndicatorBuilder: brightnessGestureIndicator,
   );
   final fullscreen = kDefaultMaterialVideoControlsThemeDataFullscreen.copyWith(
     seekBarPositionColor: AppColors.accent,
@@ -39,6 +57,15 @@ Widget mobileVideoControlsTheme(
     seekBarHeight: 4,
     seekBarContainerHeight: 48,
     seekBarThumbSize: 14,
+    volumeGesture: onVolumeChanged != null,
+    brightnessGesture: onBrightnessChanged != null,
+    gesturesEnabledWhileControlsVisible: false,
+    initialVolume: initialVolume,
+    initialBrightness: initialBrightness,
+    onVolumeChanged: onVolumeChanged,
+    onBrightnessChanged: onBrightnessChanged,
+    volumeIndicatorBuilder: volumeGestureIndicator,
+    brightnessIndicatorBuilder: brightnessGestureIndicator,
   );
   return MaterialVideoControlsTheme(
     normal: theme,

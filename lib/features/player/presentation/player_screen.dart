@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
+import 'package:screen_brightness/screen_brightness.dart';
 import 'package:streamora/app/watched.dart';
 import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/features/player/domain/progress_repository.dart';
@@ -23,6 +24,7 @@ import 'package:streamora/features/player/presentation/track_picker_sheet.dart';
 import 'package:streamora/features/player/presentation/video_controls_theme.dart';
 import 'package:streamora/shared/user_agent_client.dart';
 import 'package:streamora/shared/widgets/layout.dart';
+import 'package:volume_controller/volume_controller.dart';
 
 /// Full-screen video player for live TV, movies and episodes.
 class PlayerScreen extends ConsumerStatefulWidget {
@@ -69,6 +71,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   Duration _position = Duration.zero;
   Duration _duration = Duration.zero;
   bool _failed = false;
+  // Levels the gestures start from; the mobile controls wait for them.
+  ({double volume, double brightness})? _gestureStart;
 
   // media_kit_video does not rebuild its controls when the theme changes, so
   // the episode texts live in a notifier that the controls listen to.
@@ -80,6 +84,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   void initState() {
     super.initState();
     unawaited(PlayerOrientation.enter());
+    if (!_isDesktop) unawaited(_loadGestureStart());
     _subs
       ..add(_player.stream.position.listen((p) => _position = p))
       ..add(_player.stream.duration.listen((d) => _duration = d))
@@ -150,6 +155,53 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       );
     } on Object {
       if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  Future<void> _loadGestureStart() async {
+    // The system volume UI would cover the gesture indicator.
+    VolumeController.instance.showSystemUI = false;
+    final volume = await _readLevel(VolumeController.instance.getVolume(), 0.5);
+    final brightness = await _readLevel(
+      ScreenBrightness.instance.application,
+      1,
+    );
+    if (mounted) {
+      setState(() => _gestureStart = (volume: volume, brightness: brightness));
+    }
+  }
+
+  Future<double> _readLevel(Future<double> read, double fallback) async {
+    try {
+      return (await read.timeout(const Duration(seconds: 1))).clamp(0.0, 1.0);
+    } on Object {
+      // Gestures are a convenience: start from a sensible level instead.
+      return fallback;
+    }
+  }
+
+  Future<void> _setVolume(double value) async {
+    try {
+      await VolumeController.instance.setVolume(value);
+    } on Object {
+      // Best effort: a failed change must not interrupt playback.
+    }
+  }
+
+  Future<void> _setBrightness(double value) async {
+    try {
+      await ScreenBrightness.instance.setApplicationScreenBrightness(value);
+    } on Object {
+      // Best effort: a failed change must not interrupt playback.
+    }
+  }
+
+  Future<void> _restoreGestureTargets() async {
+    VolumeController.instance.showSystemUI = true;
+    try {
+      await ScreenBrightness.instance.resetApplicationScreenBrightness();
+    } on Object {
+      // Nothing to restore when the brightness was never changed.
     }
   }
 
@@ -271,6 +323,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     unawaited(_player.dispose());
     unawaited(PlayerOrientation.exit());
     _labels.dispose();
+    if (!_isDesktop) unawaited(_restoreGestureTargets());
     super.dispose();
   }
 
@@ -349,9 +402,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
         children: [
           if (_isDesktop)
             Video(controller: _controller, fit: fit, controls: _desktopControls)
-          else
+          else if (_gestureStart case final start?)
             mobileVideoControlsTheme(
               Video(controller: _controller, fit: fit),
+              initialVolume: start.volume,
+              initialBrightness: start.brightness,
+              onVolumeChanged: (value) => unawaited(_setVolume(value)),
+              onBrightnessChanged: (value) => unawaited(_setBrightness(value)),
               topButtonBar: [
                 MaterialCustomButton(
                   icon: const Icon(Icons.arrow_back),
