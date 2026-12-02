@@ -21,6 +21,7 @@ import 'package:streamora/features/player/presentation/episode_label.dart';
 import 'package:streamora/features/player/presentation/player_navigation.dart';
 import 'package:streamora/features/player/presentation/player_orientation.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
+import 'package:streamora/features/player/presentation/skip_button_slot.dart';
 import 'package:streamora/features/player/presentation/track_picker_sheet.dart';
 import 'package:streamora/features/player/presentation/video_controls_theme.dart';
 import 'package:streamora/shared/user_agent_client.dart';
@@ -417,21 +418,19 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     );
   }
 
-  Widget _neighbourLabel(String? Function(EpisodeLabels) pick) => SizedBox(
-    height: 16,
-    child: ValueListenableBuilder<EpisodeLabels>(
-      valueListenable: _labels,
-      builder: (_, labels, _) {
-        final number = pick(labels);
-        return number == null
-            ? const SizedBox.shrink()
-            : Text(
-                'Ep. $number',
-                style: const TextStyle(color: Colors.white70, fontSize: 11),
-              );
-      },
-    ),
-  );
+  Widget _neighbourLabel(String? Function(EpisodeLabels) pick) =>
+      ValueListenableBuilder<EpisodeLabels>(
+        valueListenable: _labels,
+        builder: (_, labels, _) {
+          final number = pick(labels);
+          return number == null
+              ? const SizedBox.shrink()
+              : Text(
+                  'Ep. $number',
+                  style: const TextStyle(color: Colors.white70, fontSize: 11),
+                );
+        },
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -499,22 +498,16 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               ],
               primaryButtonBar: [
                 const Spacer(flex: 2),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _neighbourLabel((labels) => labels.previous),
-                    const MaterialSkipPreviousButton(),
-                  ],
+                SkipButtonSlot(
+                  label: _neighbourLabel((labels) => labels.previous),
+                  button: const MaterialSkipPreviousButton(),
                 ),
                 const Spacer(),
                 const MaterialPlayOrPauseButton(iconSize: 48),
                 const Spacer(),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _neighbourLabel((labels) => labels.next),
-                    const MaterialSkipNextButton(),
-                  ],
+                SkipButtonSlot(
+                  label: _neighbourLabel((labels) => labels.next),
+                  button: const MaterialSkipNextButton(),
                 ),
                 const Spacer(flex: 2),
               ],
