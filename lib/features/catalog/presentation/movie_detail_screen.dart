@@ -8,6 +8,7 @@ import 'package:streamora/features/catalog/presentation/playback_targets.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/artwork.dart';
+import 'package:streamora/shared/widgets/detail_parts.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 
 /// Detail page of a movie with synopsis and Play button.
@@ -32,24 +33,7 @@ class MovieDetailScreen extends ConsumerWidget {
 
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        leading: SizedBox.square(
-          key: const Key('detail-back'),
-          dimension: 48,
-          child: Padding(
-            padding: const EdgeInsets.all(4),
-            // The backdrop can be bright: keep the arrow readable on a scrim.
-            child: IconButton.filled(
-              style: IconButton.styleFrom(
-                backgroundColor: Colors.black.withValues(alpha: 0.5),
-              ),
-              tooltip: 'Volver',
-              icon: const Icon(Icons.arrow_back),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-          ),
-        ),
-      ),
+      appBar: AppBar(leading: const DetailBackButton()),
       body: ListView(
         padding: EdgeInsets.zero,
         children: [
@@ -90,19 +74,7 @@ class MovieDetailScreen extends ConsumerWidget {
                 Text(meta, style: const TextStyle(color: AppColors.textMuted)),
                 if (genres.isNotEmpty) ...[
                   const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final genre in genres)
-                        Chip(
-                          label: Text(genre),
-                          visualDensity: VisualDensity.compact,
-                          backgroundColor: AppColors.surfaceHigh,
-                          side: BorderSide.none,
-                        ),
-                    ],
-                  ),
+                  GenreChips(genres: genres),
                 ],
                 const SizedBox(height: 16),
                 Wrap(
