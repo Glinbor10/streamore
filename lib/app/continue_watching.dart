@@ -34,6 +34,11 @@ List<WatchProgress> continueWatchingFor(
     ..sort((a, b) => b.updatedAtMs.compareTo(a.updatedAtMs));
 }
 
+/// Short line under an episode card: the season and episode code only, since
+/// the title already names the series.
+String? continueEpisodeSubtitle(String? subtitle) =>
+    subtitle?.split(' · ').first;
+
 /// Storage keys to delete when [entry] is dismissed from the row.
 ///
 /// Dismissing a series clears all its episodes, otherwise the previous
@@ -68,12 +73,36 @@ class ContinueWatchingSection extends ConsumerWidget {
         ? ref.watch(seriesListProvider).value ?? const <Series>[]
         : const <Series>[];
 
+    final messenger = ScaffoldMessenger.maybeOf(context);
+
     Future<void> remove(WatchProgress entry) async {
       final repo = ref.read(progressRepositoryProvider);
-      for (final key in progressKeysToClear(await repo.all(), entry)) {
+      final all = await repo.all();
+      final keys = progressKeysToClear(all, entry);
+      final removed = [
+        for (final p in all)
+          if (keys.contains(p.key)) p,
+      ];
+      for (final key in keys) {
         await repo.remove(key);
       }
       ref.invalidate(continueWatchingProvider);
+      messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: const Text('Quitado de Seguir viendo'),
+            action: SnackBarAction(
+              label: 'Deshacer',
+              onPressed: () async {
+                for (final p in removed) {
+                  await repo.save(p);
+                }
+                ref.invalidate(continueWatchingProvider);
+              },
+            ),
+          ),
+        );
     }
 
     final cards = <Widget>[];
@@ -141,7 +170,7 @@ class _ContinueEpisodeCard extends ConsumerWidget {
     return PosterCard(
       title: show.title,
       imageUrl: show.coverUrl,
-      subtitle: progress.subtitle,
+      subtitle: continueEpisodeSubtitle(progress.subtitle),
       progress: progress.fraction,
       onRemove: onRemove,
       onTap: () {

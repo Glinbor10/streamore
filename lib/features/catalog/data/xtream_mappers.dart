@@ -1,4 +1,5 @@
 import 'package:streamora/features/catalog/domain/media.dart';
+import 'package:streamora/features/catalog/domain/media_labels.dart';
 import 'package:xtream_code_client/xtream_code_client.dart' as x;
 
 /// Maps xtream_code_client models to the domain. Pure functions, so they can
@@ -70,8 +71,8 @@ abstract final class XtreamMappers {
     return MovieDetail(
       plot: _clean(d.plot) ?? _clean(d.description),
       genre: _clean(d.genre),
-      cast: _clean(d.cast) ?? _clean(d.actors),
-      director: _clean(d.director),
+      cast: spacedList(_clean(d.cast) ?? _clean(d.actors)),
+      director: spacedList(_clean(d.director)),
       duration: _clean(d.duration),
       backdropUrl: _first(d.backdropPath),
     );
@@ -90,7 +91,9 @@ abstract final class XtreamMappers {
             id: e.id!,
             season: season,
             number: e.episodeNum ?? 0,
-            title: _clean(e.title) ?? 'Episodio ${e.episodeNum ?? ''}'.trim(),
+            title: _clean(e.title) == null
+                ? 'Episodio ${e.episodeNum ?? ''}'.trim()
+                : cleanEpisodeTitle(_clean(e.title)!),
             imageUrl: _clean(e.info.movieImage) ?? _clean(e.info.coverBig),
             plot: _clean(e.info.plot),
             duration: _clean(e.info.duration),

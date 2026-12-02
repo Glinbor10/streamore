@@ -14,6 +14,7 @@ import 'package:streamora/features/library/data/prefs_library_repository.dart';
 import 'package:streamora/features/player/data/prefs_progress_repository.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
 import 'package:streamora/main.dart';
+import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/nav.dart';
 
 import '../features/auth/fakes.dart';
@@ -93,7 +94,7 @@ void main() {
     await tester.tap(find.byKey(const Key('nav-live')));
     await tester.pumpAndSettle();
     expect(find.text('Buscar canales'), findsOneWidget);
-    expect(find.text('EN DIRECTO'), findsWidgets);
+    expect(find.byType(ChannelCard), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 

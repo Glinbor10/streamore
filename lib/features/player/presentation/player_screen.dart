@@ -298,20 +298,18 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         .where((t) => t != AudioTrack.auto() && t != AudioTrack.no())
         .toList();
     final selected = await _activeTrack('aid', _player.state.track.audio.id);
+    final labels = trackLabels([
+      for (final t in tracks) (title: t.title, language: t.language),
+    ], fallback: 'Pista de audio');
     if (!mounted) return;
     await showTrackPicker(
       context,
       title: 'Audio',
       emptyMessage: 'No hay pistas de audio disponibles',
       options: [
-        for (final t in tracks)
+        for (final (i, t) in tracks.indexed)
           TrackPickerOption(
-            label: trackLabel(
-              title: t.title,
-              language: t.language,
-              id: t.id,
-              fallback: 'Pista de audio',
-            ),
+            label: labels[i],
             selected: t.id == selected,
             onSelected: () => _player.setAudioTrack(t),
           ),
@@ -324,6 +322,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         .where((t) => t != SubtitleTrack.auto() && t != SubtitleTrack.no())
         .toList();
     final selected = await _activeTrack('sid', _player.state.track.subtitle.id);
+    final labels = trackLabels([
+      for (final t in tracks) (title: t.title, language: t.language),
+    ], fallback: 'Subtítulo');
     if (!mounted) return;
     await showTrackPicker(
       context,
@@ -334,14 +335,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           selected: selected == 'no',
           onSelected: () => _player.setSubtitleTrack(SubtitleTrack.no()),
         ),
-        for (final t in tracks)
+        for (final (i, t) in tracks.indexed)
           TrackPickerOption(
-            label: trackLabel(
-              title: t.title,
-              language: t.language,
-              id: t.id,
-              fallback: 'Subtítulo',
-            ),
+            label: labels[i],
             selected: t.id == selected,
             onSelected: () => _player.setSubtitleTrack(t),
           ),

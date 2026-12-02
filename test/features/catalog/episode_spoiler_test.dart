@@ -24,10 +24,22 @@ void main() {
     expect(find.byType(ImageFiltered), findsOneWidget);
     expect(find.text('Secret plot twist'), findsNothing);
     expect(find.text('Sinopsis oculta para evitar spoilers'), findsOneWidget);
-    expect(find.text('No visto'), findsOneWidget);
+    expect(find.text('No visto'), findsNothing);
     expect(find.text('En progreso'), findsNothing);
     expect(find.text('Visto'), findsNothing);
     expect(find.byType(LinearProgressIndicator), findsNothing);
+  });
+
+  testWidgets('the watched toggle is a 48 px icon button, not a long label', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_card(status: EpisodeStatus.unwatched));
+
+    final toggle = find.byKey(const Key('episode-watched-3'));
+    expect(tester.getSize(toggle).width, greaterThanOrEqualTo(48));
+    expect(tester.getSize(toggle).height, greaterThanOrEqualTo(48));
+    expect(find.text('Marcar como visto'), findsNothing);
+    expect(find.byTooltip('Marcar como visto'), findsOneWidget);
   });
 
   testWidgets('watching episode shows still, synopsis and progress', (

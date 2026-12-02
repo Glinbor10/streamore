@@ -3,6 +3,10 @@ import 'package:media_kit_video/media_kit_video.dart';
 import 'package:streamora/features/player/presentation/gesture_indicator.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 
+/// Space kept under the seek bar and the buttons so they are not glued to the
+/// bottom edge, where system gestures and a small touch area get in the way.
+const double _bottomInset = 24;
+
 /// Applies Streamore's accent and mobile controls behavior to media_kit.
 ///
 /// Keeps the seek bar in the app accent, enables double-tap seek, and allows
@@ -30,7 +34,14 @@ Widget mobileVideoControlsTheme(
     topButtonBar: topButtonBar,
     topButtonBarMargin: topButtonBarMargin,
     bottomButtonBar: bottomButtonBar,
-    bottomButtonBarMargin: bottomButtonBarMargin,
+    bottomButtonBarMargin:
+        bottomButtonBarMargin ??
+        const EdgeInsets.only(left: 16, right: 8, bottom: _bottomInset),
+    seekBarMargin: const EdgeInsets.only(
+      left: 16,
+      right: 16,
+      bottom: _bottomInset,
+    ),
     primaryButtonBar: primaryButtonBar,
     seekBarHeight: 4,
     seekBarContainerHeight: 48,
@@ -52,7 +63,14 @@ Widget mobileVideoControlsTheme(
     topButtonBar: topButtonBar,
     topButtonBarMargin: topButtonBarMargin,
     bottomButtonBar: bottomButtonBar,
-    bottomButtonBarMargin: bottomButtonBarMargin,
+    bottomButtonBarMargin:
+        bottomButtonBarMargin ??
+        const EdgeInsets.only(left: 16, right: 8, bottom: _bottomInset),
+    seekBarMargin: const EdgeInsets.only(
+      left: 16,
+      right: 16,
+      bottom: _bottomInset,
+    ),
     primaryButtonBar: primaryButtonBar,
     seekBarHeight: 4,
     seekBarContainerHeight: 48,

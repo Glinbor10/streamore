@@ -9,8 +9,12 @@ import 'package:streamora/features/library/domain/library_repository.dart';
 class _FakeLibraryRepository implements LibraryRepository {
   // Keep the explicit type so the seed data shape is clear in this fake.
   // ignore: unnecessary_type_name_in_constructor
-  _FakeLibraryRepository({Iterable<LibraryItem>? items})
-    : _items = items?.toList() ?? [];
+  _FakeLibraryRepository({
+    Iterable<LibraryItem>? items,
+    this.withCustomFolder = true,
+  }) : _items = items?.toList() ?? [];
+
+  final bool withCustomFolder;
 
   final List<LibraryItem> _items;
 
@@ -23,10 +27,10 @@ class _FakeLibraryRepository implements LibraryRepository {
   Future<List<LibraryItem>> all() async => List.unmodifiable(_items);
 
   @override
-  Future<List<LibraryFolder>> folders() async => const [
-    LibraryFolder(id: LibraryFolder.movies, name: 'Películas'),
-    LibraryFolder(id: LibraryFolder.series, name: 'Series'),
-    LibraryFolder(id: 'custom-1', name: 'Marvel'),
+  Future<List<LibraryFolder>> folders() async => [
+    const LibraryFolder(id: LibraryFolder.movies, name: 'Películas'),
+    const LibraryFolder(id: LibraryFolder.series, name: 'Series'),
+    if (withCustomFolder) const LibraryFolder(id: 'custom-1', name: 'Marvel'),
   ];
 
   @override
@@ -93,6 +97,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('Guardar en…'), findsOneWidget);
     expect(find.text('Películas'), findsOneWidget);
     expect(find.text('Marvel'), findsOneWidget);
     expect(find.text('Series'), findsNothing);
@@ -155,5 +160,61 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repo.removedKey, 'movie:9');
+  });
+
+  group('with a single folder', () {
+    testWidgets('adds straight away and offers to undo', (tester) async {
+      final repo = _FakeLibraryRepository(withCustomFolder: false);
+      await tester.pumpWidget(_button(repo, LibraryKind.movie, 42));
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const Key('library-toggle-LibraryKind.movie-42')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PopupMenuItem<String>), findsNothing);
+      expect(repo.lastAdded?.key, 'movie:42');
+      expect(repo.lastAdded?.folderId, LibraryFolder.movies);
+      expect(find.text('Añadido a Mi lista'), findsOneWidget);
+
+      await tester.tap(find.text('Deshacer'));
+      await tester.pumpAndSettle();
+
+      expect(repo.removedKey, 'movie:42');
+    });
+
+    testWidgets('removes a saved item straight away and can restore it', (
+      tester,
+    ) async {
+      final repo = _FakeLibraryRepository(
+        withCustomFolder: false,
+        items: [
+          const LibraryItem(
+            key: 'movie:9',
+            kind: LibraryKind.movie,
+            id: 9,
+            folderId: LibraryFolder.movies,
+            addedAtMs: 1,
+          ),
+        ],
+      );
+      await tester.pumpWidget(_button(repo, LibraryKind.movie, 9));
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const Key('library-toggle-LibraryKind.movie-9')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(repo.removedKey, 'movie:9');
+      expect(find.text('Quitado de Mi lista'), findsOneWidget);
+
+      await tester.tap(find.text('Deshacer'));
+      await tester.pumpAndSettle();
+
+      expect(repo.lastAdded?.key, 'movie:9');
+      expect(repo.lastAdded?.folderId, LibraryFolder.movies);
+    });
   });
 }

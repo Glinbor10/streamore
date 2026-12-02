@@ -63,15 +63,16 @@ class PosterCard extends StatelessWidget {
                         right: 0,
                         bottom: 0,
                         child: LinearProgressIndicator(
-                          value: progress,
-                          minHeight: 4,
+                          // Even a few seconds of progress stays visible.
+                          value: progress!.clamp(0.04, 1.0),
+                          minHeight: 6,
                           backgroundColor: Colors.black54,
                         ),
                       ),
                     if (onRemove != null)
                       Positioned(
-                        top: 6,
-                        right: 6,
+                        top: 0,
+                        right: 0,
                         child: _RemoveButton(onRemove: onRemove!),
                       ),
                   ],
@@ -103,6 +104,8 @@ class PosterCard extends StatelessWidget {
 }
 
 /// Small X button that removes a card from "Continue watching".
+///
+/// The circle is 28 px but the touch target is 48 px.
 class _RemoveButton extends StatelessWidget {
   /// Creates the button.
   const new({required this.onRemove});
@@ -113,15 +116,23 @@ class _RemoveButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tooltip(
     message: 'Quitar de Seguir viendo',
-    child: Material(
-      color: Colors.black.withValues(alpha: 0.72),
-      shape: const CircleBorder(),
-      child: InkWell(
-        key: const Key('continue-remove'),
-        onTap: onRemove,
-        child: const SizedBox.square(
-          dimension: 28,
-          child: Icon(Icons.close, size: 16, color: AppColors.text),
+    child: InkResponse(
+      key: const Key('continue-remove'),
+      onTap: onRemove,
+      radius: 24,
+      child: SizedBox.square(
+        dimension: 48,
+        child: Center(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.72),
+              shape: BoxShape.circle,
+            ),
+            child: const SizedBox.square(
+              dimension: 28,
+              child: Icon(Icons.close, size: 16, color: AppColors.text),
+            ),
+          ),
         ),
       ),
     ),
@@ -214,11 +225,7 @@ class EpisodeCard extends StatelessWidget {
                       ),
                     )
                   else
-                    Artwork(
-                      title: title,
-                      imageUrl: imageUrl,
-                      showTitle: false,
-                    ),
+                    Artwork(title: title, imageUrl: imageUrl, showTitle: false),
                   Positioned(
                     top: 6,
                     left: 6,
@@ -286,26 +293,19 @@ class EpisodeCard extends StatelessWidget {
                         if (onToggleWatched != null)
                           Align(
                             alignment: Alignment.centerRight,
-                            child: TextButton.icon(
+                            child: IconButton(
                               key: Key('episode-watched-$number'),
+                              tooltip: status == EpisodeStatus.watched
+                                  ? 'Marcar como no visto'
+                                  : 'Marcar como visto',
                               onPressed: onToggleWatched,
                               icon: Icon(
                                 status == EpisodeStatus.watched
                                     ? Icons.check_circle
                                     : Icons.check_circle_outline,
-                                size: 18,
-                              ),
-                              label: Text(
-                                status == EpisodeStatus.watched
-                                    ? 'Marcar como no visto'
-                                    : 'Marcar como visto',
-                              ),
-                              style: TextButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                                foregroundColor:
-                                    status == EpisodeStatus.watched
-                                        ? AppColors.accent
-                                        : AppColors.textMuted,
+                                color: status == EpisodeStatus.watched
+                                    ? AppColors.accent
+                                    : AppColors.textMuted,
                               ),
                             ),
                           ),
@@ -329,6 +329,8 @@ class _StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Most episodes are unwatched, so only the other states get a badge.
+    if (status == EpisodeStatus.unwatched) return const SizedBox.shrink();
     final (icon, label) = switch (status) {
       EpisodeStatus.unwatched => (Icons.visibility_off, 'No visto'),
       EpisodeStatus.watching => (Icons.play_arrow, 'En progreso'),
@@ -361,7 +363,10 @@ class _StatusChip extends StatelessWidget {
   }
 }
 
-/// Square-ish live channel tile with a LIVE badge.
+/// Square-ish live channel tile.
+///
+/// Logos are shown whole on a neutral surface so dark or transparent logos
+/// stay readable; channels without a logo get the generated artwork.
 class ChannelCard extends StatelessWidget {
   /// Creates a channel card.
   const new({
@@ -382,6 +387,8 @@ class ChannelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final logo = logoUrl;
+    final hasLogo = logo != null && logo.isNotEmpty;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -390,20 +397,33 @@ class ChannelCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Artwork(title: title, imageUrl: logoUrl, showTitle: false),
-                  const Positioned(top: 8, left: 8, child: LiveBadge()),
-                  Center(
-                    child: Icon(
-                      Icons.live_tv,
-                      color: AppColors.text.withValues(alpha: 0.7),
-                      size: 32,
+              child: hasLogo
+                  ? ColoredBox(
+                      key: const Key('channel-logo-surface'),
+                      color: AppColors.surfaceHigh,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Artwork(
+                          title: title,
+                          imageUrl: logo,
+                          showTitle: false,
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    )
+                  : Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Artwork(title: title, showTitle: false),
+                        Center(
+                          child: Icon(
+                            Icons.live_tv,
+                            color: AppColors.text.withValues(alpha: 0.7),
+                            size: 32,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
             ),
             Padding(
               padding: const EdgeInsets.all(10),
@@ -415,34 +435,6 @@ class ChannelCard extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Red "LIVE" pill.
-class LiveBadge extends StatelessWidget {
-  /// Creates the badge.
-  const new({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.live,
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        child: Text(
-          'EN DIRECTO',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 10,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.8,
-          ),
         ),
       ),
     );

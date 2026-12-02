@@ -4,12 +4,15 @@ import 'package:streamora/app/episode_status.dart';
 import 'package:streamora/app/library_toggle.dart';
 import 'package:streamora/app/watched.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
+import 'package:streamora/features/catalog/domain/media_labels.dart';
+import 'package:streamora/features/catalog/domain/next_episode.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/playback_targets.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/artwork.dart';
 import 'package:streamora/shared/widgets/cards.dart';
+import 'package:streamora/shared/widgets/detail_parts.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 
 /// Series detail with a season selector and 16:9 episode cards.
@@ -66,20 +69,27 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
       ref.invalidate(watchedKeysProvider);
     }
 
+    final next = nextEpisodeToPlay(
+      [
+        for (final s in detail.value?.seasons ?? const <int>[])
+          ...?detail.value?.episodesBySeason[s],
+      ],
+      isWatched: isWatched,
+      inProgress: (e) => episodeProgress.containsKey('episode:${e.id}'),
+    );
+
+    final genres = genreList(series.genre);
+    final resume =
+        next != null && episodeProgress.containsKey('episode:${next.id}');
+
     final meta = [
       if (series.year != null) series.year!,
       if (series.rating != null) '${series.rating!.toStringAsFixed(1)}/10',
-      if (series.genre != null) series.genre!,
     ].join('  ·  ');
 
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-      ),
+      appBar: AppBar(leading: const DetailBackButton()),
       body: ListView(
         padding: EdgeInsets.zero,
         children: [
@@ -118,8 +128,39 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(meta, style: const TextStyle(color: AppColors.textMuted)),
+                if (genres.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  GenreChips(genres: genres),
+                ],
                 const SizedBox(height: 12),
-                LibraryToggleButton(kind: LibraryKind.series, id: series.id),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (next != null && detail.value != null)
+                      FilledButton.icon(
+                        key: const Key('series-play'),
+                        onPressed: () => play(
+                          context,
+                          episodeTarget(
+                            ref.read(catalogRepositoryProvider),
+                            detail.value!,
+                            next,
+                          ),
+                        ),
+                        icon: const Icon(Icons.play_arrow),
+                        label: Text(
+                          '${resume ? 'Continuar' : 'Reproducir'} '
+                          'T${next.season} E${next.number}',
+                        ),
+                      ),
+                    LibraryToggleButton(
+                      kind: LibraryKind.series,
+                      id: series.id,
+                    ),
+                  ],
+                ),
                 if (series.plot != null) ...[
                   const SizedBox(height: 12),
                   Text(series.plot!, style: const TextStyle(height: 1.4)),
@@ -209,7 +250,7 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
                         number: e.number,
                         title: e.title,
                         imageUrl: e.imageUrl,
-                        duration: e.duration,
+                        duration: durationLabel(e.duration),
                         plot: e.plot,
                         status: statusOf(e),
                         progress: episodeProgress['episode:${e.id}'],

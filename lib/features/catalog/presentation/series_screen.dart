@@ -60,7 +60,7 @@ class _SeriesContent extends ConsumerWidget {
             onSelected: notifier.selectCategory,
           ),
         ),
-        if (query.text.trim().isEmpty)
+        if (query.isEmpty)
           const SliverToBoxAdapter(
             child: ContinueWatchingSection(kind: PlaybackKind.episode),
           ),

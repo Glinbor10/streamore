@@ -60,10 +60,72 @@ class LibraryToggleButton extends ConsumerWidget {
       if (context.mounted) ref.invalidate(libraryStateProvider);
     }
 
+    final messenger = ScaffoldMessenger.maybeOf(context);
+
+    void notify(String message, Future<void> Function() undo) {
+      messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(message),
+            action: SnackBarAction(
+              label: 'Deshacer',
+              onPressed: () async {
+                await undo();
+                ref.invalidate(libraryStateProvider);
+              },
+            ),
+          ),
+        );
+    }
+
+    LibraryItem newItem(String folderId) => LibraryItem(
+      key: key,
+      kind: kind,
+      id: id,
+      folderId: folderId,
+      addedAtMs: DateTime.now().millisecondsSinceEpoch,
+    );
+
+    // With a single folder there is nothing to choose: save or remove right
+    // away and let the user undo it.
+    Future<void> toggleDirectly() async {
+      final item = current;
+      if (item != null) {
+        await repo.remove(key);
+        notify('Quitado de Mi lista', () => repo.add(item));
+      } else {
+        await repo.add(newItem(folders.first.id));
+        notify('Añadido a Mi lista', () => repo.remove(key));
+      }
+      if (context.mounted) ref.invalidate(libraryStateProvider);
+    }
+
+    final label = Text(saved ? 'En Mi lista' : 'Mi lista');
+    final icon = Icon(
+      saved ? Icons.bookmark_added : Icons.bookmark_add_outlined,
+    );
+    if (state != null && folders.length == 1) {
+      return OutlinedButton.icon(
+        key: Key('library-toggle-$kind-$id'),
+        icon: icon,
+        label: label,
+        onPressed: () => unawaited(toggleDirectly()),
+      );
+    }
+
     return PopupMenuButton<String>(
       key: Key('library-toggle-$kind-$id'),
       onSelected: (value) => unawaited(apply(value)),
       itemBuilder: (_) => [
+        PopupMenuItem<String>(
+          enabled: false,
+          height: 32,
+          child: Text(
+            saved ? 'Mover a…' : 'Guardar en…',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
         for (final folder in folders)
           PopupMenuItem<String>(
             key: Key('library-destination-${folder.id}'),
@@ -90,13 +152,7 @@ class LibraryToggleButton extends ConsumerWidget {
           ),
       ],
       child: IgnorePointer(
-        child: OutlinedButton.icon(
-          icon: Icon(
-            saved ? Icons.bookmark_added : Icons.bookmark_add_outlined,
-          ),
-          label: Text(saved ? 'En Mi lista' : 'Mi lista'),
-          onPressed: () {},
-        ),
+        child: OutlinedButton.icon(icon: icon, label: label, onPressed: () {}),
       ),
     );
   }
