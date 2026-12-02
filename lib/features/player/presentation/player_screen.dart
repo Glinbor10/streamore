@@ -19,6 +19,7 @@ import 'package:streamora/features/player/presentation/episode_label.dart';
 import 'package:streamora/features/player/presentation/player_navigation.dart';
 import 'package:streamora/features/player/presentation/player_orientation.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
+import 'package:streamora/features/player/presentation/track_picker_sheet.dart';
 import 'package:streamora/features/player/presentation/video_controls_theme.dart';
 import 'package:streamora/shared/user_agent_client.dart';
 import 'package:streamora/shared/widgets/layout.dart';
@@ -204,65 +205,29 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     if (mounted) ref.invalidate(videoFitProvider);
   }
 
-  String _formatTrackLabel({
-    required String? title,
-    required String? language,
-    required String id,
-    required String fallback,
-  }) {
-    final parts = <String>[
-      if (title != null && title.trim().isNotEmpty) title.trim(),
-      if (language != null && language.trim().isNotEmpty) language.trim(),
-      if (id.trim().isNotEmpty) '#$id',
-    ];
-    return parts.isEmpty ? fallback : parts.join(' · ');
-  }
-
   Future<void> _showAudioTracks() async {
     final tracks = _player.state.tracks.audio
         .where((t) => t != AudioTrack.auto() && t != AudioTrack.no())
         .toList();
     final selected = _player.state.track.audio;
     if (!mounted) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: const Color(0xFF1A1A1A),
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            const ListTile(
-              title: Text('Audio', style: TextStyle(color: Colors.white)),
+    await showTrackPicker(
+      context,
+      title: 'Audio',
+      emptyMessage: 'No hay pistas de audio disponibles',
+      options: [
+        for (final t in tracks)
+          TrackPickerOption(
+            label: trackLabel(
+              title: t.title,
+              language: t.language,
+              id: t.id,
+              fallback: 'Pista de audio',
             ),
-            for (final t in tracks)
-              ListTile(
-                title: Text(
-                  _formatTrackLabel(
-                    title: t.title,
-                    language: t.language,
-                    id: t.id,
-                    fallback: 'Pista de audio',
-                  ),
-                  style: const TextStyle(color: Colors.white),
-                ),
-                trailing: t == selected
-                    ? const Icon(Icons.check, color: Colors.white)
-                    : null,
-                onTap: () async {
-                  await _player.setAudioTrack(t);
-                  if (context.mounted) Navigator.pop(context);
-                },
-              ),
-            if (tracks.isEmpty)
-              const ListTile(
-                title: Text(
-                  'No hay pistas de audio disponibles',
-                  style: TextStyle(color: Colors.white70),
-                ),
-              ),
-          ],
-        ),
-      ),
+            selected: t == selected,
+            onSelected: () => _player.setAudioTrack(t),
+          ),
+      ],
     );
   }
 
@@ -271,53 +236,28 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
         .where((t) => t != SubtitleTrack.auto() && t != SubtitleTrack.no())
         .toList();
     final selected = _player.state.track.subtitle;
-    final offSelected = selected == SubtitleTrack.no();
     if (!mounted) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: const Color(0xFF1A1A1A),
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            const ListTile(
-              title: Text('Subtítulos', style: TextStyle(color: Colors.white)),
-            ),
-            ListTile(
-              title: const Text(
-                'Desactivados',
-                style: TextStyle(color: Colors.white),
-              ),
-              trailing: offSelected
-                  ? const Icon(Icons.check, color: Colors.white)
-                  : null,
-              onTap: () async {
-                await _player.setSubtitleTrack(SubtitleTrack.no());
-                if (context.mounted) Navigator.pop(context);
-              },
-            ),
-            for (final t in tracks)
-              ListTile(
-                title: Text(
-                  _formatTrackLabel(
-                    title: t.title,
-                    language: t.language,
-                    id: t.id,
-                    fallback: 'Subtítulo',
-                  ),
-                  style: const TextStyle(color: Colors.white),
-                ),
-                trailing: t == selected
-                    ? const Icon(Icons.check, color: Colors.white)
-                    : null,
-                onTap: () async {
-                  await _player.setSubtitleTrack(t);
-                  if (context.mounted) Navigator.pop(context);
-                },
-              ),
-          ],
+    await showTrackPicker(
+      context,
+      title: 'Subtítulos',
+      options: [
+        TrackPickerOption(
+          label: 'Desactivados',
+          selected: selected == SubtitleTrack.no(),
+          onSelected: () => _player.setSubtitleTrack(SubtitleTrack.no()),
         ),
-      ),
+        for (final t in tracks)
+          TrackPickerOption(
+            label: trackLabel(
+              title: t.title,
+              language: t.language,
+              id: t.id,
+              fallback: 'Subtítulo',
+            ),
+            selected: t == selected,
+            onSelected: () => _player.setSubtitleTrack(t),
+          ),
+      ],
     );
   }
 
