@@ -8,6 +8,7 @@ import 'package:streamora/app/episode_status.dart';
 import 'package:streamora/app/library.dart';
 import 'package:streamora/app/watched.dart';
 import 'package:streamora/features/catalog/data/demo_catalog_repository.dart';
+import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/series_detail_screen.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
@@ -119,10 +120,57 @@ WatchProgress _progress({
   updatedAtMs: 1,
 );
 
+void _tallScreen(WidgetTester tester) {
+  tester.view
+    ..physicalSize = const Size(1000, 2600)
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
 void main() {
+  testWidgets('series detail shares the movie detail polish', (tester) async {
+    _tallScreen(tester);
+    final series = Series(id: 5, title: 'Trinity', genre: 'Drama / Crimen');
+    final detail = SeriesDetail(
+      series: series,
+      episodesBySeason: const {
+        1: [
+          Episode(
+            id: 50,
+            season: 1,
+            number: 1,
+            title: 'El buque',
+            duration: '00:34:00',
+          ),
+        ],
+      },
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          seriesDetailProvider(series).overrideWith((ref) async => detail),
+          progressRepositoryProvider.overrideWithValue(_Progress([])),
+          watchedRepositoryProvider.overrideWithValue(_Watched({})),
+          libraryRepositoryProvider.overrideWithValue(_Library()),
+        ],
+        child: MaterialApp(home: SeriesDetailScreen(series: series)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Drama'), findsOneWidget);
+    expect(find.text('Crimen'), findsOneWidget);
+    expect(find.textContaining(' / '), findsNothing);
+    expect(find.text('34 min'), findsOneWidget);
+    expect(find.text('00:34:00'), findsNothing);
+    expect(find.byKey(const Key('detail-back')), findsOneWidget);
+  });
+
   testWidgets('series detail derives three episode states from saved data', (
     tester,
   ) async {
+    _tallScreen(tester);
     final repo = DemoCatalogRepository(
       () => Future.value(File('assets/demo/demo.json').readAsStringSync()),
     );
@@ -156,7 +204,8 @@ void main() {
     expect(find.byType(EpisodeCard), findsWidgets);
     expect(find.text('En progreso'), findsOneWidget);
     expect(find.text('Visto'), findsOneWidget);
-    expect(find.text('No visto'), findsWidgets);
+    expect(find.text('No visto'), findsNothing);
+    expect(find.textContaining('Continuar'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

@@ -2,11 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/app/library_toggle.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
+import 'package:streamora/features/catalog/domain/media_labels.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/playback_targets.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/artwork.dart';
+import 'package:streamora/shared/widgets/detail_parts.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 
 /// Detail page of a movie with synopsis and Play button.
@@ -21,23 +23,17 @@ class MovieDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final detail = ref.watch(movieDetailProvider(movie)).value;
     final plot = detail?.plot ?? movie.plot;
-    final genre = detail?.genre ?? movie.genre;
+    final genres = genreList(detail?.genre ?? movie.genre);
     final isWide = MediaQuery.sizeOf(context).width >= desktopBreakpoint;
     final meta = [
       if (movie.year != null) movie.year!,
       if (movie.rating != null) '${movie.rating!.toStringAsFixed(1)}/10',
-      ?genre,
-      if (detail?.duration != null) detail!.duration!,
+      ?durationLabel(detail?.duration),
     ].join('  ·  ');
 
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-      ),
+      appBar: AppBar(leading: const DetailBackButton()),
       body: ListView(
         padding: EdgeInsets.zero,
         children: [
@@ -76,6 +72,10 @@ class MovieDetailScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(meta, style: const TextStyle(color: AppColors.textMuted)),
+                if (genres.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  GenreChips(genres: genres),
+                ],
                 const SizedBox(height: 16),
                 Wrap(
                   spacing: 12,
