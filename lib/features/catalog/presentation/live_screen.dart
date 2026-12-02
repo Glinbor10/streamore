@@ -79,9 +79,16 @@ class _LiveContent extends ConsumerWidget {
           ),
         ),
         if (filtered.isEmpty)
-          const SliverFillRemaining(
+          SliverFillRemaining(
             hasScrollBody: false,
-            child: EmptyView(message: 'Ningún canal coincide con tu búsqueda.'),
+            child: EmptyView(
+              icon: Icons.search_off,
+              message: 'Ningún canal coincide con tu búsqueda.',
+              actionLabel: 'Limpiar búsqueda',
+              onAction: () => notifier
+                ..setText('')
+                ..selectCategory(null),
+            ),
           )
         else
           SliverPadding(

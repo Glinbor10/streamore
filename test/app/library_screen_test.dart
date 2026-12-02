@@ -38,8 +38,7 @@ class _Repo implements LibraryRepository {
   Future<void> move(String key, String folderId) async {}
 
   @override
-  Future<void> createFolder(LibraryFolder folder) async =>
-      _folders.add(folder);
+  Future<void> createFolder(LibraryFolder folder) async => _folders.add(folder);
 
   @override
   Future<void> deleteFolder(String folderId) async =>
@@ -72,9 +71,7 @@ void main() {
             ),
           ),
         ],
-        child: const MaterialApp(
-          home: Scaffold(body: LibraryScreen()),
-        ),
+        child: const MaterialApp(home: Scaffold(body: LibraryScreen())),
       ),
     );
     await tester.pumpAndSettle();
@@ -90,5 +87,44 @@ void main() {
 
     expect(find.text('Marvel'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('removing a title can be undone', (tester) async {
+    final demo = DemoCatalogRepository(
+      () => Future.value(File('assets/demo/demo.json').readAsStringSync()),
+    );
+    final movie = (await demo.movies()).first;
+    final item = LibraryItem(
+      key: LibraryItem.keyFor(LibraryKind.movie, movie.id),
+      kind: LibraryKind.movie,
+      id: movie.id,
+      folderId: LibraryFolder.movies,
+      addedAtMs: 1,
+    );
+    final repo = _Repo();
+    await repo.add(item);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          libraryRepositoryProvider.overrideWithValue(repo),
+          catalogRepositoryProvider.overrideWithValue(demo),
+        ],
+        child: const MaterialApp(home: Scaffold(body: LibraryScreen())),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(Key('library-remove-${item.key}')));
+    await tester.pumpAndSettle();
+
+    expect(await repo.contains(item.key), isFalse);
+    expect(find.text('Quitado de Mi lista'), findsOneWidget);
+
+    await tester.tap(find.text('Deshacer'));
+    await tester.pumpAndSettle();
+
+    expect(await repo.contains(item.key), isTrue);
+    expect(find.byKey(Key('library-remove-${item.key}')), findsOneWidget);
   });
 }

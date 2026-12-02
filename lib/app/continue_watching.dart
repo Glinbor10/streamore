@@ -9,6 +9,7 @@ import 'package:streamora/features/player/presentation/player_providers.dart';
 import 'package:streamora/features/player/presentation/player_screen.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/layout.dart';
+import 'package:streamora/shared/widgets/undo_snackbar.dart';
 
 /// Identity of a "continue watching" card: a series, or a single title.
 String _cardKey(WatchProgress p) =>
@@ -87,22 +88,16 @@ class ContinueWatchingSection extends ConsumerWidget {
         await repo.remove(key);
       }
       ref.invalidate(continueWatchingProvider);
-      messenger
-        ?..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: const Text('Quitado de Seguir viendo'),
-            action: SnackBarAction(
-              label: 'Deshacer',
-              onPressed: () async {
-                for (final p in removed) {
-                  await repo.save(p);
-                }
-                ref.invalidate(continueWatchingProvider);
-              },
-            ),
-          ),
-        );
+      showUndoSnackBar(
+        messenger,
+        message: 'Quitado de Seguir viendo',
+        onUndo: () async {
+          for (final p in removed) {
+            await repo.save(p);
+          }
+          ref.invalidate(continueWatchingProvider);
+        },
+      );
     }
 
     final cards = <Widget>[];

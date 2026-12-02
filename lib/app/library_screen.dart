@@ -11,6 +11,7 @@ import 'package:streamora/features/catalog/presentation/series_detail_screen.dar
 import 'package:streamora/features/library/domain/library_item.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/layout.dart';
+import 'package:streamora/shared/widgets/undo_snackbar.dart';
 
 /// Local library: built-in Movies and Series folders first, then user folders.
 class LibraryScreen extends ConsumerStatefulWidget {
@@ -47,6 +48,21 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       return;
     }
     ref.invalidate(libraryStateProvider);
+  }
+
+  Future<void> _remove(LibraryItem item) async {
+    final repo = ref.read(libraryRepositoryProvider);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    await repo.remove(item.key);
+    ref.invalidate(libraryStateProvider);
+    showUndoSnackBar(
+      messenger,
+      message: 'Quitado de Mi lista',
+      onUndo: () async {
+        await repo.add(item);
+        ref.invalidate(libraryStateProvider);
+      },
+    );
   }
 
   @override
@@ -198,13 +214,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                           icon: const Icon(Icons.bookmark_remove, size: 18),
                           padding: EdgeInsets.zero,
                           constraints: BoxConstraints.tight(const Size(40, 40)),
-                          onPressed: () => unawaited(
-                            repo
-                                .remove(item.key)
-                                .then(
-                                  (_) => ref.invalidate(libraryStateProvider),
-                                ),
-                          ),
+                          onPressed: () => unawaited(_remove(item)),
                         ),
                       ),
                     ),

@@ -71,10 +71,15 @@ class _MoviesContent extends ConsumerWidget {
         if (query.isEmpty && continueWatching != null)
           SliverToBoxAdapter(child: continueWatching),
         if (filtered.isEmpty)
-          const SliverFillRemaining(
+          SliverFillRemaining(
             hasScrollBody: false,
             child: EmptyView(
+              icon: Icons.search_off,
               message: 'Ninguna película coincide con tu búsqueda.',
+              actionLabel: 'Limpiar búsqueda',
+              onAction: () => notifier
+                ..setText('')
+                ..selectCategory(null),
             ),
           )
         else

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/app/library.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
+import 'package:streamora/shared/widgets/undo_snackbar.dart';
 
 /// Sentinel used by the menu action that removes the saved item.
 const _removeValue = '__library_remove__';
@@ -63,20 +64,14 @@ class LibraryToggleButton extends ConsumerWidget {
     final messenger = ScaffoldMessenger.maybeOf(context);
 
     void notify(String message, Future<void> Function() undo) {
-      messenger
-        ?..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(message),
-            action: SnackBarAction(
-              label: 'Deshacer',
-              onPressed: () async {
-                await undo();
-                ref.invalidate(libraryStateProvider);
-              },
-            ),
-          ),
-        );
+      showUndoSnackBar(
+        messenger,
+        message: message,
+        onUndo: () async {
+          await undo();
+          ref.invalidate(libraryStateProvider);
+        },
+      );
     }
 
     LibraryItem newItem(String folderId) => LibraryItem(

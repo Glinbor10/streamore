@@ -12,7 +12,7 @@ class TopPad extends StatelessWidget {
 }
 
 /// Search box shared by the catalog sections.
-class SearchField extends StatelessWidget {
+class SearchField extends StatefulWidget {
   /// Creates the field.
   const new({
     required this.initialText,
@@ -21,7 +21,8 @@ class SearchField extends StatelessWidget {
     super.key,
   });
 
-  /// Text shown when the widget is first built.
+  /// Text the field shows; when it changes from outside (for example a
+  /// "clear search" button) the field follows it.
   final String initialText;
 
   /// Called on every keystroke.
@@ -31,14 +32,37 @@ class SearchField extends StatelessWidget {
   final String hint;
 
   @override
+  State<SearchField> createState() => _SearchFieldState();
+}
+
+class _SearchFieldState extends State<SearchField> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialText,
+  );
+
+  @override
+  void didUpdateWidget(SearchField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialText != _controller.text) {
+      _controller.text = widget.initialText;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: TextFormField(
-        initialValue: initialText,
-        onChanged: onChanged,
+        controller: _controller,
+        onChanged: widget.onChanged,
         decoration: InputDecoration(
-          hintText: hint,
+          hintText: widget.hint,
           prefixIcon: const Icon(Icons.search),
           isDense: true,
         ),
