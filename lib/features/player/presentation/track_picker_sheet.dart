@@ -16,6 +16,14 @@ String trackLabel({
   return parts.isEmpty ? fallback : parts.join(' · ');
 }
 
+/// Id of the track that is really playing.
+///
+/// When the player is on automatic selection ([current] is `auto`), the
+/// track mpv picked ([resolved]) is the active one; [resolved] is null when
+/// it could not be read.
+String? activeTrackId({required String current, required String? resolved}) =>
+    current == 'auto' ? resolved : current;
+
 /// One row of the track picker.
 @immutable
 class TrackPickerOption {
@@ -53,41 +61,63 @@ Future<void> showTrackPicker(
     maxWidth: 640,
     maxHeight: MediaQuery.sizeOf(context).height * 0.7,
   ),
-  builder: (sheetContext) => SafeArea(
-    child: ListView(
-      shrinkWrap: true,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Text(
-            title,
-            style: Theme.of(
-              sheetContext,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-          ),
-        ),
-        for (final option in options)
-          ListTile(
-            selected: option.selected,
-            selectedColor: AppColors.accent,
-            selectedTileColor: AppColors.surfaceHigh,
-            textColor: AppColors.text,
-            iconColor: AppColors.accent,
-            title: Text(option.label),
-            trailing: option.selected ? const Icon(Icons.check) : null,
-            onTap: () async {
-              await option.onSelected();
-              if (sheetContext.mounted) Navigator.pop(sheetContext);
-            },
-          ),
-        if (options.isEmpty && emptyMessage != null)
-          ListTile(
-            title: Text(
-              emptyMessage,
-              style: const TextStyle(color: AppColors.textMuted),
+  builder: (sheetContext) {
+    final textTheme = Theme.of(sheetContext).textTheme;
+    return SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            child: Text(
+              title,
+              style: textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
-      ],
-    ),
-  ),
+          const Divider(height: 1, color: AppColors.surfaceHigh),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              children: [
+                for (final option in options)
+                  ListTile(
+                    dense: true,
+                    selected: option.selected,
+                    selectedColor: AppColors.accent,
+                    selectedTileColor: AppColors.surfaceHigh,
+                    textColor: AppColors.textMuted,
+                    iconColor: AppColors.accent,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+                    title: Text(
+                      option.label,
+                      style: textTheme.bodyMedium?.copyWith(
+                        fontWeight: option.selected ? FontWeight.w600 : null,
+                      ),
+                    ),
+                    trailing: option.selected ? const Icon(Icons.check) : null,
+                    onTap: () async {
+                      await option.onSelected();
+                      if (sheetContext.mounted) Navigator.pop(sheetContext);
+                    },
+                  ),
+                if (options.isEmpty && emptyMessage != null)
+                  ListTile(
+                    dense: true,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+                    title: Text(
+                      emptyMessage,
+                      style: const TextStyle(color: AppColors.textMuted),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  },
 );

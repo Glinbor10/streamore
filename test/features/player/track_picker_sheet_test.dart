@@ -50,7 +50,39 @@ void main() {
     });
   });
 
+  group('activeTrackId', () {
+    test('keeps an explicit choice', () {
+      expect(activeTrackId(current: '3', resolved: '1'), '3');
+      expect(activeTrackId(current: 'no', resolved: '1'), 'no');
+    });
+
+    test('resolves the automatic choice to the track mpv picked', () {
+      expect(activeTrackId(current: 'auto', resolved: '2'), '2');
+      expect(activeTrackId(current: 'auto', resolved: 'no'), 'no');
+    });
+
+    test('has no active track when auto cannot be resolved', () {
+      expect(activeTrackId(current: 'auto', resolved: null), isNull);
+    });
+  });
+
   group('showTrackPicker', () {
+    testWidgets('separates the title from compact options', (tester) async {
+      await _open(tester, [
+        TrackPickerOption(
+          label: 'One',
+          selected: false,
+          onSelected: () async {},
+        ),
+      ]);
+
+      expect(find.byType(Divider), findsOneWidget);
+      final tile = tester.widget<ListTile>(
+        find.widgetWithText(ListTile, 'One'),
+      );
+      expect(tile.dense, isTrue);
+    });
+
     testWidgets('marks the selected option with the accent colour', (
       tester,
     ) async {
@@ -97,9 +129,7 @@ void main() {
       expect(find.text('Audio'), findsNothing);
     });
 
-    testWidgets('shows the empty message only without options', (
-      tester,
-    ) async {
+    testWidgets('shows the empty message only without options', (tester) async {
       await _open(tester, const [], emptyMessage: 'Nothing here');
 
       expect(find.text('Nothing here'), findsOneWidget);
