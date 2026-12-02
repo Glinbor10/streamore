@@ -257,11 +257,25 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     if (mounted) ref.invalidate(videoFitProvider);
   }
 
+  /// Track really playing for the mpv [property] (`aid` or `sid`).
+  Future<String?> _activeTrack(String property, String current) async {
+    String? resolved;
+    final platform = _player.platform;
+    if (current == 'auto' && platform is NativePlayer) {
+      try {
+        resolved = await platform.getProperty(property);
+      } on Object {
+        // Without the mpv answer no row is highlighted.
+      }
+    }
+    return activeTrackId(current: current, resolved: resolved);
+  }
+
   Future<void> _showAudioTracks() async {
     final tracks = _player.state.tracks.audio
         .where((t) => t != AudioTrack.auto() && t != AudioTrack.no())
         .toList();
-    final selected = _player.state.track.audio;
+    final selected = await _activeTrack('aid', _player.state.track.audio.id);
     if (!mounted) return;
     await showTrackPicker(
       context,
@@ -276,7 +290,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               id: t.id,
               fallback: 'Pista de audio',
             ),
-            selected: t == selected,
+            selected: t.id == selected,
             onSelected: () => _player.setAudioTrack(t),
           ),
       ],
@@ -287,7 +301,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     final tracks = _player.state.tracks.subtitle
         .where((t) => t != SubtitleTrack.auto() && t != SubtitleTrack.no())
         .toList();
-    final selected = _player.state.track.subtitle;
+    final selected = await _activeTrack('sid', _player.state.track.subtitle.id);
     if (!mounted) return;
     await showTrackPicker(
       context,
@@ -295,7 +309,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       options: [
         TrackPickerOption(
           label: 'Desactivados',
-          selected: selected == SubtitleTrack.no(),
+          selected: selected == 'no',
           onSelected: () => _player.setSubtitleTrack(SubtitleTrack.no()),
         ),
         for (final t in tracks)
@@ -306,7 +320,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               id: t.id,
               fallback: 'Subtítulo',
             ),
-            selected: t == selected,
+            selected: t.id == selected,
             onSelected: () => _player.setSubtitleTrack(t),
           ),
       ],
