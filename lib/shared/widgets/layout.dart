@@ -61,7 +61,60 @@ class SectionRow extends StatelessWidget {
   }
 }
 
-/// Horizontal category filter chips.
+const _smallWords = {
+  'a',
+  'al',
+  'con',
+  'de',
+  'del',
+  'e',
+  'el',
+  'en',
+  'la',
+  'las',
+  'los',
+  'o',
+  'para',
+  'por',
+  'sin',
+  'u',
+  'un',
+  'una',
+  'y',
+};
+
+String _titleWord(String word, {required bool first}) {
+  final lower = word.toLowerCase();
+  if (!first && _smallWords.contains(lower)) return lower;
+  final letters = word.replaceAll(RegExp('[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]'), '');
+  final hasDigit = RegExp('[0-9]').hasMatch(word);
+  // Short all-caps words (NFL, TV) and codes with digits (F1) are acronyms.
+  if (letters.length <= 3 && (letters.length >= 2 || hasDigit)) return word;
+  return lower.isEmpty ? lower : lower[0].toUpperCase() + lower.substring(1);
+}
+
+/// Readable text for a category name.
+///
+/// Providers send names in ALL CAPS; those become title case ("Cine
+/// Acción-Aventura") while names that are already cased stay as they are.
+String categoryLabel(String name) {
+  if (name != name.toUpperCase() || name == name.toLowerCase()) return name;
+  var first = true;
+  return name
+      .split(' ')
+      .map((word) {
+        final parts = word.split('-');
+        final out = [
+          for (final part in parts)
+            _titleWord(part, first: first && part == parts.first),
+        ].join('-');
+        if (word.isNotEmpty) first = false;
+        return out;
+      })
+      .join(' ');
+}
+
+/// Horizontal category filter chips, starting with an "all" chip.
 class CategoryChips extends StatelessWidget {
   /// Creates the chips.
   const new({
@@ -88,8 +141,13 @@ class CategoryChips extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         children: [
+          _chip('Todos', selectedId == null, () => onSelected(null)),
           for (final c in categories)
-            _chip(c.name, selectedId == c.id, () => onSelected(c.id)),
+            _chip(
+              categoryLabel(c.name),
+              selectedId == c.id,
+              () => onSelected(c.id),
+            ),
         ],
       ),
     );
