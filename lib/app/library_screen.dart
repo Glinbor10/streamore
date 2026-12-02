@@ -49,6 +49,27 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     ref.invalidate(libraryStateProvider);
   }
 
+  Future<void> _remove(LibraryItem item) async {
+    final repo = ref.read(libraryRepositoryProvider);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    await repo.remove(item.key);
+    ref.invalidate(libraryStateProvider);
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: const Text('Quitado de Mi lista'),
+          action: SnackBarAction(
+            label: 'Deshacer',
+            onPressed: () async {
+              await repo.add(item);
+              ref.invalidate(libraryStateProvider);
+            },
+          ),
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(libraryStateProvider).value;
@@ -198,13 +219,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                           icon: const Icon(Icons.bookmark_remove, size: 18),
                           padding: EdgeInsets.zero,
                           constraints: BoxConstraints.tight(const Size(40, 40)),
-                          onPressed: () => unawaited(
-                            repo
-                                .remove(item.key)
-                                .then(
-                                  (_) => ref.invalidate(libraryStateProvider),
-                                ),
-                          ),
+                          onPressed: () => unawaited(_remove(item)),
                         ),
                       ),
                     ),
