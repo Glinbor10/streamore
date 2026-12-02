@@ -10,11 +10,41 @@ import 'package:streamora/features/player/presentation/player_screen.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 
+/// Identity of a "continue watching" card: a series, or a single title.
+String _cardKey(WatchProgress p) =>
+    p.kind == PlaybackKind.episode && p.seriesId != null
+    ? 'series:${p.seriesId}'
+    : p.key;
+
 /// Filters saved progress to the kind shown in a given catalog tab.
+///
+/// Keeps only the most recent episode of each series, most recent first.
 List<WatchProgress> continueWatchingFor(
   Iterable<WatchProgress> progress,
   PlaybackKind? kind,
-) => progress.where((p) => kind == null || p.kind == kind).toList();
+) {
+  final latest = <String, WatchProgress>{};
+  for (final p in progress.where((p) => kind == null || p.kind == kind)) {
+    final current = latest[_cardKey(p)];
+    if (current == null || p.updatedAtMs > current.updatedAtMs) {
+      latest[_cardKey(p)] = p;
+    }
+  }
+  return latest.values.toList()
+    ..sort((a, b) => b.updatedAtMs.compareTo(a.updatedAtMs));
+}
+
+/// Storage keys to delete when [entry] is dismissed from the row.
+///
+/// Dismissing a series clears all its episodes, otherwise the previous
+/// episode would take its place in the row.
+List<String> progressKeysToClear(
+  Iterable<WatchProgress> all,
+  WatchProgress entry,
+) => [
+  for (final p in all)
+    if (_cardKey(p) == _cardKey(entry)) p.key,
+];
 
 /// "Continue watching" row. Lives in the app layer because it combines the
 /// player's progress with the catalog.
@@ -39,7 +69,10 @@ class ContinueWatchingSection extends ConsumerWidget {
         : const <Series>[];
 
     Future<void> remove(WatchProgress entry) async {
-      await ref.read(progressRepositoryProvider).remove(entry.key);
+      final repo = ref.read(progressRepositoryProvider);
+      for (final key in progressKeysToClear(await repo.all(), entry)) {
+        await repo.remove(key);
+      }
       ref.invalidate(continueWatchingProvider);
     }
 

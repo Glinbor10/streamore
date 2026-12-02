@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
+import 'package:screen_brightness/screen_brightness.dart';
 import 'package:streamora/app/watched.dart';
 import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/features/player/domain/progress_repository.dart';
@@ -15,12 +16,15 @@ import 'package:streamora/features/player/domain/video_fit.dart';
 import 'package:streamora/features/player/domain/watched_repository.dart';
 import 'package:streamora/features/player/presentation/desktop_shortcuts.dart';
 import 'package:streamora/features/player/presentation/desktop_video_controls.dart';
+import 'package:streamora/features/player/presentation/episode_label.dart';
 import 'package:streamora/features/player/presentation/player_navigation.dart';
 import 'package:streamora/features/player/presentation/player_orientation.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
+import 'package:streamora/features/player/presentation/track_picker_sheet.dart';
 import 'package:streamora/features/player/presentation/video_controls_theme.dart';
 import 'package:streamora/shared/user_agent_client.dart';
 import 'package:streamora/shared/widgets/layout.dart';
+import 'package:volume_controller/volume_controller.dart';
 
 /// Full-screen video player for live TV, movies and episodes.
 class PlayerScreen extends ConsumerStatefulWidget {
@@ -67,11 +71,20 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   Duration _position = Duration.zero;
   Duration _duration = Duration.zero;
   bool _failed = false;
+  // Levels the gestures start from; the mobile controls wait for them.
+  ({double volume, double brightness})? _gestureStart;
+
+  // media_kit_video does not rebuild its controls when the theme changes, so
+  // the episode texts live in a notifier that the controls listen to.
+  late final ValueNotifier<EpisodeLabels> _labels = ValueNotifier(
+    EpisodeLabels.of(widget.target),
+  );
 
   @override
   void initState() {
     super.initState();
     unawaited(PlayerOrientation.enter());
+    if (!_isDesktop) unawaited(_loadGestureStart());
     _subs
       ..add(_player.stream.position.listen((p) => _position = p))
       ..add(_player.stream.duration.listen((d) => _duration = d))
@@ -100,6 +113,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
             _position = Duration.zero;
             _duration = Duration.zero;
           });
+          _refreshLabels();
         }),
       );
     _saveTimer = Timer.periodic(
@@ -122,6 +136,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     final start = ResumePolicy.resumeAt(saved);
     _queue = queue;
     _queueIndex = queueIndex;
+    _refreshLabels();
     try {
       await _player.open(
         Playlist([
@@ -141,6 +156,61 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     } on Object {
       if (mounted) setState(() => _failed = true);
     }
+  }
+
+  Future<void> _loadGestureStart() async {
+    // The system volume UI would cover the gesture indicator.
+    VolumeController.instance.showSystemUI = false;
+    final volume = await _readLevel(VolumeController.instance.getVolume(), 0.5);
+    final brightness = await _readLevel(
+      ScreenBrightness.instance.application,
+      1,
+    );
+    if (mounted) {
+      setState(() => _gestureStart = (volume: volume, brightness: brightness));
+    }
+  }
+
+  Future<double> _readLevel(Future<double> read, double fallback) async {
+    try {
+      return (await read.timeout(const Duration(seconds: 1))).clamp(0.0, 1.0);
+    } on Object {
+      // Gestures are a convenience: start from a sensible level instead.
+      return fallback;
+    }
+  }
+
+  Future<void> _setVolume(double value) async {
+    try {
+      await VolumeController.instance.setVolume(value);
+    } on Object {
+      // Best effort: a failed change must not interrupt playback.
+    }
+  }
+
+  Future<void> _setBrightness(double value) async {
+    try {
+      await ScreenBrightness.instance.setApplicationScreenBrightness(value);
+    } on Object {
+      // Best effort: a failed change must not interrupt playback.
+    }
+  }
+
+  Future<void> _restoreGestureTargets() async {
+    VolumeController.instance.showSystemUI = true;
+    try {
+      await ScreenBrightness.instance.resetApplicationScreenBrightness();
+    } on Object {
+      // Nothing to restore when the brightness was never changed.
+    }
+  }
+
+  void _refreshLabels() {
+    _labels.value = EpisodeLabels.of(
+      _target,
+      previous: _queueIndex > 0 ? _queue[_queueIndex - 1] : null,
+      next: _queueIndex < _queue.length - 1 ? _queue[_queueIndex + 1] : null,
+    );
   }
 
   Future<void> _markWatched() async {
@@ -187,65 +257,43 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     if (mounted) ref.invalidate(videoFitProvider);
   }
 
-  String _formatTrackLabel({
-    required String? title,
-    required String? language,
-    required String id,
-    required String fallback,
-  }) {
-    final parts = <String>[
-      if (title != null && title.trim().isNotEmpty) title.trim(),
-      if (language != null && language.trim().isNotEmpty) language.trim(),
-      if (id.trim().isNotEmpty) '#$id',
-    ];
-    return parts.isEmpty ? fallback : parts.join(' · ');
+  /// Track really playing for the mpv [property] (`aid` or `sid`).
+  Future<String?> _activeTrack(String property, String current) async {
+    String? resolved;
+    final platform = _player.platform;
+    if (current == 'auto' && platform is NativePlayer) {
+      try {
+        resolved = await platform.getProperty(property);
+      } on Object {
+        // Without the mpv answer no row is highlighted.
+      }
+    }
+    return activeTrackId(current: current, resolved: resolved);
   }
 
   Future<void> _showAudioTracks() async {
     final tracks = _player.state.tracks.audio
         .where((t) => t != AudioTrack.auto() && t != AudioTrack.no())
         .toList();
-    final selected = _player.state.track.audio;
+    final selected = await _activeTrack('aid', _player.state.track.audio.id);
     if (!mounted) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: const Color(0xFF1A1A1A),
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            const ListTile(
-              title: Text('Audio', style: TextStyle(color: Colors.white)),
+    await showTrackPicker(
+      context,
+      title: 'Audio',
+      emptyMessage: 'No hay pistas de audio disponibles',
+      options: [
+        for (final t in tracks)
+          TrackPickerOption(
+            label: trackLabel(
+              title: t.title,
+              language: t.language,
+              id: t.id,
+              fallback: 'Pista de audio',
             ),
-            for (final t in tracks)
-              ListTile(
-                title: Text(
-                  _formatTrackLabel(
-                    title: t.title,
-                    language: t.language,
-                    id: t.id,
-                    fallback: 'Pista de audio',
-                  ),
-                  style: const TextStyle(color: Colors.white),
-                ),
-                trailing: t == selected
-                    ? const Icon(Icons.check, color: Colors.white)
-                    : null,
-                onTap: () async {
-                  await _player.setAudioTrack(t);
-                  if (context.mounted) Navigator.pop(context);
-                },
-              ),
-            if (tracks.isEmpty)
-              const ListTile(
-                title: Text(
-                  'No hay pistas de audio disponibles',
-                  style: TextStyle(color: Colors.white70),
-                ),
-              ),
-          ],
-        ),
-      ),
+            selected: t.id == selected,
+            onSelected: () => _player.setAudioTrack(t),
+          ),
+      ],
     );
   }
 
@@ -253,54 +301,29 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     final tracks = _player.state.tracks.subtitle
         .where((t) => t != SubtitleTrack.auto() && t != SubtitleTrack.no())
         .toList();
-    final selected = _player.state.track.subtitle;
-    final offSelected = selected == SubtitleTrack.no();
+    final selected = await _activeTrack('sid', _player.state.track.subtitle.id);
     if (!mounted) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: const Color(0xFF1A1A1A),
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            const ListTile(
-              title: Text('Subtítulos', style: TextStyle(color: Colors.white)),
-            ),
-            ListTile(
-              title: const Text(
-                'Desactivados',
-                style: TextStyle(color: Colors.white),
-              ),
-              trailing: offSelected
-                  ? const Icon(Icons.check, color: Colors.white)
-                  : null,
-              onTap: () async {
-                await _player.setSubtitleTrack(SubtitleTrack.no());
-                if (context.mounted) Navigator.pop(context);
-              },
-            ),
-            for (final t in tracks)
-              ListTile(
-                title: Text(
-                  _formatTrackLabel(
-                    title: t.title,
-                    language: t.language,
-                    id: t.id,
-                    fallback: 'Subtítulo',
-                  ),
-                  style: const TextStyle(color: Colors.white),
-                ),
-                trailing: t == selected
-                    ? const Icon(Icons.check, color: Colors.white)
-                    : null,
-                onTap: () async {
-                  await _player.setSubtitleTrack(t);
-                  if (context.mounted) Navigator.pop(context);
-                },
-              ),
-          ],
+    await showTrackPicker(
+      context,
+      title: 'Subtítulos',
+      options: [
+        TrackPickerOption(
+          label: 'Desactivados',
+          selected: selected == 'no',
+          onSelected: () => _player.setSubtitleTrack(SubtitleTrack.no()),
         ),
-      ),
+        for (final t in tracks)
+          TrackPickerOption(
+            label: trackLabel(
+              title: t.title,
+              language: t.language,
+              id: t.id,
+              fallback: 'Subtítulo',
+            ),
+            selected: t.id == selected,
+            onSelected: () => _player.setSubtitleTrack(t),
+          ),
+      ],
     );
   }
 
@@ -313,6 +336,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     unawaited(_save());
     unawaited(_player.dispose());
     unawaited(PlayerOrientation.exit());
+    _labels.dispose();
+    if (!_isDesktop) unawaited(_restoreGestureTargets());
     super.dispose();
   }
 
@@ -360,29 +385,21 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     );
   }
 
-  String? _episodeNumber(PlaybackTarget target) {
-    final sub = target.subtitle;
-    if (sub == null) return null;
-    final m = RegExp(r'E(\d+)').firstMatch(sub);
-    return m?.group(1);
-  }
-
-  String? _episodeTitle(PlaybackTarget target) {
-    final sub = target.subtitle;
-    if (sub == null) return null;
-    final parts = sub.split(' · ');
-    if (parts.length < 2) return null;
-    return parts.sublist(1).join(' · ').trim();
-  }
-
-  String? _currentEpisodeLabel() {
-    if (_target.kind != PlaybackKind.episode) return null;
-    final ep = _episodeNumber(_target);
-    final title = _episodeTitle(_target);
-    if (ep == null) return null;
-    if (title == null || title.isEmpty) return 'Ep. $ep';
-    return 'Ep. $ep: $title';
-  }
+  Widget _neighbourLabel(String? Function(EpisodeLabels) pick) => SizedBox(
+    height: 16,
+    child: ValueListenableBuilder<EpisodeLabels>(
+      valueListenable: _labels,
+      builder: (_, labels, _) {
+        final number = pick(labels);
+        return number == null
+            ? const SizedBox.shrink()
+            : Text(
+                'Ep. $number',
+                style: const TextStyle(color: Colors.white70, fontSize: 11),
+              );
+      },
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -391,13 +408,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       VideoFitMode.fill => BoxFit.cover,
       VideoFitMode.fit => BoxFit.contain,
     };
-    final currentEpisodeLabel = _currentEpisodeLabel();
-    final prevTarget = _queueIndex > 0 ? _queue[_queueIndex - 1] : null;
-    final nextTarget = _queueIndex < _queue.length - 1
-        ? _queue[_queueIndex + 1]
-        : null;
-    final prevEp = prevTarget == null ? null : _episodeNumber(prevTarget);
-    final nextEp = nextTarget == null ? null : _episodeNumber(nextTarget);
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -406,19 +416,24 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
         children: [
           if (_isDesktop)
             Video(controller: _controller, fit: fit, controls: _desktopControls)
-          else
+          else if (_gestureStart case final start?)
             mobileVideoControlsTheme(
               Video(controller: _controller, fit: fit),
+              initialVolume: start.volume,
+              initialBrightness: start.brightness,
+              onVolumeChanged: (value) => unawaited(_setVolume(value)),
+              onBrightnessChanged: (value) => unawaited(_setBrightness(value)),
               topButtonBar: [
                 MaterialCustomButton(
                   icon: const Icon(Icons.arrow_back),
                   onPressed: () => popPlayer(context),
                 ),
-                if (currentEpisodeLabel != null) ...[
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      currentEpisodeLabel,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ValueListenableBuilder<EpisodeLabels>(
+                    valueListenable: _labels,
+                    builder: (_, labels, _) => Text(
+                      labels.current ?? '',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -428,8 +443,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                       ),
                     ),
                   ),
-                ] else
-                  const Spacer(),
+                ),
               ],
               topButtonBarMargin: const EdgeInsets.symmetric(
                 horizontal: 16,
@@ -456,18 +470,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    SizedBox(
-                      height: 16,
-                      child: prevEp == null
-                          ? null
-                          : Text(
-                              'Ep. $prevEp',
-                              style: const TextStyle(
-                                color: Colors.white70,
-                                fontSize: 11,
-                              ),
-                            ),
-                    ),
+                    _neighbourLabel((labels) => labels.previous),
                     const MaterialSkipPreviousButton(),
                   ],
                 ),
@@ -477,18 +480,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    SizedBox(
-                      height: 16,
-                      child: nextEp == null
-                          ? null
-                          : Text(
-                              'Ep. $nextEp',
-                              style: const TextStyle(
-                                color: Colors.white70,
-                                fontSize: 11,
-                              ),
-                            ),
-                    ),
+                    _neighbourLabel((labels) => labels.next),
                     const MaterialSkipNextButton(),
                   ],
                 ),
