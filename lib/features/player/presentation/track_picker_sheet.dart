@@ -1,19 +1,91 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 
-/// Human readable name of an audio or subtitle track.
-String trackLabel({
-  required String? title,
-  required String? language,
-  required String id,
+/// Spanish names of the languages tracks usually come in, keyed by their
+/// ISO 639-1 and 639-2 codes.
+const Map<String, String> _languageNames = {
+  'es': 'Español',
+  'spa': 'Español',
+  'en': 'Inglés',
+  'eng': 'Inglés',
+  'fr': 'Francés',
+  'fra': 'Francés',
+  'fre': 'Francés',
+  'de': 'Alemán',
+  'deu': 'Alemán',
+  'ger': 'Alemán',
+  'it': 'Italiano',
+  'ita': 'Italiano',
+  'pt': 'Portugués',
+  'por': 'Portugués',
+  'ca': 'Catalán',
+  'cat': 'Catalán',
+  'eu': 'Euskera',
+  'eus': 'Euskera',
+  'baq': 'Euskera',
+  'gl': 'Gallego',
+  'glg': 'Gallego',
+  'ja': 'Japonés',
+  'jpn': 'Japonés',
+  'ko': 'Coreano',
+  'kor': 'Coreano',
+  'zh': 'Chino',
+  'zho': 'Chino',
+  'chi': 'Chino',
+  'ru': 'Ruso',
+  'rus': 'Ruso',
+  'ar': 'Árabe',
+  'ara': 'Árabe',
+  'nl': 'Neerlandés',
+  'nld': 'Neerlandés',
+  'dut': 'Neerlandés',
+  'pl': 'Polaco',
+  'pol': 'Polaco',
+  'tr': 'Turco',
+  'tur': 'Turco',
+  'hi': 'Hindi',
+  'hin': 'Hindi',
+};
+
+/// Language name for a track language code, or null when there is none.
+String? _languageName(String? code) {
+  final value = code?.trim().toLowerCase();
+  if (value == null || value.isEmpty || value == 'und') return null;
+  return _languageNames[value] ?? value.toUpperCase();
+}
+
+String _baseLabel(({String? title, String? language}) track, String fallback) {
+  final title = track.title?.trim() ?? '';
+  final language = _languageName(track.language);
+  if (title.isEmpty) return language ?? fallback;
+  if (language == null ||
+      title.toLowerCase().contains(language.toLowerCase())) {
+    return title;
+  }
+  return '$title · $language';
+}
+
+/// Readable names for a list of audio or subtitle tracks.
+///
+/// Shows the language in Spanish next to a descriptive title ("Forzados ·
+/// Español") and numbers tracks that would otherwise look the same.
+List<String> trackLabels(
+  List<({String? title, String? language})> tracks, {
   required String fallback,
 }) {
-  final parts = <String>[
-    if (title != null && title.trim().isNotEmpty) title.trim(),
-    if (language != null && language.trim().isNotEmpty) language.trim(),
-    if (id.trim().isNotEmpty) '#$id',
+  final base = [for (final track in tracks) _baseLabel(track, fallback)];
+  final totals = <String, int>{};
+  for (final label in base) {
+    totals[label] = (totals[label] ?? 0) + 1;
+  }
+  final seen = <String, int>{};
+  return [
+    for (final label in base)
+      if (totals[label]! > 1)
+        '$label (${seen.update(label, (n) => n + 1, ifAbsent: () => 1)})'
+      else
+        label,
   ];
-  return parts.isEmpty ? fallback : parts.join(' · ');
 }
 
 /// Id of the track that is really playing.

@@ -363,7 +363,10 @@ class _StatusChip extends StatelessWidget {
   }
 }
 
-/// Square-ish live channel tile with a LIVE badge.
+/// Square-ish live channel tile.
+///
+/// Logos are shown whole on a neutral surface so dark or transparent logos
+/// stay readable; channels without a logo get the generated artwork.
 class ChannelCard extends StatelessWidget {
   /// Creates a channel card.
   const new({
@@ -384,6 +387,8 @@ class ChannelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final logo = logoUrl;
+    final hasLogo = logo != null && logo.isNotEmpty;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -392,20 +397,33 @@ class ChannelCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Artwork(title: title, imageUrl: logoUrl, showTitle: false),
-                  const Positioned(top: 8, left: 8, child: LiveBadge()),
-                  Center(
-                    child: Icon(
-                      Icons.live_tv,
-                      color: AppColors.text.withValues(alpha: 0.7),
-                      size: 32,
+              child: hasLogo
+                  ? ColoredBox(
+                      key: const Key('channel-logo-surface'),
+                      color: AppColors.surfaceHigh,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Artwork(
+                          title: title,
+                          imageUrl: logo,
+                          showTitle: false,
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    )
+                  : Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Artwork(title: title, showTitle: false),
+                        Center(
+                          child: Icon(
+                            Icons.live_tv,
+                            color: AppColors.text.withValues(alpha: 0.7),
+                            size: 32,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
             ),
             Padding(
               padding: const EdgeInsets.all(10),
@@ -417,34 +435,6 @@ class ChannelCard extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Red "LIVE" pill.
-class LiveBadge extends StatelessWidget {
-  /// Creates the badge.
-  const new({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.live,
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        child: Text(
-          'EN DIRECTO',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 10,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.8,
-          ),
         ),
       ),
     );
