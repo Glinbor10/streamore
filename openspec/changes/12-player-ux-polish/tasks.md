@@ -1,0 +1,9 @@
+# Tasks
+1. [x] Document the change in `openspec/changes/12-player-ux-polish`
+2. [x] Extract `episodeNumber`, `episodeTitle`, `episodeLabel` and `EpisodeLabels` with tests
+3. [x] Drive the top bar title and skip labels from a `ValueNotifier`
+4. [x] Verify `flutter analyze --fatal-infos` and `flutter test`: 141 passed, 2 skipped
+5. [ ] Audio and subtitle pickers aligned with the app theme
+6. [ ] «Seguir viendo» keeps the latest episode per series
+7. [ ] Vertical volume and brightness gestures on mobile
+8. [ ] Open PR and merge after owner confirmation

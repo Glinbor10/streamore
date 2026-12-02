@@ -15,6 +15,7 @@ import 'package:streamora/features/player/domain/video_fit.dart';
 import 'package:streamora/features/player/domain/watched_repository.dart';
 import 'package:streamora/features/player/presentation/desktop_shortcuts.dart';
 import 'package:streamora/features/player/presentation/desktop_video_controls.dart';
+import 'package:streamora/features/player/presentation/episode_label.dart';
 import 'package:streamora/features/player/presentation/player_navigation.dart';
 import 'package:streamora/features/player/presentation/player_orientation.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
@@ -68,6 +69,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   Duration _duration = Duration.zero;
   bool _failed = false;
 
+  // media_kit_video does not rebuild its controls when the theme changes, so
+  // the episode texts live in a notifier that the controls listen to.
+  late final ValueNotifier<EpisodeLabels> _labels = ValueNotifier(
+    EpisodeLabels.of(widget.target),
+  );
+
   @override
   void initState() {
     super.initState();
@@ -100,6 +107,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
             _position = Duration.zero;
             _duration = Duration.zero;
           });
+          _refreshLabels();
         }),
       );
     _saveTimer = Timer.periodic(
@@ -122,6 +130,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     final start = ResumePolicy.resumeAt(saved);
     _queue = queue;
     _queueIndex = queueIndex;
+    _refreshLabels();
     try {
       await _player.open(
         Playlist([
@@ -141,6 +150,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     } on Object {
       if (mounted) setState(() => _failed = true);
     }
+  }
+
+  void _refreshLabels() {
+    _labels.value = EpisodeLabels.of(
+      _target,
+      previous: _queueIndex > 0 ? _queue[_queueIndex - 1] : null,
+      next: _queueIndex < _queue.length - 1 ? _queue[_queueIndex + 1] : null,
+    );
   }
 
   Future<void> _markWatched() async {
@@ -313,6 +330,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     unawaited(_save());
     unawaited(_player.dispose());
     unawaited(PlayerOrientation.exit());
+    _labels.dispose();
     super.dispose();
   }
 
@@ -360,29 +378,21 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     );
   }
 
-  String? _episodeNumber(PlaybackTarget target) {
-    final sub = target.subtitle;
-    if (sub == null) return null;
-    final m = RegExp(r'E(\d+)').firstMatch(sub);
-    return m?.group(1);
-  }
-
-  String? _episodeTitle(PlaybackTarget target) {
-    final sub = target.subtitle;
-    if (sub == null) return null;
-    final parts = sub.split(' · ');
-    if (parts.length < 2) return null;
-    return parts.sublist(1).join(' · ').trim();
-  }
-
-  String? _currentEpisodeLabel() {
-    if (_target.kind != PlaybackKind.episode) return null;
-    final ep = _episodeNumber(_target);
-    final title = _episodeTitle(_target);
-    if (ep == null) return null;
-    if (title == null || title.isEmpty) return 'Ep. $ep';
-    return 'Ep. $ep: $title';
-  }
+  Widget _neighbourLabel(String? Function(EpisodeLabels) pick) => SizedBox(
+    height: 16,
+    child: ValueListenableBuilder<EpisodeLabels>(
+      valueListenable: _labels,
+      builder: (_, labels, _) {
+        final number = pick(labels);
+        return number == null
+            ? const SizedBox.shrink()
+            : Text(
+                'Ep. $number',
+                style: const TextStyle(color: Colors.white70, fontSize: 11),
+              );
+      },
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -391,13 +401,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       VideoFitMode.fill => BoxFit.cover,
       VideoFitMode.fit => BoxFit.contain,
     };
-    final currentEpisodeLabel = _currentEpisodeLabel();
-    final prevTarget = _queueIndex > 0 ? _queue[_queueIndex - 1] : null;
-    final nextTarget = _queueIndex < _queue.length - 1
-        ? _queue[_queueIndex + 1]
-        : null;
-    final prevEp = prevTarget == null ? null : _episodeNumber(prevTarget);
-    final nextEp = nextTarget == null ? null : _episodeNumber(nextTarget);
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -414,11 +417,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                   icon: const Icon(Icons.arrow_back),
                   onPressed: () => popPlayer(context),
                 ),
-                if (currentEpisodeLabel != null) ...[
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      currentEpisodeLabel,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ValueListenableBuilder<EpisodeLabels>(
+                    valueListenable: _labels,
+                    builder: (_, labels, _) => Text(
+                      labels.current ?? '',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -428,8 +432,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                       ),
                     ),
                   ),
-                ] else
-                  const Spacer(),
+                ),
               ],
               topButtonBarMargin: const EdgeInsets.symmetric(
                 horizontal: 16,
@@ -456,18 +459,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    SizedBox(
-                      height: 16,
-                      child: prevEp == null
-                          ? null
-                          : Text(
-                              'Ep. $prevEp',
-                              style: const TextStyle(
-                                color: Colors.white70,
-                                fontSize: 11,
-                              ),
-                            ),
-                    ),
+                    _neighbourLabel((labels) => labels.previous),
                     const MaterialSkipPreviousButton(),
                   ],
                 ),
@@ -477,18 +469,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    SizedBox(
-                      height: 16,
-                      child: nextEp == null
-                          ? null
-                          : Text(
-                              'Ep. $nextEp',
-                              style: const TextStyle(
-                                color: Colors.white70,
-                                fontSize: 11,
-                              ),
-                            ),
-                    ),
+                    _neighbourLabel((labels) => labels.next),
                     const MaterialSkipNextButton(),
                   ],
                 ),
