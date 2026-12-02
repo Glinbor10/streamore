@@ -30,5 +30,28 @@ void main() {
 
       expect(recovery.tryRecover(const Duration(seconds: 10)), isFalse);
     });
+
+    test('waits longer before each further retry', () {
+      final recovery = PlaybackRecovery();
+      expect(recovery.retryDelay, Duration.zero);
+
+      recovery.tryRecover(Duration.zero);
+      final first = recovery.retryDelay;
+      recovery.tryRecover(Duration.zero);
+
+      expect(first, greaterThan(Duration.zero));
+      expect(recovery.retryDelay, greaterThan(first));
+    });
+
+    test('reset gives the full budget back', () {
+      final recovery = PlaybackRecovery(maxAttempts: 1)
+        ..tryRecover(const Duration(seconds: 5));
+      expect(recovery.tryRecover(const Duration(seconds: 5)), isFalse);
+
+      recovery.reset();
+
+      expect(recovery.tryRecover(const Duration(seconds: 5)), isTrue);
+      expect(recovery.retryDelay, greaterThan(Duration.zero));
+    });
   });
 }

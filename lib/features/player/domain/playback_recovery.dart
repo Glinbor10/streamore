@@ -24,6 +24,15 @@ class PlaybackRecovery {
     return true;
   }
 
+  /// How long to wait before the retry that [tryRecover] just allowed.
+  ///
+  /// Grows with every consecutive attempt so a network that is still down
+  /// gets time to come back.
+  Duration get retryDelay => Duration(seconds: 2 * _attempts);
+
+  /// Gives the full budget back, e.g. when the app returns to the foreground.
+  void reset() => _attempts = 0;
+
   /// Feeds the playback position to refill the budget once it is healthy.
   void onPosition(Duration position) {
     if (_attempts > 0 && position >= _from + healthyAfter) _attempts = 0;

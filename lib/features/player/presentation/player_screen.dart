@@ -39,7 +39,8 @@ class PlayerScreen extends ConsumerStatefulWidget {
   ConsumerState<PlayerScreen> createState() => _PlayerScreenState();
 }
 
-class _PlayerScreenState extends ConsumerState<PlayerScreen> {
+class _PlayerScreenState extends ConsumerState<PlayerScreen>
+    with WidgetsBindingObserver {
   static const bool _androidEmulatorFallback = bool.fromEnvironment(
     'STREAMORA_ANDROID_EMULATOR',
   );
@@ -85,6 +86,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(PlayerOrientation.enter());
     if (!_isDesktop) unawaited(_loadGestureStart());
     _subs
@@ -100,8 +102,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
           if (!mounted) return;
           // Streams drop while the app is in the background: reopen at the
           // current position before showing the error.
-          if (_recovery.tryRecover(_position)) {
-            unawaited(_open(resumeAt: _position));
+          final at = _position;
+          if (_recovery.tryRecover(at)) {
+            unawaited(
+              Future<void>.delayed(_recovery.retryDelay, () {
+                if (mounted && !_failed) unawaited(_open(resumeAt: at));
+              }),
+            );
           } else {
             setState(() => _failed = true);
           }
@@ -342,7 +349,18 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // The stream usually died while the app was away: try again right away
+    // instead of leaving the error screen up.
+    if (state == AppLifecycleState.resumed && _failed) {
+      _recovery.reset();
+      unawaited(_open(resumeAt: _position));
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _saveTimer?.cancel();
     for (final s in _subs) {
       unawaited(s.cancel());
