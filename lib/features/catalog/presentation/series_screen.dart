@@ -65,10 +65,15 @@ class _SeriesContent extends ConsumerWidget {
             child: ContinueWatchingSection(kind: PlaybackKind.episode),
           ),
         if (filtered.isEmpty)
-          const SliverFillRemaining(
+          SliverFillRemaining(
             hasScrollBody: false,
             child: EmptyView(
+              icon: Icons.search_off,
               message: 'Ninguna serie coincide con tu búsqueda.',
+              actionLabel: 'Limpiar búsqueda',
+              onAction: () => notifier
+                ..setText('')
+                ..selectCategory(null),
             ),
           )
         else

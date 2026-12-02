@@ -250,21 +250,50 @@ class ErrorView extends StatelessWidget {
 
 /// Centered "nothing here" message.
 class EmptyView extends StatelessWidget {
-  /// Creates the view.
-  const new({required this.message, super.key});
+  /// Creates the view. With [actionLabel] and [onAction] it offers a way out.
+  const new({
+    required this.message,
+    this.icon,
+    this.actionLabel,
+    this.onAction,
+    super.key,
+  });
 
   /// Explanation shown to the user.
   final String message;
 
+  /// Optional icon above the message.
+  final IconData? icon;
+
+  /// Text of the optional action button.
+  final String? actionLabel;
+
+  /// Called when the action button is pressed.
+  final VoidCallback? onAction;
+
   @override
   Widget build(BuildContext context) {
+    final label = actionLabel;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
-        child: Text(
-          message,
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: AppColors.textMuted),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 40, color: AppColors.textMuted),
+              const SizedBox(height: 12),
+            ],
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.textMuted),
+            ),
+            if (label != null && onAction != null) ...[
+              const SizedBox(height: 16),
+              OutlinedButton(onPressed: onAction, child: Text(label)),
+            ],
+          ],
         ),
       ),
     );
