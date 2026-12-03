@@ -55,7 +55,7 @@ class PlaybackErrorBanner extends StatelessWidget {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        OutlinedButton(
+                        TextButton(
                           key: const Key('playback-error-back'),
                           onPressed: onBack,
                           child: const Text('Volver'),

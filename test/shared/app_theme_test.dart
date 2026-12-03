@@ -45,6 +45,7 @@ void main() {
   });
 
   test('focused buttons, chips and icon buttons get a 2 px ring', () {
+    // Covers filled, outlined, text and icon buttons, and chips.
     final theme = AppTheme.dark();
     final focused = <WidgetState>{WidgetState.focused};
     final idle = <WidgetState>{};
@@ -54,6 +55,7 @@ void main() {
       'filled': theme.filledButtonTheme.style!.side!.resolve(focused),
       'outlined': theme.outlinedButtonTheme.style!.side!.resolve(focused),
       'icon': theme.iconButtonTheme.style!.side!.resolve(focused),
+      'text': theme.textButtonTheme.style!.side!.resolve(focused),
       'chip': chip.resolve(focused),
     };
 

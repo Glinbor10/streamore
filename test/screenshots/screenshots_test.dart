@@ -15,8 +15,10 @@ import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/features/catalog/data/demo_catalog_repository.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/player/data/prefs_progress_repository.dart';
+import 'package:streamora/features/player/presentation/playback_error_banner.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
 import 'package:streamora/main.dart';
+import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 
@@ -234,12 +236,88 @@ void _focusSuite() {
   });
 }
 
+/// Stand-in for the playing video, with the back button the player keeps in
+/// the top-left corner, under [overlay].
+Widget _fakeVideo(Widget overlay) => RepaintBoundary(
+  key: _boundary,
+  child: MaterialApp(
+    debugShowCheckedModeBanner: false,
+    theme: AppTheme.dark(),
+    home: Scaffold(
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF2A6F8F), Color(0xFF14204A)],
+              ),
+            ),
+          ),
+          const Center(
+            child: Icon(Icons.play_arrow, size: 96, color: Colors.white54),
+          ),
+          const SafeArea(
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: Padding(
+                padding: EdgeInsets.all(8),
+                child: Icon(Icons.arrow_back, color: Colors.white),
+              ),
+            ),
+          ),
+          overlay,
+        ],
+      ),
+    ),
+  ),
+);
+
+/// The error overlay before the banner (a black screen) and after it.
+void _playerErrorSuite(String platform, Size size, double dpr) {
+  testWidgets('$platform player error screenshots', (tester) async {
+    await _loadFonts(tester);
+    tester.view
+      ..physicalSize = size * dpr
+      ..devicePixelRatio = dpr;
+    addTearDown(tester.view.reset);
+
+    Future<void> show(String name, Widget overlay) async {
+      await tester.pumpWidget(_fakeVideo(overlay));
+      await _shot(tester, '$platform-9-player-error-$name', dpr);
+    }
+
+    await show(
+      'before',
+      ColoredBox(
+        color: Colors.black,
+        child: ErrorView(
+          message: 'No se pudo reproducir esta emisión.',
+          onRetry: () {},
+        ),
+      ),
+    );
+    await show(
+      'after',
+      PlaybackErrorBanner(
+        message: 'Se perdió la conexión con el proveedor.',
+        onRetry: () {},
+        onBack: () {},
+      ),
+    );
+  });
+}
+
 void main() {
   if (_outDir == null) {
     test('screenshots skipped (SCREENSHOTS_DIR not set)', () {}, skip: true);
     return;
   }
   _focusSuite();
+  _playerErrorSuite('windows', const Size(1280, 800), 1);
+  _playerErrorSuite('android', const Size(412, 892), 2.625);
   _suite('windows', const Size(1280, 800), 1);
   _suite('android', const Size(412, 892), 2.625);
 }
