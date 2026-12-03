@@ -133,7 +133,7 @@ class _PillItem extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: AppColors.accent,
+                      color: AppColors.text,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
