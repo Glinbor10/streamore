@@ -165,7 +165,7 @@ enum EpisodeStatus {
 }
 
 /// Episode card whose thumbnail fills the whole card height.
-class EpisodeCard extends StatelessWidget {
+class EpisodeCard extends StatefulWidget {
   /// Creates an episode card.
   const new({
     required this.number,
@@ -207,10 +207,28 @@ class EpisodeCard extends StatelessWidget {
   /// Called when tapped.
   final VoidCallback onTap;
 
-  bool get _hideSpoilers => status == EpisodeStatus.unwatched;
+  @override
+  State<EpisodeCard> createState() => _EpisodeCardState();
+}
+
+class _EpisodeCardState extends State<EpisodeCard> {
+  bool _revealed = false;
+
+  bool get _hideSpoilers => widget.status == EpisodeStatus.unwatched;
 
   @override
   Widget build(BuildContext context) {
+    final EpisodeCard(
+      :number,
+      :title,
+      :imageUrl,
+      :duration,
+      :plot,
+      :status,
+      :progress,
+      :onToggleWatched,
+      :onTap,
+    ) = widget;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: FocusRing(
@@ -289,7 +307,7 @@ class EpisodeCard extends StatelessWidget {
                           ),
                           if (duration != null)
                             Text(
-                              duration!,
+                              duration,
                               style: const TextStyle(
                                 color: AppColors.textMuted,
                                 fontSize: 12,
@@ -298,10 +316,10 @@ class EpisodeCard extends StatelessWidget {
                           if (plot != null) ...[
                             const SizedBox(height: 4),
                             Text(
-                              _hideSpoilers
+                              _hideSpoilers && !_revealed
                                   ? 'Sinopsis oculta para evitar spoilers'
-                                  : plot!,
-                              maxLines: 2,
+                                  : plot,
+                              maxLines: _revealed ? null : 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 color: AppColors.textMuted,
@@ -309,24 +327,39 @@ class EpisodeCard extends StatelessWidget {
                               ),
                             ),
                           ],
-                          if (onToggleWatched != null)
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: IconButton(
-                                key: Key('episode-watched-$number'),
-                                tooltip: status == EpisodeStatus.watched
-                                    ? 'Marcar como no visto'
-                                    : 'Marcar como visto',
-                                onPressed: onToggleWatched,
-                                icon: Icon(
-                                  status == EpisodeStatus.watched
-                                      ? Icons.check_circle
-                                      : Icons.check_circle_outline,
-                                  color: status == EpisodeStatus.watched
-                                      ? AppColors.accent
-                                      : AppColors.textMuted,
-                                ),
-                              ),
+                          if (onToggleWatched != null ||
+                              (_hideSpoilers && plot != null))
+                            Row(
+                              children: [
+                                if (_hideSpoilers && plot != null)
+                                  TextButton(
+                                    key: Key('episode-reveal-$number'),
+                                    onPressed: () =>
+                                        setState(() => _revealed = !_revealed),
+                                    child: Text(
+                                      _revealed
+                                          ? 'Ocultar sinopsis'
+                                          : 'Mostrar sinopsis',
+                                    ),
+                                  ),
+                                const Spacer(),
+                                if (onToggleWatched != null)
+                                  IconButton(
+                                    key: Key('episode-watched-$number'),
+                                    tooltip: status == EpisodeStatus.watched
+                                        ? 'Marcar como no visto'
+                                        : 'Marcar como visto',
+                                    onPressed: onToggleWatched,
+                                    icon: Icon(
+                                      status == EpisodeStatus.watched
+                                          ? Icons.check_circle
+                                          : Icons.check_circle_outline,
+                                      color: status == EpisodeStatus.watched
+                                          ? AppColors.accent
+                                          : AppColors.textMuted,
+                                    ),
+                                  ),
+                              ],
                             ),
                         ],
                       ),
