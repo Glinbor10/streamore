@@ -6,6 +6,7 @@ import 'package:streamora/app/session_cleanup.dart';
 import 'package:streamora/features/catalog/presentation/live_screen.dart';
 import 'package:streamora/features/catalog/presentation/movies_screen.dart';
 import 'package:streamora/features/catalog/presentation/series_screen.dart';
+import 'package:streamora/features/library/domain/library_item.dart';
 import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/layout.dart';
@@ -53,13 +54,15 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
     ),
   ];
 
-  static const List<Widget> _screens = [
-    LiveScreen(),
-    MoviesScreen(
+  List<Widget> get _screens => [
+    const LiveScreen(),
+    const MoviesScreen(
       continueWatching: ContinueWatchingSection(kind: PlaybackKind.movie),
     ),
-    SeriesScreen(),
-    LibraryScreen(),
+    const SeriesScreen(),
+    LibraryScreen(
+      onExplore: (kind) => _select(kind == LibraryKind.series ? 2 : 1),
+    ),
   ];
 
   void _select(int i) => setState(() {
@@ -70,11 +73,12 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
   @override
   Widget build(BuildContext context) {
     final isWide = MediaQuery.sizeOf(context).width >= desktopBreakpoint;
+    final screens = _screens;
     final body = IndexedStack(
       index: _index,
       children: [
-        for (var i = 0; i < _screens.length; i++)
-          if (_visited.contains(i)) _screens[i] else const SizedBox.shrink(),
+        for (var i = 0; i < screens.length; i++)
+          if (_visited.contains(i)) screens[i] else const SizedBox.shrink(),
       ],
     );
 
