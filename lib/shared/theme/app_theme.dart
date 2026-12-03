@@ -14,6 +14,12 @@ abstract final class AppColors {
   /// Brand accent.
   static const accent = Color(0xFF3F7FD1);
 
+  /// Accent used as a fill behind [onAccent] text (buttons, selected chips).
+  ///
+  /// Darker than [accent] so white text reaches 4.5:1; [accent] stays for
+  /// icons, bars and text drawn on dark surfaces.
+  static const accentFill = Color(0xFF2F6BC0);
+
   /// Text drawn on top of the accent.
   static const onAccent = Color(0xFFFFFFFF);
 
@@ -29,6 +35,10 @@ abstract final class AppColors {
 
 /// Builds the app [ThemeData].
 abstract final class AppTheme {
+  /// Ring shown on a focused button or chip. White stays visible on both the
+  /// blue fills and the dark surfaces.
+  static const _ring = BorderSide(color: AppColors.text, width: 2);
+
   /// The only theme: dark by design.
   static ThemeData dark() {
     final scheme =
@@ -57,36 +67,60 @@ abstract final class AppTheme {
         elevation: 0,
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.accent,
-          foregroundColor: AppColors.onAccent,
-          minimumSize: const Size(48, 48),
-          shape: const StadiumBorder(),
-          textStyle: base.textTheme.labelLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        style:
+            FilledButton.styleFrom(
+              backgroundColor: AppColors.accentFill,
+              foregroundColor: AppColors.onAccent,
+              minimumSize: const Size(48, 48),
+              shape: const StadiumBorder(),
+              textStyle: base.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ).copyWith(
+              side: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.focused) ? _ring : null,
+              ),
+            ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.text,
-          minimumSize: const Size(48, 48),
-          shape: const StadiumBorder(),
-          side: const BorderSide(color: AppColors.surfaceHigh, width: 1.5),
-          textStyle: base.textTheme.labelLarge?.copyWith(
-            fontWeight: FontWeight.w600,
+        style:
+            OutlinedButton.styleFrom(
+              foregroundColor: AppColors.text,
+              minimumSize: const Size(48, 48),
+              shape: const StadiumBorder(),
+              textStyle: base.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ).copyWith(
+              side: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.focused)
+                    ? _ring
+                    : const BorderSide(
+                        color: AppColors.surfaceHigh,
+                        width: 1.5,
+                      ),
+              ),
+            ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: ButtonStyle(
+          side: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.focused) ? _ring : null,
           ),
         ),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.surface,
-        selectedColor: AppColors.accent,
+        selectedColor: AppColors.accentFill,
         labelStyle: base.textTheme.labelLarge?.copyWith(color: AppColors.text),
         secondaryLabelStyle: base.textTheme.labelLarge?.copyWith(
           color: AppColors.onAccent,
           fontWeight: FontWeight.w700,
         ),
-        side: BorderSide.none,
+        side: WidgetStateBorderSide.resolveWith(
+          (states) =>
+              states.contains(WidgetState.focused) ? _ring : BorderSide.none,
+        ),
         shape: const StadiumBorder(),
       ),
       inputDecorationTheme: InputDecorationTheme(
