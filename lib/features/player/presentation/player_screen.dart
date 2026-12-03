@@ -9,6 +9,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 import 'package:streamora/app/watched.dart';
 import 'package:streamora/features/player/domain/playback.dart';
+import 'package:streamora/features/player/domain/playback_error.dart';
 import 'package:streamora/features/player/domain/playback_recovery.dart';
 import 'package:streamora/features/player/domain/progress_repository.dart';
 import 'package:streamora/features/player/domain/resume_policy.dart';
@@ -18,6 +19,7 @@ import 'package:streamora/features/player/domain/watched_repository.dart';
 import 'package:streamora/features/player/presentation/desktop_shortcuts.dart';
 import 'package:streamora/features/player/presentation/desktop_video_controls.dart';
 import 'package:streamora/features/player/presentation/episode_label.dart';
+import 'package:streamora/features/player/presentation/playback_error_banner.dart';
 import 'package:streamora/features/player/presentation/player_navigation.dart';
 import 'package:streamora/features/player/presentation/player_orientation.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
@@ -25,7 +27,6 @@ import 'package:streamora/features/player/presentation/skip_button_slot.dart';
 import 'package:streamora/features/player/presentation/track_picker_sheet.dart';
 import 'package:streamora/features/player/presentation/video_controls_theme.dart';
 import 'package:streamora/shared/user_agent_client.dart';
-import 'package:streamora/shared/widgets/layout.dart';
 import 'package:volume_controller/volume_controller.dart';
 
 /// Full-screen video player for live TV, movies and episodes.
@@ -74,6 +75,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   Duration _position = Duration.zero;
   Duration _duration = Duration.zero;
   bool _failed = false;
+  String _errorMessage = genericPlaybackError;
+  Duration _failedAt = Duration.zero;
   final PlaybackRecovery _recovery = PlaybackRecovery();
   // Levels the gestures start from; the mobile controls wait for them.
   ({double volume, double brightness})? _gestureStart;
@@ -95,12 +98,19 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         _player.stream.position.listen((p) {
           _position = p;
           _recovery.onPosition(p);
+          // Playback moving on means the error was not fatal: drop the banner.
+          if (_failed &&
+              mounted &&
+              p >= _failedAt + const Duration(seconds: 1)) {
+            setState(() => _failed = false);
+          }
         }),
       )
       ..add(_player.stream.duration.listen((d) => _duration = d))
       ..add(
-        _player.stream.error.listen((_) {
+        _player.stream.error.listen((message) {
           if (!mounted) return;
+          _errorMessage = describePlaybackError(message);
           // Streams drop while the app is in the background: reopen at the
           // current position before showing the error.
           final at = _position;
@@ -111,7 +121,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               }),
             );
           } else {
-            setState(() => _failed = true);
+            setState(() {
+              _failed = true;
+              _failedAt = at;
+            });
           }
         }),
       )
@@ -176,7 +189,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         ], index: queueIndex),
       );
     } on Object {
-      if (mounted) setState(() => _failed = true);
+      if (mounted) {
+        setState(() {
+          _failed = true;
+          _failedAt = _position;
+          _errorMessage = genericPlaybackError;
+        });
+      }
     }
   }
 
@@ -538,12 +557,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               ),
             ),
           if (_failed)
-            ColoredBox(
-              color: Colors.black,
-              child: ErrorView(
-                message: 'No se pudo reproducir esta emisión.',
-                onRetry: _open,
+            PlaybackErrorBanner(
+              message: _errorMessage,
+              onRetry: () => unawaited(
+                _open(resumeAt: _position > Duration.zero ? _position : null),
               ),
+              onBack: () => popPlayer(context),
             ),
         ],
       ),
