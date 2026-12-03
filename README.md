@@ -2,7 +2,7 @@
 
 <h1 align="center">Streamore</h1>
 
-Generic OTT player with a Netflix-style UI for **Android** and **Windows**, built with Flutter.
+A free player for your own IPTV subscription on **Android** and **Windows**. It works with any Xtream-compatible provider (live TV, movies and series) and has a Netflix-style interface. Built with Flutter.
 
 > No content is bundled. Try it right away with **Demo Mode** (fictional catalog; streams are open Blender Foundation films), or sign in with your own Xtream account.
 
