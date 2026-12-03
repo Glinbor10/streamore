@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/app/library.dart';
@@ -10,6 +9,8 @@ import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
 import 'package:streamora/features/catalog/presentation/movie_detail_screen.dart';
 import 'package:streamora/features/catalog/presentation/series_detail_screen.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
+import 'package:streamora/features/library/domain/library_repository.dart';
+import 'package:streamora/shared/widgets/action_sheet.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 import 'package:streamora/shared/widgets/undo_snackbar.dart';
@@ -56,71 +57,67 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   }
 
   Future<void> _openFolderMenu(
-    BuildContext chipContext,
     LibraryFolder folder, {
     required bool isFirst,
     required bool isLast,
-  }) async {
-    final box = chipContext.findRenderObject()! as RenderBox;
-    final overlay =
-        Overlay.of(chipContext).context.findRenderObject()! as RenderBox;
-    final position = RelativeRect.fromRect(
-      Rect.fromPoints(
-        box.localToGlobal(Offset.zero, ancestor: overlay),
-        box.localToGlobal(box.size.bottomRight(Offset.zero), ancestor: overlay),
+  }) => showActionSheet(
+    context,
+    title: folder.name,
+    actions: [
+      SheetAction(
+        key: const Key('library-folder-rename'),
+        icon: Icons.edit,
+        label: 'Renombrar',
+        onTap: () => unawaited(_renameFolder(folder)),
       ),
-      Offset.zero & overlay.size,
+      SheetAction(
+        key: const Key('library-folder-left'),
+        icon: Icons.arrow_back,
+        label: 'Mover a la izquierda',
+        enabled: !isFirst,
+        onTap: () =>
+            unawaited(_changeFolder((r) => r.moveFolder(folder.id, -1))),
+      ),
+      SheetAction(
+        key: const Key('library-folder-right'),
+        icon: Icons.arrow_forward,
+        label: 'Mover a la derecha',
+        enabled: !isLast,
+        onTap: () =>
+            unawaited(_changeFolder((r) => r.moveFolder(folder.id, 1))),
+      ),
+      SheetAction(
+        key: const Key('library-folder-delete'),
+        icon: Icons.delete,
+        label: 'Eliminar',
+        destructive: true,
+        onTap: () => unawaited(
+          _changeFolder((r) async {
+            await r.deleteFolder(folder.id);
+            if (mounted) setState(() => _folderId = LibraryFolder.movies);
+          }),
+        ),
+      ),
+    ],
+  );
+
+  Future<void> _renameFolder(LibraryFolder folder) async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => _FolderNameDialog(
+        title: 'Renombrar carpeta',
+        confirmLabel: 'Guardar',
+        initialName: folder.name,
+      ),
     );
-    final action = await showMenu<_FolderAction>(
-      context: chipContext,
-      position: position,
-      items: [
-        const PopupMenuItem(
-          key: Key('library-folder-rename'),
-          value: _FolderAction.rename,
-          child: Text('Renombrar'),
-        ),
-        PopupMenuItem(
-          key: const Key('library-folder-left'),
-          value: _FolderAction.left,
-          enabled: !isFirst,
-          child: const Text('Mover a la izquierda'),
-        ),
-        PopupMenuItem(
-          key: const Key('library-folder-right'),
-          value: _FolderAction.right,
-          enabled: !isLast,
-          child: const Text('Mover a la derecha'),
-        ),
-        const PopupMenuItem(
-          key: Key('library-folder-delete'),
-          value: _FolderAction.delete,
-          child: Text('Eliminar'),
-        ),
-      ],
-    );
-    if (action == null || !mounted) return;
-    final repo = ref.read(libraryRepositoryProvider);
-    switch (action) {
-      case _FolderAction.rename:
-        final name = await showDialog<String>(
-          context: context,
-          builder: (_) => _FolderNameDialog(
-            title: 'Renombrar carpeta',
-            confirmLabel: 'Guardar',
-            initialName: folder.name,
-          ),
-        );
-        if (name == null || name.isEmpty) return;
-        await repo.renameFolder(folder.id, name);
-      case _FolderAction.left:
-        await repo.moveFolder(folder.id, -1);
-      case _FolderAction.right:
-        await repo.moveFolder(folder.id, 1);
-      case _FolderAction.delete:
-        await repo.deleteFolder(folder.id);
-        if (mounted) setState(() => _folderId = LibraryFolder.movies);
-    }
+    if (name == null || name.isEmpty) return;
+    await _changeFolder((r) => r.renameFolder(folder.id, name));
+  }
+
+  Future<void> _changeFolder(
+    Future<void> Function(LibraryRepository repo) change,
+  ) async {
+    await change(ref.read(libraryRepositoryProvider));
     ref.invalidate(libraryStateProvider);
   }
 
@@ -223,24 +220,21 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                             onSelected: (_) =>
                                 setState(() => _folderId = folder.id),
                           )
-                        : Builder(
-                            builder: (chipContext) => FilterChip(
-                              key: Key('library-folder-${folder.id}'),
-                              label: Text(folder.name),
-                              selected: folder.id == selected,
-                              showCheckmark: false,
-                              onSelected: (_) =>
-                                  setState(() => _folderId = folder.id),
-                              deleteIcon: const Icon(Icons.more_vert, size: 18),
-                              deleteButtonTooltipMessage:
-                                  'Opciones de la carpeta',
-                              onDeleted: () => unawaited(
-                                _openFolderMenu(
-                                  chipContext,
-                                  folder,
-                                  isFirst: customFolders.first.id == folder.id,
-                                  isLast: customFolders.last.id == folder.id,
-                                ),
+                        : FilterChip(
+                            key: Key('library-folder-${folder.id}'),
+                            label: Text(folder.name),
+                            selected: folder.id == selected,
+                            showCheckmark: false,
+                            onSelected: (_) =>
+                                setState(() => _folderId = folder.id),
+                            deleteIcon: const Icon(Icons.more_vert, size: 18),
+                            deleteButtonTooltipMessage:
+                                'Opciones de la carpeta',
+                            onDeleted: () => unawaited(
+                              _openFolderMenu(
+                                folder,
+                                isFirst: customFolders.first.id == folder.id,
+                                isLast: customFolders.last.id == folder.id,
                               ),
                             ),
                           ),
@@ -285,94 +279,21 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 if (movie == null && show == null) {
                   return const SizedBox.shrink();
                 }
-                return _RemovablePoster(
-                  removeKey: Key('library-remove-${item.key}'),
+                return PosterCard(
+                  title: movie?.title ?? show!.title,
+                  imageUrl: movie?.posterUrl ?? show?.coverUrl,
+                  subtitle: item.kind == LibraryKind.movie
+                      ? 'Película'
+                      : 'Serie',
+                  onTap: () => openItem(item),
                   onRemove: () => unawaited(_remove(item)),
-                  poster: PosterCard(
-                    title: movie?.title ?? show!.title,
-                    imageUrl: movie?.posterUrl ?? show?.coverUrl,
-                    subtitle: item.kind == LibraryKind.movie
-                        ? 'Película'
-                        : 'Serie',
-                    onTap: () => openItem(item),
-                  ),
+                  removeKey: Key('library-remove-${item.key}'),
+                  removeTooltip: 'Quitar de Mi lista',
                 );
               },
             ),
           ),
       ],
-    );
-  }
-}
-
-enum _FolderAction { rename, left, right, delete }
-
-/// A poster with its remove button.
-///
-/// With a mouse the button shows only on hover or keyboard focus; on touch
-/// there is no hover, so it stays visible.
-class _RemovablePoster extends StatefulWidget {
-  const new({
-    required this.poster,
-    required this.removeKey,
-    required this.onRemove,
-  });
-
-  final Widget poster;
-  final Key removeKey;
-  final VoidCallback onRemove;
-
-  @override
-  State<_RemovablePoster> createState() => _RemovablePosterState();
-}
-
-class _RemovablePosterState extends State<_RemovablePoster> {
-  bool _hovered = false;
-  bool _focused = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final visible =
-        !RendererBinding.instance.mouseTracker.mouseIsConnected ||
-        _hovered ||
-        _focused;
-    return MouseRegion(
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: Focus(
-        canRequestFocus: false,
-        skipTraversal: true,
-        onFocusChange: (focused) => setState(() => _focused = focused),
-        child: Stack(
-          children: [
-            widget.poster,
-            Positioned(
-              right: 4,
-              top: 4,
-              child: IgnorePointer(
-                key: const Key('library-remove-guard'),
-                ignoring: !visible,
-                child: AnimatedOpacity(
-                  opacity: visible ? 1 : 0,
-                  duration: const Duration(milliseconds: 150),
-                  child: SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: IconButton.filledTonal(
-                      key: widget.removeKey,
-                      tooltip: 'Quitar de Mi lista',
-                      icon: const Icon(Icons.bookmark_remove, size: 18),
-                      padding: EdgeInsets.zero,
-                      constraints: BoxConstraints.tight(const Size(40, 40)),
-                      onPressed: widget.onRemove,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
