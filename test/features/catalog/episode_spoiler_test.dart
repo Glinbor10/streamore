@@ -104,6 +104,23 @@ void main() {
     expect(find.text('Ocultar sinopsis'), findsOneWidget);
   });
 
+  testWidgets('the reveal button shows a chevron that follows its state', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_card(status: EpisodeStatus.unwatched));
+    final reveal = find.byKey(const Key('episode-reveal-3'));
+    Finder chevron(IconData icon) =>
+        find.descendant(of: reveal, matching: find.byIcon(icon));
+
+    expect(chevron(Icons.expand_more), findsOneWidget);
+    expect(chevron(Icons.expand_less), findsNothing);
+
+    await tester.tap(reveal);
+    await tester.pump();
+    expect(chevron(Icons.expand_less), findsOneWidget);
+    expect(chevron(Icons.expand_more), findsNothing);
+  });
+
   testWidgets('no reveal button when watched or without a synopsis', (
     tester,
   ) async {
