@@ -155,9 +155,10 @@ void _suite(String platform, Size size, double dpr) {
 
     expect(find.byType(HeroBanner), findsNothing);
     await tester.tap(
-      find.byWidgetPredicate(
-        (w) => w is PosterCard && w.progress == null,
-      ).hitTestable().first,
+      find
+          .byWidgetPredicate((w) => w is PosterCard && w.progress == null)
+          .hitTestable()
+          .first,
     );
     await tester.pumpAndSettle();
     await _shot(tester, '$platform-3-movie-detail', dpr);
@@ -227,9 +228,10 @@ void _focusSuite() {
     await _tabShots(tester, 'windows-7-focus', {'nav', 'chip', 'poster'});
 
     await tester.tap(
-      find.byWidgetPredicate(
-        (w) => w is PosterCard && w.progress == null,
-      ).hitTestable().first,
+      find
+          .byWidgetPredicate((w) => w is PosterCard && w.progress == null)
+          .hitTestable()
+          .first,
     );
     await tester.pumpAndSettle();
     await _tabShots(tester, 'windows-8-focus-detail', {'play', 'list'});
@@ -310,6 +312,50 @@ void _playerErrorSuite(String platform, Size size, double dpr) {
   });
 }
 
+/// An unwatched episode card, hidden and (when it can be) revealed.
+void _episodeSuite(String platform, Size size, double dpr) {
+  testWidgets('$platform episode synopsis screenshots', (tester) async {
+    await _loadFonts(tester);
+    tester.view
+      ..physicalSize = size * dpr
+      ..devicePixelRatio = dpr;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: _boundary,
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.dark(),
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topCenter,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: EpisodeCard(
+                  number: 3,
+                  title: 'Sintel and the dragon',
+                  duration: '24 min',
+                  plot:
+                      'Sintel finds the dragon she has been searching for '
+                      'and learns what it cost her.',
+                  onToggleWatched: () {},
+                  onTap: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await _shot(tester, '$platform-10-episode-hidden', dpr);
+    final reveal = find.byKey(const Key('episode-reveal-3'));
+    if (reveal.evaluate().isNotEmpty) {
+      await tester.tap(reveal);
+      await _shot(tester, '$platform-10-episode-revealed', dpr);
+    }
+  });
+}
+
 void main() {
   if (_outDir == null) {
     test('screenshots skipped (SCREENSHOTS_DIR not set)', () {}, skip: true);
@@ -318,6 +364,8 @@ void main() {
   _focusSuite();
   _playerErrorSuite('windows', const Size(1280, 800), 1);
   _playerErrorSuite('android', const Size(412, 892), 2.625);
+  _episodeSuite('windows', const Size(720, 240), 1);
+  _episodeSuite('android', const Size(412, 260), 2.625);
   _suite('windows', const Size(1280, 800), 1);
   _suite('android', const Size(412, 892), 2.625);
 }
