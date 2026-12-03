@@ -175,11 +175,71 @@ void _suite(String platform, Size size, double dpr) {
   });
 }
 
+/// Kind of control that holds the keyboard focus, or null when unknown.
+String? _focusedKind() {
+  final context = FocusManager.instance.primaryFocus?.context;
+  if (context == null) return null;
+  String? kind;
+  context.visitAncestorElements((element) {
+    final widget = element.widget;
+    if (widget is PosterCard) {
+      kind = 'poster';
+    } else if (widget is ChoiceChip) {
+      kind = 'chip';
+    } else if (widget is FilledButton) {
+      kind = 'play';
+    } else if (widget is OutlinedButton) {
+      kind = 'list';
+    } else if (widget is InkWell && widget.key.toString().contains('nav-')) {
+      kind = 'nav';
+    }
+    return kind == null;
+  });
+  return kind;
+}
+
+/// Tabs through the screen and saves the first time each kind of control
+/// is focused, so the focus ring can be compared across versions.
+Future<void> _tabShots(
+  WidgetTester tester,
+  String prefix,
+  Set<String> kinds,
+) async {
+  final seen = <String>{};
+  for (var i = 0; i < 40 && seen.length < kinds.length; i++) {
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    final kind = _focusedKind();
+    if (kind != null && kinds.contains(kind) && seen.add(kind)) {
+      await _shot(tester, '$prefix-$kind', 1);
+    }
+  }
+}
+
+void _focusSuite() {
+  testWidgets('windows focus screenshots', (tester) async {
+    await _loadFonts(tester);
+    await _pump(tester, const Size(1280, 800), 1);
+    await tester.tap(find.byKey(const Key('demo')));
+    await tester.pumpAndSettle();
+    await _tabShots(tester, 'windows-7-focus', {'nav', 'chip', 'poster'});
+
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is PosterCard && w.progress == null,
+      ).hitTestable().first,
+    );
+    await tester.pumpAndSettle();
+    await _tabShots(tester, 'windows-8-focus-detail', {'play', 'list'});
+  });
+}
+
 void main() {
   if (_outDir == null) {
     test('screenshots skipped (SCREENSHOTS_DIR not set)', () {}, skip: true);
     return;
   }
+  _focusSuite();
   _suite('windows', const Size(1280, 800), 1);
   _suite('android', const Size(412, 892), 2.625);
 }
