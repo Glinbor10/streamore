@@ -30,6 +30,55 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsNothing);
   });
 
+  testWidgets('unwatched synopsis is revealed without playing', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EpisodeCard(
+            number: 3,
+            title: 'Episode three',
+            plot: 'Secret plot twist',
+            onTap: () => taps++,
+          ),
+        ),
+      ),
+    );
+
+    final reveal = find.byKey(const Key('episode-reveal-3'));
+    expect(find.text('Mostrar sinopsis'), findsOneWidget);
+    expect(tester.getSize(reveal).height, greaterThanOrEqualTo(48));
+
+    await tester.tap(reveal);
+    await tester.pump();
+    expect(find.text('Secret plot twist'), findsOneWidget);
+    expect(find.text('Sinopsis oculta para evitar spoilers'), findsNothing);
+    expect(find.text('Ocultar sinopsis'), findsOneWidget);
+    expect(taps, 0);
+
+    await tester.tap(reveal);
+    await tester.pump();
+    expect(find.text('Secret plot twist'), findsNothing);
+    expect(find.text('Mostrar sinopsis'), findsOneWidget);
+    expect(taps, 0);
+  });
+
+  testWidgets('no reveal button when watched or without a synopsis', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_card(status: EpisodeStatus.watched));
+    expect(find.byKey(const Key('episode-reveal-3')), findsNothing);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EpisodeCard(number: 3, title: 'Episode three', onTap: () {}),
+        ),
+      ),
+    );
+    expect(find.byKey(const Key('episode-reveal-3')), findsNothing);
+  });
+
   testWidgets('the watched toggle is a 48 px icon button, not a long label', (
     tester,
   ) async {
