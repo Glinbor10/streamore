@@ -85,6 +85,8 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
           children: [
             IconRail(
               items: _items,
+              extended:
+                  MediaQuery.sizeOf(context).width >= railExtendedBreakpoint,
               selectedIndex: _index,
               onSelected: _select,
               onLogout: () => signOut(ProviderScope.containerOf(context)),
