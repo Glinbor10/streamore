@@ -179,7 +179,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, shellBottomPadding),
             sliver: SliverGrid.builder(
-              gridDelegate: posterGridDelegate,
+              gridDelegate: posterGridDelegateFor(context),
               itemCount: items.length,
               itemBuilder: (context, index) {
                 final item = items[index];
