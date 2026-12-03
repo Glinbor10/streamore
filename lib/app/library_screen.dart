@@ -9,14 +9,20 @@ import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
 import 'package:streamora/features/catalog/presentation/movie_detail_screen.dart';
 import 'package:streamora/features/catalog/presentation/series_detail_screen.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
+import 'package:streamora/features/library/domain/library_repository.dart';
+import 'package:streamora/shared/widgets/action_sheet.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 import 'package:streamora/shared/widgets/undo_snackbar.dart';
 
 /// Local library: built-in Movies and Series folders first, then user folders.
 class LibraryScreen extends ConsumerStatefulWidget {
-  /// Creates the library screen.
-  const new({super.key});
+  /// Creates the library screen. With [onExplore] an empty folder offers a
+  /// way to browse titles.
+  const new({this.onExplore, super.key});
+
+  /// Called with the kind of title to browse from an empty folder.
+  final ValueChanged<LibraryKind>? onExplore;
 
   @override
   ConsumerState<LibraryScreen> createState() => _LibraryScreenState();
@@ -50,6 +56,71 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     ref.invalidate(libraryStateProvider);
   }
 
+  Future<void> _openFolderMenu(
+    LibraryFolder folder, {
+    required bool isFirst,
+    required bool isLast,
+  }) => showActionSheet(
+    context,
+    title: folder.name,
+    actions: [
+      SheetAction(
+        key: const Key('library-folder-rename'),
+        icon: Icons.edit,
+        label: 'Renombrar',
+        onTap: () => unawaited(_renameFolder(folder)),
+      ),
+      SheetAction(
+        key: const Key('library-folder-left'),
+        icon: Icons.arrow_back,
+        label: 'Mover a la izquierda',
+        enabled: !isFirst,
+        onTap: () =>
+            unawaited(_changeFolder((r) => r.moveFolder(folder.id, -1))),
+      ),
+      SheetAction(
+        key: const Key('library-folder-right'),
+        icon: Icons.arrow_forward,
+        label: 'Mover a la derecha',
+        enabled: !isLast,
+        onTap: () =>
+            unawaited(_changeFolder((r) => r.moveFolder(folder.id, 1))),
+      ),
+      SheetAction(
+        key: const Key('library-folder-delete'),
+        icon: Icons.delete,
+        label: 'Eliminar',
+        destructive: true,
+        onTap: () => unawaited(
+          _changeFolder((r) async {
+            await r.deleteFolder(folder.id);
+            if (mounted) setState(() => _folderId = LibraryFolder.movies);
+          }),
+        ),
+      ),
+    ],
+  );
+
+  Future<void> _renameFolder(LibraryFolder folder) async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => _FolderNameDialog(
+        title: 'Renombrar carpeta',
+        confirmLabel: 'Guardar',
+        initialName: folder.name,
+      ),
+    );
+    if (name == null || name.isEmpty) return;
+    await _changeFolder((r) => r.renameFolder(folder.id, name));
+  }
+
+  Future<void> _changeFolder(
+    Future<void> Function(LibraryRepository repo) change,
+  ) async {
+    await change(ref.read(libraryRepositoryProvider));
+    ref.invalidate(libraryStateProvider);
+  }
+
   Future<void> _remove(LibraryItem item) async {
     final repo = ref.read(libraryRepositoryProvider);
     final messenger = ScaffoldMessenger.maybeOf(context);
@@ -68,7 +139,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(libraryStateProvider).value;
-    final repo = ref.read(libraryRepositoryProvider);
     final folders =
         state?.folders ??
         [
@@ -79,6 +149,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         ? _folderId
         : LibraryFolder.movies;
     final items = state?.inFolder(selected) ?? const <LibraryItem>[];
+    final customFolders = [
+      for (final folder in folders)
+        if (!folder.isDefault) folder,
+    ];
 
     final movies = ref.watch(moviesProvider).value ?? const <Movie>[];
     final series = ref.watch(seriesListProvider).value ?? const <Series>[];
@@ -153,13 +227,15 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                             showCheckmark: false,
                             onSelected: (_) =>
                                 setState(() => _folderId = folder.id),
+                            deleteIcon: const Icon(Icons.more_vert, size: 18),
+                            deleteButtonTooltipMessage:
+                                'Opciones de la carpeta',
                             onDeleted: () => unawaited(
-                              repo.deleteFolder(folder.id).then((_) {
-                                ref.invalidate(libraryStateProvider);
-                                setState(
-                                  () => _folderId = LibraryFolder.movies,
-                                );
-                              }),
+                              _openFolderMenu(
+                                folder,
+                                isFirst: customFolders.first.id == folder.id,
+                                isLast: customFolders.last.id == folder.id,
+                              ),
                             ),
                           ),
                   ),
@@ -168,18 +244,39 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           ),
         ),
         if (items.isEmpty)
-          const SliverFillRemaining(
+          SliverFillRemaining(
             hasScrollBody: false,
             child: EmptyView(
+              icon: Icons.bookmark_border,
               message:
                   'Aún no hay nada guardado aquí. Usa «Mi lista» en un título.',
+              actionLabel: selected == LibraryFolder.series
+                  ? 'Explorar series'
+                  : 'Explorar películas',
+              onAction: widget.onExplore == null
+                  ? null
+                  : () => widget.onExplore!(
+                      selected == LibraryFolder.series
+                          ? LibraryKind.series
+                          : LibraryKind.movie,
+                    ),
+              // A custom folder can hold both kinds, so it offers both.
+              actions: [
+                if (widget.onExplore != null &&
+                    selected != LibraryFolder.movies &&
+                    selected != LibraryFolder.series)
+                  OutlinedButton(
+                    onPressed: () => widget.onExplore!(LibraryKind.series),
+                    child: const Text('Explorar series'),
+                  ),
+              ],
             ),
           )
         else
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, shellBottomPadding),
             sliver: SliverGrid.builder(
-              gridDelegate: posterGridDelegate,
+              gridDelegate: posterGridDelegateFor(context),
               itemCount: items.length,
               itemBuilder: (context, index) {
                 final item = items[index];
@@ -192,33 +289,16 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 if (movie == null && show == null) {
                   return const SizedBox.shrink();
                 }
-                return Stack(
-                  children: [
-                    PosterCard(
-                      title: movie?.title ?? show!.title,
-                      imageUrl: movie?.posterUrl ?? show?.coverUrl,
-                      subtitle: item.kind == LibraryKind.movie
-                          ? 'Película'
-                          : 'Serie',
-                      onTap: () => openItem(item),
-                    ),
-                    Positioned(
-                      right: 4,
-                      top: 4,
-                      child: SizedBox(
-                        width: 40,
-                        height: 40,
-                        child: IconButton.filledTonal(
-                          key: Key('library-remove-${item.key}'),
-                          tooltip: 'Quitar de Mi lista',
-                          icon: const Icon(Icons.bookmark_remove, size: 18),
-                          padding: EdgeInsets.zero,
-                          constraints: BoxConstraints.tight(const Size(40, 40)),
-                          onPressed: () => unawaited(_remove(item)),
-                        ),
-                      ),
-                    ),
-                  ],
+                return PosterCard(
+                  title: movie?.title ?? show!.title,
+                  imageUrl: movie?.posterUrl ?? show?.coverUrl,
+                  subtitle: item.kind == LibraryKind.movie
+                      ? 'Película'
+                      : 'Serie',
+                  onTap: () => openItem(item),
+                  onRemove: () => unawaited(_remove(item)),
+                  removeKey: Key('library-remove-${item.key}'),
+                  removeTooltip: 'Quitar de Mi lista',
                 );
               },
             ),
@@ -229,14 +309,22 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 }
 
 class _FolderNameDialog extends StatefulWidget {
-  const new();
+  const new({
+    this.title = 'Nueva carpeta',
+    this.confirmLabel = 'Crear',
+    this.initialName = '',
+  });
+
+  final String title;
+  final String confirmLabel;
+  final String initialName;
 
   @override
   State<_FolderNameDialog> createState() => _FolderNameDialogState();
 }
 
 class _FolderNameDialogState extends State<_FolderNameDialog> {
-  final _controller = TextEditingController();
+  late final _controller = TextEditingController(text: widget.initialName);
 
   @override
   void dispose() {
@@ -246,7 +334,7 @@ class _FolderNameDialogState extends State<_FolderNameDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Nueva carpeta'),
+    title: Text(widget.title),
     content: TextField(
       key: const Key('library-folder-name'),
       controller: _controller,
@@ -260,7 +348,7 @@ class _FolderNameDialogState extends State<_FolderNameDialog> {
       FilledButton(
         key: const Key('library-folder-save'),
         onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
-        child: const Text('Crear'),
+        child: Text(widget.confirmLabel),
       ),
     ],
   );

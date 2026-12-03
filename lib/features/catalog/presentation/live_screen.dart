@@ -9,13 +9,6 @@ import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 
-const _channelGrid = SliverGridDelegateWithMaxCrossAxisExtent(
-  maxCrossAxisExtent: 220,
-  mainAxisSpacing: 12,
-  crossAxisSpacing: 12,
-  childAspectRatio: 1.25,
-);
-
 /// Live TV: category chips, search and a channel grid.
 class LiveScreen extends ConsumerWidget {
   /// Creates the screen.
@@ -33,7 +26,7 @@ class LiveScreen extends ConsumerWidget {
         child: GridView.builder(
           physics: const NeverScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 124, 16, 16),
-          gridDelegate: _channelGrid,
+          gridDelegate: channelGridDelegateFor(context),
           itemCount: 12,
           itemBuilder: (_, _) =>
               ChannelCard(title: 'Cargando canal', onTap: () {}),
@@ -94,7 +87,7 @@ class _LiveContent extends ConsumerWidget {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, shellBottomPadding),
             sliver: SliverGrid.builder(
-              gridDelegate: _channelGrid,
+              gridDelegate: channelGridDelegateFor(context),
               itemCount: filtered.length,
               itemBuilder: (context, i) {
                 final c = filtered[i];

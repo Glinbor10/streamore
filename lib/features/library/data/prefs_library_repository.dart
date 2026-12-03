@@ -203,5 +203,36 @@ class PrefsLibraryRepository implements LibraryRepository {
   }
 
   @override
+  Future<void> renameFolder(String folderId, String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return;
+    final data = await _load();
+    if (!data.folders.any((f) => f.id == folderId)) return;
+    await _save(
+      _LibraryData(
+        folders: [
+          for (final folder in data.folders)
+            if (folder.id == folderId)
+              LibraryFolder(id: folder.id, name: trimmed)
+            else
+              folder,
+        ],
+        items: data.items,
+      ),
+    );
+  }
+
+  @override
+  Future<void> moveFolder(String folderId, int delta) async {
+    final data = await _load();
+    final from = data.folders.indexWhere((f) => f.id == folderId);
+    final to = from + delta;
+    if (from < 0 || to < 0 || to >= data.folders.length) return;
+    final folders = data.folders.toList();
+    folders.insert(to, folders.removeAt(from));
+    await _save(_LibraryData(folders: folders, items: data.items));
+  }
+
+  @override
   Future<void> clear() => _save(const _LibraryData());
 }

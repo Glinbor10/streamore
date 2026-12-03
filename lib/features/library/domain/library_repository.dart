@@ -26,6 +26,12 @@ abstract interface class LibraryRepository {
   /// Removes a user folder and returns its items to their default folder.
   Future<void> deleteFolder(String folderId);
 
+  /// Renames a user folder. Blank names and built-in folders are ignored.
+  Future<void> renameFolder(String folderId, String name);
+
+  /// Moves a user folder [delta] places among the user folders.
+  Future<void> moveFolder(String folderId, int delta);
+
   /// Clears saved items and user folders, keeping the built-in folders.
   Future<void> clear();
 }

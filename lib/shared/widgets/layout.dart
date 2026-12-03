@@ -335,6 +335,7 @@ class EmptyView extends StatelessWidget {
     this.icon,
     this.actionLabel,
     this.onAction,
+    this.actions = const [],
     super.key,
   });
 
@@ -349,6 +350,9 @@ class EmptyView extends StatelessWidget {
 
   /// Called when the action button is pressed.
   final VoidCallback? onAction;
+
+  /// Extra buttons shown next to the main action (several ways forward).
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -370,7 +374,15 @@ class EmptyView extends StatelessWidget {
             ),
             if (label != null && onAction != null) ...[
               const SizedBox(height: 16),
-              OutlinedButton(onPressed: onAction, child: Text(label)),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton(onPressed: onAction, child: Text(label)),
+                  ...actions,
+                ],
+              ),
             ],
           ],
         ),

@@ -145,4 +145,63 @@ void main() {
     expect(await repo.all(), isEmpty);
     expect(await repo.folders(), hasLength(2));
   });
+
+  group('custom folders', () {
+    Future<void> create(List<String> ids) async {
+      for (final id in ids) {
+        await repo.createFolder(LibraryFolder(id: id, name: 'Folder $id'));
+      }
+    }
+
+    Future<List<String>> order() async => [
+      for (final f in await repo.folders()) f.id,
+    ];
+
+    test('renaming keeps the id and order and trims the name', () async {
+      await create(['a', 'b']);
+      await repo.renameFolder('a', '  Marvel  ');
+
+      final folders = await repo.folders();
+      expect(folders.map((f) => f.id), ['movies', 'series', 'a', 'b']);
+      expect(folders[2].name, 'Marvel');
+    });
+
+    test(
+      'renaming ignores blank names, built-in and unknown folders',
+      () async {
+        await create(['a']);
+        await repo.renameFolder('a', '   ');
+        await repo.renameFolder(LibraryFolder.movies, 'Cine');
+        await repo.renameFolder('missing', 'Nada');
+
+        final folders = await repo.folders();
+        expect(
+          folders[0].name,
+          LibraryFolder.defaultFor(LibraryKind.movie).name,
+        );
+        expect(folders[2].name, 'Folder a');
+      },
+    );
+
+    test('moving swaps a folder with its neighbour', () async {
+      await create(['a', 'b', 'c']);
+
+      await repo.moveFolder('c', -1);
+      expect(await order(), ['movies', 'series', 'a', 'c', 'b']);
+
+      await repo.moveFolder('a', 1);
+      expect(await order(), ['movies', 'series', 'c', 'a', 'b']);
+    });
+
+    test('moving past the ends or an unknown folder changes nothing', () async {
+      await create(['a', 'b']);
+
+      await repo.moveFolder('a', -1);
+      await repo.moveFolder('b', 1);
+      await repo.moveFolder('missing', 1);
+      await repo.moveFolder(LibraryFolder.series, 1);
+
+      expect(await order(), ['movies', 'series', 'a', 'b']);
+    });
+  });
 }

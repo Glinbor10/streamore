@@ -5,15 +5,18 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:streamora/app/library.dart';
 import 'package:streamora/features/auth/data/xtream_auth_repository.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/features/catalog/data/demo_catalog_repository.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
+import 'package:streamora/features/library/data/prefs_library_repository.dart';
 import 'package:streamora/features/player/data/prefs_progress_repository.dart';
 import 'package:streamora/features/player/presentation/playback_error_banner.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
@@ -89,7 +92,12 @@ String _seededProgress() => jsonEncode([
   },
 ]);
 
-Future<void> _pump(WidgetTester tester, Size size, double dpr) async {
+Future<void> _pump(
+  WidgetTester tester,
+  Size size,
+  double dpr, {
+  PrefsLibraryRepository? library,
+}) async {
   tester.view
     ..physicalSize = size * dpr
     ..devicePixelRatio = dpr;
@@ -97,6 +105,8 @@ Future<void> _pump(WidgetTester tester, Size size, double dpr) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        if (library != null)
+          libraryRepositoryProvider.overrideWithValue(library),
         progressRepositoryProvider.overrideWithValue(
           PrefsProgressRepository(
             reader: () => Future.value(_seededProgress()),
@@ -371,6 +381,87 @@ void _railSuite() {
   }
 }
 
+/// The movie grid on a wide monitor, and a poster under the mouse.
+void _gridSuite() {
+  testWidgets('wide grid and hover screenshots', (tester) async {
+    await _loadFonts(tester);
+    await _pump(tester, const Size(1920, 1080), 1);
+    await tester.tap(find.byKey(const Key('demo')));
+    await tester.pumpAndSettle();
+    await _scrollDown(tester, 500);
+    await _shot(tester, 'windows-12-grid-1920', 1);
+
+    final poster = find.byType(PosterCard).hitTestable().at(2);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(poster));
+    await tester.pump(const Duration(milliseconds: 300));
+    await _shot(tester, 'windows-12-hover', 1);
+  });
+}
+
+String _seededLibrary({required bool withItems}) => jsonEncode({
+  'folders': [
+    {'id': 'custom-1', 'name': 'Favoritas'},
+    {'id': 'custom-2', 'name': 'Para el finde'},
+  ],
+  'items': withItems
+      ? [
+          for (var id = 1; id <= 3; id++)
+            {
+              'key': 'movie:$id',
+              'kind': 'movie',
+              'id': id,
+              'folderId': 'movies',
+              'addedAtMs': id,
+            },
+        ]
+      : <Object>[],
+});
+
+/// The library with titles (poster under the mouse, folder menu) and empty.
+void _librarySuite() {
+  Future<void> openLibrary(
+    WidgetTester tester, {
+    required bool withItems,
+  }) async {
+    await _loadFonts(tester);
+    await _pump(
+      tester,
+      const Size(1280, 800),
+      1,
+      library: PrefsLibraryRepository(
+        reader: () => Future.value(_seededLibrary(withItems: withItems)),
+        writer: (_) => Future.value(),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('demo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('nav-library')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('library screenshots', (tester) async {
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await openLibrary(tester, withItems: true);
+    await mouse.moveTo(tester.getCenter(find.byType(PosterCard).at(1)));
+    await tester.pump(const Duration(milliseconds: 300));
+    await _shot(tester, 'windows-13-library', 1);
+
+    await tester.tap(find.byTooltip('Opciones de la carpeta').first);
+    await tester.pumpAndSettle();
+    await _shot(tester, 'windows-13-library-menu', 1);
+  });
+
+  testWidgets('library empty screenshot', (tester) async {
+    await openLibrary(tester, withItems: false);
+    await _shot(tester, 'windows-13-library-empty', 1);
+  });
+}
+
 void main() {
   if (_outDir == null) {
     test('screenshots skipped (SCREENSHOTS_DIR not set)', () {}, skip: true);
@@ -378,6 +469,8 @@ void main() {
   }
   _focusSuite();
   _railSuite();
+  _gridSuite();
+  _librarySuite();
   _playerErrorSuite('windows', const Size(1280, 800), 1);
   _playerErrorSuite('android', const Size(412, 892), 2.625);
   _episodeSuite('windows', const Size(720, 300), 1);
