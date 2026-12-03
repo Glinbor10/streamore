@@ -355,16 +355,32 @@ class _EpisodeCardState extends State<EpisodeCard> {
                                                   AppColors.textMuted,
                                               padding:
                                                   const EdgeInsets.symmetric(
-                                                    horizontal: 8,
+                                                    horizontal: 4,
                                                   ),
                                               textStyle: Theme.of(context)
                                                   .textTheme
                                                   .labelMedium,
                                             ),
-                                            child: Text(
-                                              _revealed
-                                                  ? 'Ocultar sinopsis'
-                                                  : 'Mostrar sinopsis',
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Flexible(
+                                                  child: Text(
+                                                    _revealed
+                                                        ? 'Ocultar sinopsis'
+                                                        : 'Mostrar sinopsis',
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                                ),
+                                                Icon(
+                                                  _revealed
+                                                      ? Icons.expand_less
+                                                      : Icons.expand_more,
+                                                  size: 18,
+                                                ),
+                                              ],
                                             ),
                                           ),
                                         ),
