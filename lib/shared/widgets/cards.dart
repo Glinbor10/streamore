@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/artwork.dart';
 import 'package:streamora/shared/widgets/focus_ring.dart';
+import 'package:streamora/shared/widgets/hover_lift.dart';
 
 /// 2:3 poster card used for movies and series.
 class PosterCard extends StatelessWidget {
@@ -44,71 +45,74 @@ class PosterCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: width,
-      child: FocusRing(
+      child: HoverLift(
         borderRadius: 10,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AspectRatio(
-                aspectRatio: 2 / 3,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Artwork(title: title, imageUrl: imageUrl),
-                      if (progress != null)
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 0,
-                          child: LinearProgressIndicator(
-                            // Even a few seconds of progress stays visible.
-                            value: progress!.clamp(0.04, 1.0),
-                            minHeight: 6,
-                            backgroundColor: Colors.black54,
+        child: FocusRing(
+          borderRadius: 10,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AspectRatio(
+                  aspectRatio: 2 / 3,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Artwork(title: title, imageUrl: imageUrl),
+                        if (progress != null)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            child: LinearProgressIndicator(
+                              // Even a few seconds of progress stays visible.
+                              value: progress!.clamp(0.04, 1.0),
+                              minHeight: 6,
+                              backgroundColor: Colors.black54,
+                            ),
                           ),
-                        ),
-                      if (onRemove != null)
-                        Positioned(
-                          top: 0,
-                          right: 0,
-                          child: _RemoveButton(onRemove: onRemove!),
+                        if (onRemove != null)
+                          Positioned(
+                            top: 0,
+                            right: 0,
+                            child: _RemoveButton(onRemove: onRemove!),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                // Keeps the text off the focus ring drawn on the card edge.
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      if (subtitle != null)
+                        Text(
+                          subtitle!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 12,
+                          ),
                         ),
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              // Keeps the text off the focus ring drawn on the card edge.
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    if (subtitle != null)
-                      Text(
-                        subtitle!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 12,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -503,54 +507,57 @@ class ChannelCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final logo = logoUrl;
     final hasLogo = logo != null && logo.isNotEmpty;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: FocusRing(
-        borderRadius: 16,
-        child: InkWell(
-          onTap: onTap,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: hasLogo
-                    ? ColoredBox(
-                        key: const Key('channel-logo-surface'),
-                        color: AppColors.surfaceHigh,
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Artwork(
-                            title: title,
-                            imageUrl: logo,
-                            showTitle: false,
-                            fit: BoxFit.contain,
-                          ),
-                        ),
-                      )
-                    : Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          Artwork(title: title, showTitle: false),
-                          Center(
-                            child: Icon(
-                              Icons.live_tv,
-                              color: AppColors.text.withValues(alpha: 0.7),
-                              size: 32,
+    return HoverLift(
+      borderRadius: 16,
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: FocusRing(
+          borderRadius: 16,
+          child: InkWell(
+            onTap: onTap,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: hasLogo
+                      ? ColoredBox(
+                          key: const Key('channel-logo-surface'),
+                          color: AppColors.surfaceHigh,
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Artwork(
+                              title: title,
+                              imageUrl: logo,
+                              showTitle: false,
+                              fit: BoxFit.contain,
                             ),
                           ),
-                        ],
-                      ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(10),
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                        )
+                      : Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Artwork(title: title, showTitle: false),
+                            Center(
+                              child: Icon(
+                                Icons.live_tv,
+                                color: AppColors.text.withValues(alpha: 0.7),
+                                size: 32,
+                              ),
+                            ),
+                          ],
+                        ),
                 ),
-              ),
-            ],
+                Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
