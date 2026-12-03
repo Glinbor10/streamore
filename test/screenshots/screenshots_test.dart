@@ -193,7 +193,7 @@ String? _focusedKind() {
       kind = 'play';
     } else if (widget is OutlinedButton) {
       kind = 'list';
-    } else if (widget is InkWell && widget.key.toString().contains('nav-')) {
+    } else if (widget.key.toString().contains('nav-')) {
       kind = 'nav';
     }
     return kind == null;
@@ -358,12 +358,26 @@ void _episodeSuite(String platform, Size size, double dpr) {
   });
 }
 
+/// The desktop navigation rail at an extended and a narrow window width.
+void _railSuite() {
+  for (final size in const [Size(1280, 800), Size(700, 800)]) {
+    testWidgets('rail screenshots at ${size.width.toInt()} px', (tester) async {
+      await _loadFonts(tester);
+      await _pump(tester, size, 1);
+      await tester.tap(find.byKey(const Key('demo')));
+      await tester.pumpAndSettle();
+      await _shot(tester, 'windows-11-rail-${size.width.toInt()}', 1);
+    });
+  }
+}
+
 void main() {
   if (_outDir == null) {
     test('screenshots skipped (SCREENSHOTS_DIR not set)', () {}, skip: true);
     return;
   }
   _focusSuite();
+  _railSuite();
   _playerErrorSuite('windows', const Size(1280, 800), 1);
   _playerErrorSuite('android', const Size(412, 892), 2.625);
   _episodeSuite('windows', const Size(720, 300), 1);
