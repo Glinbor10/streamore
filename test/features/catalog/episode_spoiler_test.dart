@@ -85,7 +85,7 @@ void main() {
     final card = tester.getRect(find.byType(Card));
     final text = tester.getRect(find.text(plot));
     final still = tester.getRect(find.byType(Artwork));
-    expect(text.top, greaterThanOrEqualTo(still.bottom));
+    expect(text.top, greaterThanOrEqualTo(still.bottom + 8));
     expect(text.left - card.left, lessThan(24));
     expect(text.width, greaterThan(card.width - 48));
   });
