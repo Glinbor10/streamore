@@ -63,6 +63,47 @@ void main() {
     expect(taps, 0);
   });
 
+  testWidgets('a revealed synopsis spans the full card width below the still', (
+    tester,
+  ) async {
+    final plot = List.filled(20, 'Secret plot twist').join(' ');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EpisodeCard(
+            number: 3,
+            title: 'Episode three',
+            plot: plot,
+            onTap: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('episode-reveal-3')));
+    await tester.pump();
+
+    final card = tester.getRect(find.byType(Card));
+    final text = tester.getRect(find.text(plot));
+    final still = tester.getRect(find.byType(Artwork));
+    expect(text.top, greaterThanOrEqualTo(still.bottom));
+    expect(text.left - card.left, lessThan(24));
+    expect(text.width, greaterThan(card.width - 48));
+  });
+
+  testWidgets('the reveal button fits a narrow phone card', (tester) async {
+    tester.view
+      ..physicalSize = const Size(412 * 2.625, 892 * 2.625)
+      ..devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_card(status: EpisodeStatus.unwatched));
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const Key('episode-reveal-3')));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Ocultar sinopsis'), findsOneWidget);
+  });
+
   testWidgets('no reveal button when watched or without a synopsis', (
     tester,
   ) async {
