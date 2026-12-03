@@ -339,4 +339,26 @@ void main() {
     await tester.tap(find.text('Explorar series'));
     expect(explored, LibraryKind.series);
   });
+
+  testWidgets('a custom folder offers both movies and series', (tester) async {
+    LibraryKind? explored;
+    await pumpLibrary(
+      tester,
+      folderIds: ['a'],
+      onExplore: (kind) => explored = kind,
+    );
+    await choose(tester, 'library-folder-a');
+
+    await tester.tap(find.text('Explorar series'));
+    expect(explored, LibraryKind.series);
+    await tester.tap(find.text('Explorar películas'));
+    expect(explored, LibraryKind.movie);
+  });
+
+  testWidgets('built-in folders offer only their own kind', (tester) async {
+    await pumpLibrary(tester, onExplore: (_) {});
+
+    expect(find.text('Explorar películas'), findsOneWidget);
+    expect(find.text('Explorar series'), findsNothing);
+  });
 }

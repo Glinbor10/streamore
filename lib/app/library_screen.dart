@@ -260,6 +260,16 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                           ? LibraryKind.series
                           : LibraryKind.movie,
                     ),
+              // A custom folder can hold both kinds, so it offers both.
+              actions: [
+                if (widget.onExplore != null &&
+                    selected != LibraryFolder.movies &&
+                    selected != LibraryFolder.series)
+                  OutlinedButton(
+                    onPressed: () => widget.onExplore!(LibraryKind.series),
+                    child: const Text('Explorar series'),
+                  ),
+              ],
             ),
           )
         else
