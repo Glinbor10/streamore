@@ -399,7 +399,7 @@ class _EpisodeCardState extends State<EpisodeCard> {
               ),
               if (showSynopsisBelow)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
