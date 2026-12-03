@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -371,6 +372,26 @@ void _railSuite() {
   }
 }
 
+/// The movie grid on a wide monitor, and a poster under the mouse.
+void _gridSuite() {
+  testWidgets('wide grid and hover screenshots', (tester) async {
+    await _loadFonts(tester);
+    await _pump(tester, const Size(1920, 1080), 1);
+    await tester.tap(find.byKey(const Key('demo')));
+    await tester.pumpAndSettle();
+    await _scrollDown(tester, 500);
+    await _shot(tester, 'windows-12-grid-1920', 1);
+
+    final poster = find.byType(PosterCard).hitTestable().at(2);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(poster));
+    await tester.pump(const Duration(milliseconds: 300));
+    await _shot(tester, 'windows-12-hover', 1);
+  });
+}
+
 void main() {
   if (_outDir == null) {
     test('screenshots skipped (SCREENSHOTS_DIR not set)', () {}, skip: true);
@@ -378,6 +399,7 @@ void main() {
   }
   _focusSuite();
   _railSuite();
+  _gridSuite();
   _playerErrorSuite('windows', const Size(1280, 800), 1);
   _playerErrorSuite('android', const Size(412, 892), 2.625);
   _episodeSuite('windows', const Size(720, 300), 1);
