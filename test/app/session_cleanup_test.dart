@@ -95,6 +95,12 @@ class _FakeLibraryRepository implements LibraryRepository {
   Future<void> deleteFolder(String folderId) async {}
 
   @override
+  Future<void> renameFolder(String folderId, String name) async {}
+
+  @override
+  Future<void> moveFolder(String folderId, int delta) async {}
+
+  @override
   Future<void> clear() async {
     clears++;
     _items.clear();
