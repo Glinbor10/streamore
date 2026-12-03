@@ -337,7 +337,9 @@ void _episodeSuite(String platform, Size size, double dpr) {
                   duration: '24 min',
                   plot:
                       'Sintel finds the dragon she has been searching for '
-                      'and learns what it cost her.',
+                      'across the mountains and learns what it cost her. '
+                      'Back in the village, nobody believes her story, and '
+                      'she must decide whether to go back for the answer.',
                   onToggleWatched: () {},
                   onTap: () {},
                 ),
@@ -364,8 +366,8 @@ void main() {
   _focusSuite();
   _playerErrorSuite('windows', const Size(1280, 800), 1);
   _playerErrorSuite('android', const Size(412, 892), 2.625);
-  _episodeSuite('windows', const Size(720, 240), 1);
-  _episodeSuite('android', const Size(412, 260), 2.625);
+  _episodeSuite('windows', const Size(720, 300), 1);
+  _episodeSuite('android', const Size(412, 420), 2.625);
   _suite('windows', const Size(1280, 800), 1);
   _suite('android', const Size(412, 892), 2.625);
 }
