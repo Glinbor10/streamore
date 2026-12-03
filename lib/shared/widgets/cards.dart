@@ -255,7 +255,7 @@ class _EpisodeCardState extends State<EpisodeCard> {
       :onToggleWatched,
       :onTap,
     ) = widget;
-    final showSynopsisBelow = _hideSpoilers && _revealed && plot != null;
+    final showSynopsisBelow = _revealed && plot != null;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: FocusRing(
@@ -363,11 +363,10 @@ class _EpisodeCardState extends State<EpisodeCard> {
                                   ),
                                 ),
                               ],
-                              if (onToggleWatched != null ||
-                                  (_hideSpoilers && plot != null))
+                              if (onToggleWatched != null || plot != null)
                                 Row(
                                   children: [
-                                    if (_hideSpoilers && plot != null)
+                                    if (plot != null)
                                       Expanded(
                                         child: Align(
                                           alignment: Alignment.centerLeft,
@@ -411,8 +410,7 @@ class _EpisodeCardState extends State<EpisodeCard> {
                                           ),
                                         ),
                                       ),
-                                    if (!(_hideSpoilers && plot != null))
-                                      const Spacer(),
+                                    if (plot == null) const Spacer(),
                                     if (onToggleWatched != null)
                                       IconButton(
                                         key: Key('episode-watched-$number'),

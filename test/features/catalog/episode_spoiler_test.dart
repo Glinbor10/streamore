@@ -121,16 +121,63 @@ void main() {
     expect(chevron(Icons.expand_more), findsNothing);
   });
 
-  testWidgets('no reveal button when watched or without a synopsis', (
+  testWidgets('every episode with a synopsis can reveal it in full', (
     tester,
   ) async {
-    await tester.pumpWidget(_card(status: EpisodeStatus.watched));
-    expect(find.byKey(const Key('episode-reveal-3')), findsNothing);
+    for (final status in [EpisodeStatus.watching, EpisodeStatus.watched]) {
+      await tester.pumpWidget(_card(status: status, progress: 0.4));
+      final reveal = find.byKey(const Key('episode-reveal-3'));
+      expect(reveal, findsOneWidget, reason: '$status');
+      expect(find.text('Mostrar sinopsis'), findsOneWidget);
 
+      await tester.tap(reveal);
+      await tester.pump();
+      // The preview line is replaced by the full text under the still.
+      expect(find.text('Secret plot twist'), findsOneWidget);
+      expect(find.text('Ocultar sinopsis'), findsOneWidget);
+      expect(find.byType(ImageFiltered), findsNothing);
+
+      await tester.tap(reveal);
+      await tester.pump();
+      expect(find.text('Mostrar sinopsis'), findsOneWidget);
+    }
+  });
+
+  testWidgets('a long synopsis of a watched episode is shown in full', (
+    tester,
+  ) async {
+    final plot = List.filled(20, 'Secret plot twist').join(' ');
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: EpisodeCard(number: 3, title: 'Episode three', onTap: () {}),
+          body: EpisodeCard(
+            number: 3,
+            title: 'Episode three',
+            plot: plot,
+            status: EpisodeStatus.watched,
+            onTap: () {},
+          ),
+        ),
+      ),
+    );
+    final preview = tester.getSize(find.text(plot)).height;
+
+    await tester.tap(find.byKey(const Key('episode-reveal-3')));
+    await tester.pump();
+
+    expect(tester.getSize(find.text(plot)).height, greaterThan(preview));
+  });
+
+  testWidgets('no reveal button without a synopsis', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EpisodeCard(
+            number: 3,
+            title: 'Episode three',
+            status: EpisodeStatus.watched,
+            onTap: () {},
+          ),
         ),
       ),
     );
