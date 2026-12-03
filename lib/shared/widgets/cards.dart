@@ -17,6 +17,8 @@ class PosterCard extends StatelessWidget {
     this.width = 140,
     this.progress,
     this.onRemove,
+    this.removeKey = const Key('continue-remove'),
+    this.removeTooltip = 'Quitar de Seguir viendo',
     super.key,
   });
 
@@ -40,6 +42,12 @@ class PosterCard extends StatelessWidget {
 
   /// Optional remove action shown as an X on the poster.
   final VoidCallback? onRemove;
+
+  /// Key of the remove button.
+  final Key removeKey;
+
+  /// Tooltip of the remove button.
+  final String removeTooltip;
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +87,11 @@ class PosterCard extends StatelessWidget {
                           Positioned(
                             top: 0,
                             right: 0,
-                            child: _RemoveButton(onRemove: onRemove!),
+                            child: _RemoveButton(
+                              onRemove: onRemove!,
+                              buttonKey: removeKey,
+                              tooltip: removeTooltip,
+                            ),
                           ),
                       ],
                     ),
@@ -120,21 +132,31 @@ class PosterCard extends StatelessWidget {
   }
 }
 
-/// Small X button that removes a card from "Continue watching".
+/// Small X button that removes a card from its list.
 ///
 /// The circle is 28 px but the touch target is 48 px.
 class _RemoveButton extends StatelessWidget {
   /// Creates the button.
-  const new({required this.onRemove});
+  const new({
+    required this.onRemove,
+    required this.buttonKey,
+    required this.tooltip,
+  });
 
   /// Called when the button is tapped.
   final VoidCallback onRemove;
 
+  /// Key of the touch target.
+  final Key buttonKey;
+
+  /// Tooltip text.
+  final String tooltip;
+
   @override
   Widget build(BuildContext context) => Tooltip(
-    message: 'Quitar de Seguir viendo',
+    message: tooltip,
     child: InkResponse(
-      key: const Key('continue-remove'),
+      key: buttonKey,
       onTap: onRemove,
       radius: 24,
       child: SizedBox.square(
