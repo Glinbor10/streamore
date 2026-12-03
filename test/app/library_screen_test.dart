@@ -244,13 +244,13 @@ void main() {
     await pumpLibrary(tester, folderIds: ['a', 'b']);
 
     bool enabled(String key) =>
-        tester.widget<PopupMenuItem<void>>(find.byKey(Key(key))).enabled;
+        tester.widget<ListTile>(find.byKey(Key(key))).enabled;
 
     await tester.tap(folderMenu('a'));
     await tester.pumpAndSettle();
     expect(enabled('library-folder-left'), isFalse);
     expect(enabled('library-folder-right'), isTrue);
-    await tester.tapAt(Offset.zero);
+    await tester.tapAt(const Offset(1, 1));
     await tester.pumpAndSettle();
 
     await tester.tap(folderMenu('b'));
@@ -271,29 +271,38 @@ void main() {
     expect((await repo.folders()).map((f) => f.id), ['movies', 'series']);
   });
 
-  testWidgets('the remove button is always shown without a mouse', (
+  testWidgets('the folder options open a sheet with an icon per action', (
     tester,
   ) async {
-    final repo = await pumpLibrary(tester, withItem: true);
-    final key = Key('library-remove-${(await repo.all()).first.key}');
+    await pumpLibrary(tester, folderIds: ['a']);
 
-    expect(find.byKey(key), findsOneWidget);
+    await tester.tap(folderMenu('a'));
+    await tester.pumpAndSettle();
+
+    final sheet = find.byType(BottomSheet);
+    expect(sheet, findsOneWidget);
     expect(
-      tester
-          .widget<IgnorePointer>(
-            find
-                .ancestor(
-                  of: find.byKey(key),
-                  matching: find.byType(IgnorePointer),
-                )
-                .first,
-          )
-          .ignoring,
-      isFalse,
+      find.descendant(of: sheet, matching: find.text('Folder a')),
+      findsOneWidget,
     );
+    for (final entry in {
+      'library-folder-rename': Icons.edit,
+      'library-folder-left': Icons.arrow_back,
+      'library-folder-right': Icons.arrow_forward,
+      'library-folder-delete': Icons.delete,
+    }.entries) {
+      expect(
+        find.descendant(
+          of: find.byKey(Key(entry.key)),
+          matching: find.byIcon(entry.value),
+        ),
+        findsOneWidget,
+        reason: entry.key,
+      );
+    }
   });
 
-  testWidgets('with a mouse the remove button appears only on hover', (
+  testWidgets('the remove button stays visible with a mouse connected', (
     tester,
   ) async {
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -302,26 +311,19 @@ void main() {
     final repo = await pumpLibrary(tester, withItem: true);
     final key = Key('library-remove-${(await repo.all()).first.key}');
 
-    double opacity() => tester
-        .widget<AnimatedOpacity>(
-          find
-              .ancestor(
-                of: find.byKey(key),
-                matching: find.byType(AnimatedOpacity),
-              )
-              .first,
-        )
-        .opacity;
+    expect(find.byKey(key), findsOneWidget);
+    expect(find.byType(AnimatedOpacity), findsNothing);
+  });
 
-    expect(opacity(), 0);
+  testWidgets('the remove button sits inside the poster', (tester) async {
+    final repo = await pumpLibrary(tester, withItem: true);
+    final key = Key('library-remove-${(await repo.all()).first.key}');
 
-    await mouse.moveTo(tester.getCenter(find.byType(PosterCard)));
-    await tester.pumpAndSettle();
-    expect(opacity(), 1);
+    final button = tester.getRect(find.byKey(key));
+    final poster = tester.getRect(find.byType(PosterCard));
 
-    await mouse.moveTo(const Offset(1, 1));
-    await tester.pumpAndSettle();
-    expect(opacity(), 0);
+    expect(poster.contains(button.topLeft), isTrue);
+    expect(poster.contains(button.bottomRight - const Offset(1, 1)), isTrue);
   });
 
   testWidgets('an empty folder offers to explore titles', (tester) async {
