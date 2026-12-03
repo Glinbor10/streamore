@@ -14,6 +14,12 @@ abstract final class AppColors {
   /// Brand accent.
   static const accent = Color(0xFF3F7FD1);
 
+  /// Accent used as a fill behind [onAccent] text (buttons, selected chips).
+  ///
+  /// Darker than [accent] so white text reaches 4.5:1; [accent] stays for
+  /// icons, bars and text drawn on dark surfaces.
+  static const accentFill = Color(0xFF2F6BC0);
+
   /// Text drawn on top of the accent.
   static const onAccent = Color(0xFFFFFFFF);
 
@@ -58,7 +64,7 @@ abstract final class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.accent,
+          backgroundColor: AppColors.accentFill,
           foregroundColor: AppColors.onAccent,
           minimumSize: const Size(48, 48),
           shape: const StadiumBorder(),
@@ -80,7 +86,7 @@ abstract final class AppTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.surface,
-        selectedColor: AppColors.accent,
+        selectedColor: AppColors.accentFill,
         labelStyle: base.textTheme.labelLarge?.copyWith(color: AppColors.text),
         secondaryLabelStyle: base.textTheme.labelLarge?.copyWith(
           color: AppColors.onAccent,
