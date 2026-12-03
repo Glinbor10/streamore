@@ -80,7 +80,7 @@ class _SeriesContent extends ConsumerWidget {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, shellBottomPadding),
             sliver: SliverGrid.builder(
-              gridDelegate: posterGridDelegate,
+              gridDelegate: posterGridDelegateFor(context),
               itemCount: filtered.length,
               itemBuilder: (context, i) {
                 final s = filtered[i];
@@ -118,7 +118,7 @@ class _SeriesSkeleton extends StatelessWidget {
       child: GridView.builder(
         physics: const NeverScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 124, 16, 16),
-        gridDelegate: posterGridDelegate,
+        gridDelegate: posterGridDelegateFor(context),
         itemCount: 12,
         itemBuilder: (_, _) => PosterCard(
           title: 'Cargando título',
