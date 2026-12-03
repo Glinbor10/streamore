@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
+import 'package:streamora/shared/widgets/focus_ring.dart';
 import 'package:streamora/shared/widgets/logo.dart';
 
 /// Set to false to skip the blur behind the floating bar (low-end devices).
@@ -104,42 +105,45 @@ class _PillItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: item.label,
-      child: InkWell(
-        key: Key('nav-${item.id}'),
-        borderRadius: BorderRadius.circular(26),
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          height: 52,
-          decoration: BoxDecoration(
-            color: selected
-                ? AppColors.accent.withValues(alpha: 0.18)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(26),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                selected ? item.selectedIcon : item.icon,
-                color: selected ? AppColors.accent : AppColors.textMuted,
-              ),
-              if (selected) ...[
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    item.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.text,
-                      fontWeight: FontWeight.w700,
+      child: FocusRing(
+        borderRadius: 26,
+        child: InkWell(
+          key: Key('nav-${item.id}'),
+          borderRadius: BorderRadius.circular(26),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            height: 52,
+            decoration: BoxDecoration(
+              color: selected
+                  ? AppColors.accent.withValues(alpha: 0.18)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(26),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  selected ? item.selectedIcon : item.icon,
+                  color: selected ? AppColors.accent : AppColors.textMuted,
+                ),
+                if (selected) ...[
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      item.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.text,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -218,23 +222,26 @@ class _RailButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: item.label,
-      child: InkWell(
-        key: Key('nav-${item.id}'),
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(
-            color: selected
-                ? AppColors.accent.withValues(alpha: 0.18)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Icon(
-            selected ? item.selectedIcon : item.icon,
-            color: selected ? AppColors.accent : AppColors.textMuted,
+      child: FocusRing(
+        borderRadius: 16,
+        child: InkWell(
+          key: Key('nav-${item.id}'),
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: selected
+                  ? AppColors.accent.withValues(alpha: 0.18)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Icon(
+              selected ? item.selectedIcon : item.icon,
+              color: selected ? AppColors.accent : AppColors.textMuted,
+            ),
           ),
         ),
       ),

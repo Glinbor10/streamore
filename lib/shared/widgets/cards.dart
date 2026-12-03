@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/artwork.dart';
+import 'package:streamora/shared/widgets/focus_ring.dart';
 
 /// 2:3 poster card used for movies and series.
 class PosterCard extends StatelessWidget {
@@ -43,60 +44,63 @@ class PosterCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: width,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AspectRatio(
-              aspectRatio: 2 / 3,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Artwork(title: title, imageUrl: imageUrl),
-                    if (progress != null)
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        child: LinearProgressIndicator(
-                          // Even a few seconds of progress stays visible.
-                          value: progress!.clamp(0.04, 1.0),
-                          minHeight: 6,
-                          backgroundColor: Colors.black54,
+      child: FocusRing(
+        borderRadius: 10,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AspectRatio(
+                aspectRatio: 2 / 3,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Artwork(title: title, imageUrl: imageUrl),
+                      if (progress != null)
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: LinearProgressIndicator(
+                            // Even a few seconds of progress stays visible.
+                            value: progress!.clamp(0.04, 1.0),
+                            minHeight: 6,
+                            backgroundColor: Colors.black54,
+                          ),
                         ),
-                      ),
-                    if (onRemove != null)
-                      Positioned(
-                        top: 0,
-                        right: 0,
-                        child: _RemoveButton(onRemove: onRemove!),
-                      ),
-                  ],
+                      if (onRemove != null)
+                        Positioned(
+                          top: 0,
+                          right: 0,
+                          child: _RemoveButton(onRemove: onRemove!),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            if (subtitle != null)
+              const SizedBox(height: 8),
               Text(
-                subtitle!,
+                title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 12,
-                ),
+                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
-          ],
+              if (subtitle != null)
+                Text(
+                  subtitle!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 12,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -200,122 +204,129 @@ class EpisodeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: const Key('episode-card-body'),
-        onTap: onTap,
-        child: Stack(
-          children: [
-            Positioned(
-              left: 0,
-              top: 0,
-              bottom: 0,
-              width: 160,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (_hideSpoilers)
-                    ImageFiltered(
-                      imageFilter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-                      child: ExcludeSemantics(
-                        child: Artwork(
-                          title: title,
-                          imageUrl: imageUrl,
-                          showTitle: false,
+      child: FocusRing(
+        borderRadius: 16,
+        child: InkWell(
+          key: const Key('episode-card-body'),
+          onTap: onTap,
+          child: Stack(
+            children: [
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: 160,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (_hideSpoilers)
+                      ImageFiltered(
+                        imageFilter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                        child: ExcludeSemantics(
+                          child: Artwork(
+                            title: title,
+                            imageUrl: imageUrl,
+                            showTitle: false,
+                          ),
+                        ),
+                      )
+                    else
+                      Artwork(
+                        title: title,
+                        imageUrl: imageUrl,
+                        showTitle: false,
+                      ),
+                    Positioned(
+                      top: 6,
+                      left: 6,
+                      child: _StatusChip(status: status),
+                    ),
+                    if (status == EpisodeStatus.watching && progress != null)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: LinearProgressIndicator(
+                          value: progress,
+                          minHeight: 4,
+                          backgroundColor: Colors.black54,
                         ),
                       ),
-                    )
-                  else
-                    Artwork(title: title, imageUrl: imageUrl, showTitle: false),
-                  Positioned(
-                    top: 6,
-                    left: 6,
-                    child: _StatusChip(status: status),
-                  ),
-                  if (status == EpisodeStatus.watching && progress != null)
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      child: LinearProgressIndicator(
-                        value: progress,
-                        minHeight: 4,
-                        backgroundColor: Colors.black54,
+                    Center(
+                      child: Icon(
+                        Icons.play_circle_outline,
+                        color: AppColors.text.withValues(alpha: 0.75),
+                        size: 36,
                       ),
                     ),
-                  Center(
-                    child: Icon(
-                      Icons.play_circle_outline,
-                      color: AppColors.text.withValues(alpha: 0.75),
-                      size: 36,
+                  ],
+                ),
+              ),
+              Row(
+                children: [
+                  const SizedBox(width: 160),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '$number. $title',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          if (duration != null)
+                            Text(
+                              duration!,
+                              style: const TextStyle(
+                                color: AppColors.textMuted,
+                                fontSize: 12,
+                              ),
+                            ),
+                          if (plot != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              _hideSpoilers
+                                  ? 'Sinopsis oculta para evitar spoilers'
+                                  : plot!,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.textMuted,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                          if (onToggleWatched != null)
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: IconButton(
+                                key: Key('episode-watched-$number'),
+                                tooltip: status == EpisodeStatus.watched
+                                    ? 'Marcar como no visto'
+                                    : 'Marcar como visto',
+                                onPressed: onToggleWatched,
+                                icon: Icon(
+                                  status == EpisodeStatus.watched
+                                      ? Icons.check_circle
+                                      : Icons.check_circle_outline,
+                                  color: status == EpisodeStatus.watched
+                                      ? AppColors.accent
+                                      : AppColors.textMuted,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
               ),
-            ),
-            Row(
-              children: [
-                const SizedBox(width: 160),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          '$number. $title',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        if (duration != null)
-                          Text(
-                            duration!,
-                            style: const TextStyle(
-                              color: AppColors.textMuted,
-                              fontSize: 12,
-                            ),
-                          ),
-                        if (plot != null) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            _hideSpoilers
-                                ? 'Sinopsis oculta para evitar spoilers'
-                                : plot!,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppColors.textMuted,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                        if (onToggleWatched != null)
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: IconButton(
-                              key: Key('episode-watched-$number'),
-                              tooltip: status == EpisodeStatus.watched
-                                  ? 'Marcar como no visto'
-                                  : 'Marcar como visto',
-                              onPressed: onToggleWatched,
-                              icon: Icon(
-                                status == EpisodeStatus.watched
-                                    ? Icons.check_circle
-                                    : Icons.check_circle_outline,
-                                color: status == EpisodeStatus.watched
-                                    ? AppColors.accent
-                                    : AppColors.textMuted,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -391,50 +402,53 @@ class ChannelCard extends StatelessWidget {
     final hasLogo = logo != null && logo.isNotEmpty;
     return Card(
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: hasLogo
-                  ? ColoredBox(
-                      key: const Key('channel-logo-surface'),
-                      color: AppColors.surfaceHigh,
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Artwork(
-                          title: title,
-                          imageUrl: logo,
-                          showTitle: false,
-                          fit: BoxFit.contain,
-                        ),
-                      ),
-                    )
-                  : Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        Artwork(title: title, showTitle: false),
-                        Center(
-                          child: Icon(
-                            Icons.live_tv,
-                            color: AppColors.text.withValues(alpha: 0.7),
-                            size: 32,
+      child: FocusRing(
+        borderRadius: 16,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: hasLogo
+                    ? ColoredBox(
+                        key: const Key('channel-logo-surface'),
+                        color: AppColors.surfaceHigh,
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Artwork(
+                            title: title,
+                            imageUrl: logo,
+                            showTitle: false,
+                            fit: BoxFit.contain,
                           ),
                         ),
-                      ],
-                    ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(10),
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w600),
+                      )
+                    : Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Artwork(title: title, showTitle: false),
+                          Center(
+                            child: Icon(
+                              Icons.live_tv,
+                              color: AppColors.text.withValues(alpha: 0.7),
+                              size: 32,
+                            ),
+                          ),
+                        ],
+                      ),
               ),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.all(10),
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

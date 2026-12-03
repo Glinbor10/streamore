@@ -43,4 +43,24 @@ void main() {
     expect(button.resolve(<WidgetState>{}), AppColors.accentFill);
     expect(theme.chipTheme.selectedColor, AppColors.accentFill);
   });
+
+  test('focused buttons, chips and icon buttons get a 2 px ring', () {
+    final theme = AppTheme.dark();
+    final focused = <WidgetState>{WidgetState.focused};
+    final idle = <WidgetState>{};
+
+    final chip = theme.chipTheme.side! as WidgetStateProperty<BorderSide?>;
+    final sides = <String, BorderSide?>{
+      'filled': theme.filledButtonTheme.style!.side!.resolve(focused),
+      'outlined': theme.outlinedButtonTheme.style!.side!.resolve(focused),
+      'icon': theme.iconButtonTheme.style!.side!.resolve(focused),
+      'chip': chip.resolve(focused),
+    };
+
+    for (final MapEntry(:key, :value) in sides.entries) {
+      expect(value?.width, 2, reason: '$key ring width');
+      expect(value?.color, AppColors.text, reason: '$key ring color');
+    }
+    expect(chip.resolve(idle), BorderSide.none);
+  });
 }
