@@ -53,4 +53,78 @@ void main() {
 
     expect(_contrast(label.style!.color!, pill), greaterThanOrEqualTo(4.5));
   });
+
+  for (final extended in [true, false]) {
+    final mode = extended ? 'extended' : 'compact';
+
+    testWidgets('$mode rail names every destination without hovering', (
+      tester,
+    ) async {
+      var selected = -1;
+      var loggedOut = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark(),
+          home: Scaffold(
+            body: Row(
+              children: [
+                IconRail(
+                  items: _items,
+                  selectedIndex: 0,
+                  extended: extended,
+                  onSelected: (i) => selected = i,
+                  onLogout: () => loggedOut = true,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Películas'), findsOneWidget);
+      expect(find.text('Series'), findsOneWidget);
+      expect(find.text('Cerrar sesión'), findsOneWidget);
+      expect(find.text('Streamore'), extended ? findsOneWidget : findsNothing);
+      for (final key in ['nav-movies', 'nav-series', 'logout']) {
+        expect(
+          tester.getSize(find.byKey(Key(key))).height,
+          greaterThanOrEqualTo(48),
+          reason: key,
+        );
+      }
+
+      await tester.tap(find.byKey(const Key('nav-series')));
+      expect(selected, 1);
+      await tester.tap(find.byKey(const Key('logout')));
+      expect(loggedOut, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('extended rail is wider than the compact one', (tester) async {
+    Future<double> widthOf({required bool extended}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark(),
+          home: Scaffold(
+            body: Row(
+              children: [
+                IconRail(
+                  items: _items,
+                  selectedIndex: 0,
+                  extended: extended,
+                  onSelected: (_) {},
+                  onLogout: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      return tester.getSize(find.byType(IconRail)).width;
+    }
+
+    expect(await widthOf(extended: true), greaterThan(180));
+    expect(await widthOf(extended: false), lessThan(100));
+  });
 }

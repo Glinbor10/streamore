@@ -15,8 +15,10 @@ import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/features/catalog/data/demo_catalog_repository.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/player/data/prefs_progress_repository.dart';
+import 'package:streamora/features/player/presentation/playback_error_banner.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
 import 'package:streamora/main.dart';
+import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 
@@ -153,9 +155,10 @@ void _suite(String platform, Size size, double dpr) {
 
     expect(find.byType(HeroBanner), findsNothing);
     await tester.tap(
-      find.byWidgetPredicate(
-        (w) => w is PosterCard && w.progress == null,
-      ).hitTestable().first,
+      find
+          .byWidgetPredicate((w) => w is PosterCard && w.progress == null)
+          .hitTestable()
+          .first,
     );
     await tester.pumpAndSettle();
     await _shot(tester, '$platform-3-movie-detail', dpr);
@@ -190,7 +193,7 @@ String? _focusedKind() {
       kind = 'play';
     } else if (widget is OutlinedButton) {
       kind = 'list';
-    } else if (widget is InkWell && widget.key.toString().contains('nav-')) {
+    } else if (widget.key.toString().contains('nav-')) {
       kind = 'nav';
     }
     return kind == null;
@@ -225,13 +228,147 @@ void _focusSuite() {
     await _tabShots(tester, 'windows-7-focus', {'nav', 'chip', 'poster'});
 
     await tester.tap(
-      find.byWidgetPredicate(
-        (w) => w is PosterCard && w.progress == null,
-      ).hitTestable().first,
+      find
+          .byWidgetPredicate((w) => w is PosterCard && w.progress == null)
+          .hitTestable()
+          .first,
     );
     await tester.pumpAndSettle();
     await _tabShots(tester, 'windows-8-focus-detail', {'play', 'list'});
   });
+}
+
+/// Stand-in for the playing video, with the back button the player keeps in
+/// the top-left corner, under [overlay].
+Widget _fakeVideo(Widget overlay) => RepaintBoundary(
+  key: _boundary,
+  child: MaterialApp(
+    debugShowCheckedModeBanner: false,
+    theme: AppTheme.dark(),
+    home: Scaffold(
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF2A6F8F), Color(0xFF14204A)],
+              ),
+            ),
+          ),
+          const Center(
+            child: Icon(Icons.play_arrow, size: 96, color: Colors.white54),
+          ),
+          const SafeArea(
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: Padding(
+                padding: EdgeInsets.all(8),
+                child: Icon(Icons.arrow_back, color: Colors.white),
+              ),
+            ),
+          ),
+          overlay,
+        ],
+      ),
+    ),
+  ),
+);
+
+/// The error overlay before the banner (a black screen) and after it.
+void _playerErrorSuite(String platform, Size size, double dpr) {
+  testWidgets('$platform player error screenshots', (tester) async {
+    await _loadFonts(tester);
+    tester.view
+      ..physicalSize = size * dpr
+      ..devicePixelRatio = dpr;
+    addTearDown(tester.view.reset);
+
+    Future<void> show(String name, Widget overlay) async {
+      await tester.pumpWidget(_fakeVideo(overlay));
+      await _shot(tester, '$platform-9-player-error-$name', dpr);
+    }
+
+    await show(
+      'before',
+      ColoredBox(
+        color: Colors.black,
+        child: ErrorView(
+          message: 'No se pudo reproducir esta emisión.',
+          onRetry: () {},
+        ),
+      ),
+    );
+    await show(
+      'after',
+      PlaybackErrorBanner(
+        message: 'Se perdió la conexión con el proveedor.',
+        onRetry: () {},
+        onBack: () {},
+      ),
+    );
+  });
+}
+
+/// An unwatched episode card, hidden and (when it can be) revealed.
+void _episodeSuite(String platform, Size size, double dpr) {
+  testWidgets('$platform episode synopsis screenshots', (tester) async {
+    await _loadFonts(tester);
+    tester.view
+      ..physicalSize = size * dpr
+      ..devicePixelRatio = dpr;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: _boundary,
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.dark(),
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topCenter,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: EpisodeCard(
+                  number: 3,
+                  title: 'Sintel and the dragon',
+                  duration: '24 min',
+                  plot:
+                      'Sintel finds the dragon she has been searching for '
+                      'across the mountains and learns what it cost her. '
+                      'Back in the village, nobody believes her story, and '
+                      'she must decide whether to go back for the answer.',
+                  onToggleWatched: () {},
+                  onTap: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await _shot(tester, '$platform-10-episode-hidden', dpr);
+    final reveal = find.byKey(const Key('episode-reveal-3'));
+    if (reveal.evaluate().isNotEmpty) {
+      await tester.tap(reveal);
+      await _shot(tester, '$platform-10-episode-revealed', dpr);
+    }
+  });
+}
+
+/// The desktop navigation rail at an extended and a narrow window width.
+void _railSuite() {
+  for (final size in const [Size(1280, 800), Size(700, 800)]) {
+    testWidgets('rail screenshots at ${size.width.toInt()} px', (tester) async {
+      await _loadFonts(tester);
+      await _pump(tester, size, 1);
+      await tester.tap(find.byKey(const Key('demo')));
+      await tester.pumpAndSettle();
+      await _shot(tester, 'windows-11-rail-${size.width.toInt()}', 1);
+    });
+  }
 }
 
 void main() {
@@ -240,6 +377,11 @@ void main() {
     return;
   }
   _focusSuite();
+  _railSuite();
+  _playerErrorSuite('windows', const Size(1280, 800), 1);
+  _playerErrorSuite('android', const Size(412, 892), 2.625);
+  _episodeSuite('windows', const Size(720, 300), 1);
+  _episodeSuite('android', const Size(412, 420), 2.625);
   _suite('windows', const Size(1280, 800), 1);
   _suite('android', const Size(412, 892), 2.625);
 }

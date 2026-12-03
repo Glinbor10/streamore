@@ -151,7 +151,10 @@ class _PillItem extends StatelessWidget {
   }
 }
 
-/// Slim icon-only navigation rail for wide windows (Stremio style).
+/// Navigation rail for wide windows (Stremio style).
+///
+/// Every destination, and the sign-out action, always shows its name: beside
+/// the icon when [extended], under it otherwise.
 class IconRail extends StatelessWidget {
   /// Creates the rail.
   const new({
@@ -159,6 +162,7 @@ class IconRail extends StatelessWidget {
     required this.selectedIndex,
     required this.onSelected,
     required this.onLogout,
+    this.extended = false,
     super.key,
   });
 
@@ -174,37 +178,65 @@ class IconRail extends StatelessWidget {
   /// Called when the sign-out button is pressed.
   final VoidCallback onLogout;
 
+  /// Whether labels sit beside the icons (wide window) or under them.
+  final bool extended;
+
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 76,
+      width: extended ? 220 : 84,
       color: AppColors.surface,
       child: SafeArea(
-        child: Column(
-          children: [
-            const SizedBox(height: 16),
-            const StreamoraLogo(size: 36),
-            const SizedBox(height: 28),
-            for (var i = 0; i < items.length; i++)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: _RailButton(
-                  item: items[i],
-                  selected: i == selectedIndex,
-                  onTap: () => onSelected(i),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: extended ? 12 : 8),
+          child: Column(
+            children: [
+              const SizedBox(height: 16),
+              if (extended)
+                const Row(
+                  children: [
+                    SizedBox(width: 8),
+                    StreamoraLogo(size: 32),
+                    SizedBox(width: 10),
+                    Text(
+                      'Streamore',
+                      style: TextStyle(
+                        color: AppColors.text,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ],
+                )
+              else
+                const StreamoraLogo(size: 36),
+              const SizedBox(height: 24),
+              for (var i = 0; i < items.length; i++)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: _RailButton(
+                    key: Key('nav-${items[i].id}'),
+                    label: items[i].label,
+                    icon: i == selectedIndex
+                        ? items[i].selectedIcon
+                        : items[i].icon,
+                    selected: i == selectedIndex,
+                    extended: extended,
+                    onTap: () => onSelected(i),
+                  ),
                 ),
-              ),
-            const Spacer(),
-            Tooltip(
-              message: 'Cerrar sesión',
-              child: IconButton(
+              const Spacer(),
+              _RailButton(
                 key: const Key('logout'),
-                icon: const Icon(Icons.logout, color: AppColors.textMuted),
-                onPressed: onLogout,
+                label: 'Cerrar sesión',
+                icon: Icons.logout,
+                selected: false,
+                extended: extended,
+                onTap: onLogout,
               ),
-            ),
-            const SizedBox(height: 16),
-          ],
+              const SizedBox(height: 16),
+            ],
+          ),
         ),
       ),
     );
@@ -212,37 +244,71 @@ class IconRail extends StatelessWidget {
 }
 
 class _RailButton extends StatelessWidget {
-  const new({required this.item, required this.selected, required this.onTap});
+  const new({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.extended,
+    required this.onTap,
+    super.key,
+  });
 
-  final NavItem item;
+  final String label;
+  final IconData icon;
   final bool selected;
+  final bool extended;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: item.label,
-      child: FocusRing(
-        borderRadius: 16,
-        child: InkWell(
-          key: Key('nav-${item.id}'),
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: selected
-                  ? AppColors.accent.withValues(alpha: 0.18)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Icon(
-              selected ? item.selectedIcon : item.icon,
-              color: selected ? AppColors.accent : AppColors.textMuted,
-            ),
+    final iconWidget = Icon(
+      icon,
+      color: selected ? AppColors.accent : AppColors.textMuted,
+    );
+    final text = Text(
+      label,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      textAlign: extended ? TextAlign.start : TextAlign.center,
+      style: TextStyle(
+        // The selected label sits on the accent pill, so it uses the
+        // primary text color for contrast.
+        color: selected ? AppColors.text : AppColors.textMuted,
+        fontSize: extended ? 14 : 11,
+        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+      ),
+    );
+    return FocusRing(
+      borderRadius: 16,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          width: double.infinity,
+          constraints: BoxConstraints(minHeight: extended ? 52 : 64),
+          padding: EdgeInsets.symmetric(
+            horizontal: extended ? 16 : 4,
+            vertical: extended ? 8 : 6,
           ),
+          decoration: BoxDecoration(
+            color: selected
+                ? AppColors.accent.withValues(alpha: 0.18)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: extended
+              ? Row(
+                  children: [
+                    iconWidget,
+                    const SizedBox(width: 14),
+                    Expanded(child: text),
+                  ],
+                )
+              : Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [iconWidget, const SizedBox(height: 4), text],
+                ),
         ),
       ),
     );

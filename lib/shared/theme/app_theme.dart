@@ -102,6 +102,21 @@ abstract final class AppTheme {
               ),
             ),
       ),
+      textButtonTheme: TextButtonThemeData(
+        style:
+            TextButton.styleFrom(
+              foregroundColor: AppColors.text,
+              minimumSize: const Size(48, 48),
+              shape: const StadiumBorder(),
+              textStyle: base.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ).copyWith(
+              side: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.focused) ? _ring : null,
+              ),
+            ),
+      ),
       iconButtonTheme: IconButtonThemeData(
         style: ButtonStyle(
           side: WidgetStateProperty.resolveWith(

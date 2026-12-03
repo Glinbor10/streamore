@@ -86,6 +86,24 @@ void main() {
     expect(find.byType(FloatingPillNavBar), findsNothing);
   });
 
+  testWidgets('labels sit beside the icons from the extended breakpoint', (
+    tester,
+  ) async {
+    await pumpDemo(tester, const Size(1280, 800));
+    expect(tester.widget<IconRail>(find.byType(IconRail)).extended, isTrue);
+    expect(find.text('TV en directo'), findsOneWidget);
+    expect(find.text('Cerrar sesión'), findsOneWidget);
+  });
+
+  testWidgets('labels sit under the icons on a narrow desktop window', (
+    tester,
+  ) async {
+    await pumpDemo(tester, const Size(700, 900));
+    expect(tester.widget<IconRail>(find.byType(IconRail)).extended, isFalse);
+    expect(find.text('TV en directo'), findsOneWidget);
+    expect(find.text('Cerrar sesión'), findsOneWidget);
+  });
+
   testWidgets('series and live sections render', (tester) async {
     await pumpDemo(tester, const Size(1280, 800));
     await tester.tap(find.byKey(const Key('nav-series')));

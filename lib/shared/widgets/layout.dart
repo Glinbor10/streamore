@@ -9,6 +9,9 @@ const shellBottomPadding = 100.0;
 /// Width from which the desktop layout (navigation rail) is used.
 const desktopBreakpoint = 600.0;
 
+/// Width from which the navigation rail shows labels beside its icons.
+const railExtendedBreakpoint = 840.0;
+
 /// Section title followed by a horizontally scrolling row of cards.
 class SectionRow extends StatelessWidget {
   /// Creates a row of `itemCount` items built lazily.
