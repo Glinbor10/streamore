@@ -232,6 +232,7 @@ class IconRail extends StatelessWidget {
                 icon: Icons.logout,
                 selected: false,
                 extended: extended,
+                destructive: true,
                 onTap: onLogout,
               ),
               const SizedBox(height: 16),
@@ -250,6 +251,7 @@ class _RailButton extends StatelessWidget {
     required this.selected,
     required this.extended,
     required this.onTap,
+    this.destructive = false,
     super.key,
   });
 
@@ -259,11 +261,18 @@ class _RailButton extends StatelessWidget {
   final bool extended;
   final VoidCallback onTap;
 
+  /// Draws the button in the destructive red.
+  final bool destructive;
+
   @override
   Widget build(BuildContext context) {
     final iconWidget = Icon(
       icon,
-      color: selected ? AppColors.accent : AppColors.textMuted,
+      color: destructive
+          ? AppColors.live
+          : selected
+          ? AppColors.accent
+          : AppColors.textMuted,
     );
     final text = Text(
       label,
@@ -273,7 +282,11 @@ class _RailButton extends StatelessWidget {
       style: TextStyle(
         // The selected label sits on the accent pill, so it uses the
         // primary text color for contrast.
-        color: selected ? AppColors.text : AppColors.textMuted,
+        color: destructive
+            ? AppColors.live
+            : selected
+            ? AppColors.text
+            : AppColors.textMuted,
         fontSize: extended ? 14 : 11,
         fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
       ),

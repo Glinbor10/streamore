@@ -101,6 +101,46 @@ void main() {
     });
   }
 
+  for (final extended in [false, true]) {
+    testWidgets('the rail sign out is red (extended: $extended)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark(),
+          home: Scaffold(
+            body: Row(
+              children: [
+                IconRail(
+                  items: _items,
+                  selectedIndex: 0,
+                  extended: extended,
+                  onSelected: (_) {},
+                  onLogout: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      final icon = tester.widget<Icon>(
+        find.descendant(
+          of: find.byKey(const Key('logout')),
+          matching: find.byType(Icon),
+        ),
+      );
+      final label = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(const Key('logout')),
+          matching: find.text('Cerrar sesión'),
+        ),
+      );
+      expect(icon.color, AppColors.live);
+      expect(label.style?.color, AppColors.live);
+    });
+  }
+
   testWidgets('extended rail is wider than the compact one', (tester) async {
     Future<double> widthOf({required bool extended}) async {
       await tester.pumpWidget(
