@@ -56,6 +56,9 @@ flutter test
 ```
 Changes are specified first with OpenSpec in `openspec/changes/`.
 
+### Windows QA
+Smart App Control blocks unsigned local Windows builds. See [docs/WINDOWS_QA.md](docs/WINDOWS_QA.md) for the disposable-VM loop and the signed Store pre-production QA.
+
 ### Microsoft Store package (MSIX)
 ```
 flutter build windows --release
