@@ -8,9 +8,9 @@
 7. [x] UI: «+» opens the name dialog, folder «⋯» menu, name validation, delete confirmation with redistribution notice
 8. [x] UI: folder view with back, sort picker, year under title, move to folder, remove with undo
 9. [x] UI: per-folder empty state, error with retry, write-failure notices (tested)
-9b. [ ] Skeleton while loading (implemented, not yet seen or tested)
+9b. [x] Skeleton while loading (implemented and tested; seen briefly on the emulator at startup)
 10. [x] Widget tests for create, rename, delete, move, remove, undo and sort
-11. [ ] Deterministic screenshots: folder list, folder menu, inside a folder and sort sheet are done for both platforms; name dialog and delete confirmation are missing; check existing screenshots are unchanged
-12. [ ] Check on the Android emulator and show each screen to the owner
+11. [x] Deterministic screenshots for both platforms: folder list, menu, inside a folder, sort sheet, name dialog, delete confirmation and empty state
+12. [x] Checked on the Android emulator (grid and list, menus, sort, move, remove and undo, create, duplicate name, delete confirmation, back); owner's manual pass pending
 13. [ ] Verify `flutter analyze --fatal-infos` and `flutter test`
 14. [ ] Open PR and merge after owner confirmation
