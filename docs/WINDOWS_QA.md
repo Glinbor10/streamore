@@ -117,12 +117,17 @@ release candidates, no para cada commit.
    gh run download <run-id> -n msix-store -D "C:/Users/guill/AppData/Local/Temp/streamora-qa-vX.Y.Z"
    ```
 
-3. Confirmar que sigue sin firma (Microsoft lo firma al certificar):
+3. Confirmar identidad, versión, arquitectura y que sigue sin firma (Microsoft
+   lo firma al certificar):
 
    ```powershell
-   Get-AuthenticodeSignature "...\streamore-windows-X.Y.Z.0.msix" | Select-Object Status
-   # NotSigned
+   powershell -ExecutionPolicy Bypass -File scripts/qa/check-windows-package.ps1 `
+     -MsixPath "...\streamore-windows-X.Y.Z.0.msix" -MinimumVersion X.Y.Z
    ```
+
+   El script debe terminar con `The MSIX is ready to upload to the private
+   flight.` y código de salida 0. También imprime el SHA-256 del paquete para
+   anotarlo en la issue.
 
 ### 3.2 Publicar el paquete en un vuelo privado
 
@@ -132,7 +137,16 @@ release candidates, no para cada commit.
 4. Subir el MSIX sin firmar y enviar a certificación.
 5. Cuando Microsoft firme y publique el vuelo, instalar desde el enlace del
    vuelo o desde **Store → Library**.
-6. Comprobar versión y que la app arranca sin bloqueo de SAC.
+6. Comprobar la firma, la versión y el estado del paquete instalado:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts/qa/check-windows-package.ps1 `
+     -Installed -MinimumVersion X.Y.Z
+   ```
+
+   Debe indicar `Signature: Store`, `Status: Ok`, el publisher de Streamore y
+   terminar con código de salida 0. Después, abrir la app y confirmar que
+   arranca sin aviso de SAC/SmartScreen.
 
 Para un nuevo candidato: subir una versión superior al mismo vuelo, instalar la
 actualización y repetir el checklist. No promover el vuelo a público; la
@@ -185,3 +199,5 @@ publicar en público solo para hacer QA.
 - `docs/MICROSOFT_STORE_SUBMISSION.md`: envío y Partner Center.
 - `docs/CERTIFICATION_NOTES.md`: notas para certificación.
 - `scripts/qa/check-windows-sac.ps1`: estado de SAC.
+- `scripts/qa/check-windows-package.ps1`: valida el MSIX antes de subirlo y el
+  paquete firmado ya instalado.
