@@ -38,18 +38,18 @@
 
 ### Requisito: orden por año para sagas
 - **Given** una carpeta con películas de 2004, 2001 y 2002
-- **When** se elige «Año ↑»
+- **When** se elige «Año: antiguos primero»
 - **Then** se ven 2001, 2002, 2004, con el año bajo cada título
 
 ### Requisito: títulos sin año al final
 - **Given** una carpeta con una película sin año
-- **When** el orden es «Año ↑» o «Año ↓»
+- **When** el orden es «Año: antiguos primero» o «Año: nuevos primero»
 - **Then** esa película va la última y los empates se resuelven por título
 
 ### Requisito: orden recordado por carpeta
-- **Given** la carpeta «Saga» en «Año ↑» y «Pendientes» en «Añadido recientemente»
+- **Given** la carpeta «Saga» en «Año: antiguos primero» y «Pendientes» en «Añadido recientemente»
 - **When** se reinicia la app y se abre cada una
-- **Then** «Saga» sale en «Año ↑» y «Pendientes» en «Añadido recientemente»
+- **Then** «Saga» sale en «Año: antiguos primero» y «Pendientes» en «Añadido recientemente»
 
 ### Requisito: blob antiguo
 - **Given** un blob guardado sin el campo `sorts`

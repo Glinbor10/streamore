@@ -8,16 +8,16 @@ Rediseñar la pestaña «Mi lista»: de la fila de chips a una lista densa de ca
 
 ## Alcance
 
-1. **Lista de carpetas:** una fila por carpeta (mosaico 2×2 de pósters, nombre, «N títulos»). Películas y Series fijas arriba, las creadas por el usuario debajo con el orden que ya tienen.
+1. **Lista de carpetas:** una fila por carpeta (portada, nombre y solo el contador «N títulos»; el orden no se muestra aquí). La portada es una cuadrícula 2×2 con los 4 primeros títulos según el orden de la carpeta, con huecos oscuros si hay menos de 4 (con 1 título, una sola portada). Películas y Series fijas arriba, las creadas por el usuario debajo con el orden que ya tienen.
 2. **Vista lista / rejilla:** lista compacta en móvil y rejilla en Windows, con un botón para alternar. La elección vale mientras la app está abierta.
-3. **Botón «+»** en la cabecera: menú inferior con «Nueva carpeta».
+3. **Botón «+»** en la cabecera: abre directamente el diálogo de nueva carpeta.
 4. **Menú «⋯» por carpeta** (también pulsación larga): renombrar, mover arriba/abajo y eliminar. Eliminar pide confirmación y avisa de adónde van los títulos.
 5. **Dentro de una carpeta:** cabecera con volver, nombre y contador, y la rejilla de pósters actual.
 6. **Orden dentro de la carpeta**, recordado por carpeta:
    - Añadido recientemente (por defecto).
-   - Título A–Z.
-   - Año, de más viejo a más nuevo (sagas).
-   - Año, de más nuevo a más viejo.
+   - Título, de la A a la Z.
+   - Año: antiguos primero (sagas).
+   - Año: nuevos primero.
 7. **Año visible** bajo el título cuando el orden es por año.
 8. **Mover un título a otra carpeta** desde la propia carpeta.
 9. **Estados:** skeleton al cargar, vacío específico por carpeta, error con reintento y aviso si falla una escritura.
@@ -38,7 +38,7 @@ Cambio **aditivo** en el blob `local_library_v1`: un mapa `sorts` de `folderId` 
 ## Criterios de éxito
 
 - Con 100 carpetas la lista se recorre sin esfuerzo y cada fila dice cuántos títulos tiene.
-- Una carpeta con una saga ordenada por «Año ↑» se abre siempre en ese orden tras reiniciar la app.
+- Una carpeta con una saga ordenada por «Año: antiguos primero» se abre siempre en ese orden tras reiniciar la app.
 - Borrar una carpeta pide confirmación; quitar un título ofrece deshacer.
 - Un blob guardado antes del cambio se carga sin perder carpetas ni títulos (test de migración).
 - Misma experiencia en Android y Windows; Demo Mode funciona.

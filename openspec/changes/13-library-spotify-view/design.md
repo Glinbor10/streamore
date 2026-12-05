@@ -6,7 +6,7 @@
 
 ```
 ┌──────────────────────────────┐
-│ Mi lista                  ⊞  + │   ⊞ alterna lista / rejilla
+│ Mi lista                  ⊞  + │   ⊞ alterna; + abre «Nueva carpeta»
 │ 14 títulos · 5 carpetas        │
 ├──────────────────────────────┤
 │ ┌──┬──┐  Películas            │
@@ -18,14 +18,14 @@
 │ │▒▒│▒▒│  4 títulos         ⋯  │
 │ └──┴──┘                       │
 │ ┌──┬──┐  Saga Harry Potter    │
-│ │▒▒│▒▒│  8 títulos · Año ↑ ⋯  │
+│ │▒▒│▒▒│  8 títulos          ⋯  │
 │ └──┴──┘                       │
 └──────────────────────────────┘
 ```
 
-- Fila de 72 px: mosaico 56×56 con esquinas de 8 px, nombre en `titleMedium`, línea secundaria en gris con contador y, si el orden no es el de defecto, el orden.
+- Fila: mosaico 64×64 con esquinas de 8 px, nombre en `titleMedium` y línea secundaria en gris solo con el contador (el orden no se muestra fuera de la carpeta).
 - Las dos fijas llevan un pequeño icono de pin y no tienen «Eliminar».
-- Carpeta vacía: mosaico con icono de carpeta sobre fondo `surfaceContainer`.
+- Portada: 2×2 con los 4 primeros títulos según el orden de la carpeta; con 2 o 3, los huecos son cuadros oscuros; con 1 título, una sola portada. Carpeta vacía: icono de carpeta sobre `surfaceHigh`.
 
 ### Windows (≥ 600 px): rejilla
 
@@ -53,9 +53,9 @@ Tarjetas cuadradas con mosaico grande, nombre y contador debajo; hover con eleva
 | Clave guardada | Etiqueta | Regla |
 |---|---|---|
 | `recent` | Añadido recientemente | `addedAtMs` descendente (hoy) |
-| `title` | Título A–Z | comparación sin mayúsculas ni acentos |
-| `yearAsc` | Año ↑ | año ascendente; sin año al final; desempate por título |
-| `yearDesc` | Año ↓ | año descendente; sin año al final; desempate por título |
+| `title` | Título, de la A a la Z | comparación sin mayúsculas ni acentos |
+| `yearAsc` | Año: antiguos primero | año ascendente; sin año al final; desempate por título |
+| `yearDesc` | Año: nuevos primero | año descendente; sin año al final; desempate por título |
 
 Se reutiliza `_yearNumber` de `catalog_query.dart` (extrae `2024` de `2023-2024`). Hoy `sortEntriesByYear` solo ordena de nuevo a viejo, así que se generaliza con un parámetro de sentido. El año sale de `Movie.year` / `Series.year` del catálogo; si el catálogo aún no cargó, los títulos sin metadatos se omiten como ahora.
 
