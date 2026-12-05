@@ -69,4 +69,39 @@ void main() {
     expect(releaseYear('n/a'), isNull);
     expect(releaseYear(null), isNull);
   });
+  group('year taken from the title', () {
+    test('reads a trailing year in parentheses', () {
+      expect(yearFromTitle('Shark Warning (2024)'), 2024);
+      expect(yearFromTitle('Vitória (2025)  '), 2025);
+    });
+
+    test('ignores years that are part of the name', () {
+      expect(yearFromTitle('Blade Runner 2049'), isNull);
+      expect(yearFromTitle('2001: Odisea'), isNull);
+      expect(yearFromTitle('Sin año'), isNull);
+    });
+
+    test('libraryYear prefers the year field', () {
+      expect(libraryYear((title: 'Saga (1999)', year: '2004')), 2004);
+      expect(libraryYear((title: 'Saga (1999)', year: null)), 1999);
+      expect(libraryYear((title: 'Saga', year: '')), isNull);
+    });
+
+    test('titles without a year field are ordered by the year in the name', () {
+      const named = <int, LibraryMeta>{
+        1: (title: 'Parte dos (2004)', year: null),
+        2: (title: 'Parte uno (2001)', year: null),
+        3: (title: 'Sin año', year: null),
+      };
+      final ids = [
+        for (final i in sortLibraryItems(
+          [item(1, 1), item(2, 2), item(3, 3)],
+          LibrarySort.yearAsc,
+          (i) => named[i.id],
+        ))
+          i.id,
+      ];
+      expect(ids, [2, 1, 3]);
+    });
+  });
 }

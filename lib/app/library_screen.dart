@@ -7,7 +7,6 @@ import 'package:streamora/app/library.dart';
 import 'package:streamora/app/library_actions.dart';
 import 'package:streamora/app/library_sort_order.dart';
 import 'package:streamora/app/library_widgets.dart';
-import 'package:streamora/features/catalog/domain/catalog_query.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
@@ -689,7 +688,7 @@ class _FolderView extends StatelessWidget {
                 final type = item.kind == LibraryKind.movie
                     ? 'Película'
                     : 'Serie';
-                final year = releaseYear(meta.year);
+                final year = libraryYear(meta);
                 return GestureDetector(
                   onLongPress: () => onItemMenu(item, meta.title),
                   child: PosterCard(

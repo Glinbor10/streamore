@@ -6,6 +6,22 @@ import 'package:streamora/shared/text_normalizer.dart';
 /// Catalog data needed to order a library item.
 typedef LibraryMeta = ({String title, String? year});
 
+final _titleYear = RegExp(r'\(((?:19|20)\d{2})\)\s*$');
+
+/// Year written at the end of a title as `Name (2024)`, or null.
+///
+/// Many providers leave the year field empty and put it in the name. Only
+/// the trailing parenthesised form is read, so `Blade Runner 2049` is not
+/// taken for a year.
+int? yearFromTitle(String title) {
+  final match = _titleYear.firstMatch(title);
+  return match == null ? null : int.parse(match.group(1)!);
+}
+
+/// Release year of [meta]: the year field, or else the one in the title.
+int? libraryYear(LibraryMeta meta) =>
+    releaseYear(meta.year) ?? yearFromTitle(meta.title);
+
 /// Returns a copy of [items] ordered by [sort].
 ///
 /// The library stores only identifiers, so [metaOf] supplies the title and
@@ -37,8 +53,8 @@ List<LibraryItem> sortLibraryItems(
         return byTitle(aMeta, bMeta);
       case LibrarySort.yearAsc:
       case LibrarySort.yearDesc:
-        final aYear = releaseYear(aMeta.year);
-        final bYear = releaseYear(bMeta.year);
+        final aYear = libraryYear(aMeta);
+        final bYear = libraryYear(bMeta);
         if (aYear == null || bYear == null) {
           if (aYear == null && bYear == null) return byTitle(aMeta, bMeta);
           return aYear == null ? 1 : -1;
