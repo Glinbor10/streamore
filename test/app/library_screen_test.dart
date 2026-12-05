@@ -6,10 +6,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/app/library.dart';
 import 'package:streamora/app/library_screen.dart';
+import 'package:streamora/app/library_widgets.dart';
 import 'package:streamora/features/catalog/data/demo_catalog_repository.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
 import 'package:streamora/features/library/domain/library_repository.dart';
+import 'package:streamora/features/library/domain/library_sort.dart';
+import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 
 class _Repo implements LibraryRepository {
@@ -18,9 +21,26 @@ class _Repo implements LibraryRepository {
     LibraryFolder.defaultFor(LibraryKind.series),
   ];
   final List<LibraryItem> _items = [];
+  final Map<String, LibrarySort> _sorts = {};
+
+  /// Makes every write throw.
+  bool failWrites = false;
+
+  /// Makes the next reads throw (then clears itself).
+  int failReads = 0;
+
+  void _write() {
+    if (failWrites) throw StateError('disk full');
+  }
 
   @override
-  Future<List<LibraryItem>> all() async => List.unmodifiable(_items);
+  Future<List<LibraryItem>> all() async {
+    if (failReads > 0) {
+      failReads--;
+      throw StateError('unreadable');
+    }
+    return List.unmodifiable(_items);
+  }
 
   @override
   Future<List<LibraryFolder>> folders() async => List.unmodifiable(_folders);
@@ -30,24 +50,62 @@ class _Repo implements LibraryRepository {
       _items.any((item) => item.key == key);
 
   @override
-  Future<void> add(LibraryItem item) async => _items.add(item);
+  Future<void> add(LibraryItem item) async {
+    _write();
+    _items
+      ..removeWhere((i) => i.key == item.key)
+      ..add(item);
+  }
 
   @override
-  Future<void> remove(String key) async =>
-      _items.removeWhere((item) => item.key == key);
+  Future<void> remove(String key) async {
+    _write();
+    _items.removeWhere((item) => item.key == key);
+  }
 
   @override
-  Future<void> move(String key, String folderId) async {}
+  Future<void> move(String key, String folderId) async {
+    _write();
+    final i = _items.indexWhere((item) => item.key == key);
+    if (i < 0) return;
+    final old = _items[i];
+    _items[i] = LibraryItem(
+      key: old.key,
+      kind: old.kind,
+      id: old.id,
+      folderId: folderId,
+      addedAtMs: old.addedAtMs,
+    );
+  }
 
   @override
-  Future<void> createFolder(LibraryFolder folder) async => _folders.add(folder);
+  Future<void> createFolder(LibraryFolder folder) async {
+    _write();
+    _folders.add(folder);
+  }
 
   @override
-  Future<void> deleteFolder(String folderId) async =>
-      _folders.removeWhere((folder) => folder.id == folderId);
+  Future<void> deleteFolder(String folderId) async {
+    _write();
+    _folders.removeWhere((folder) => folder.id == folderId);
+    _sorts.remove(folderId);
+    for (var i = 0; i < _items.length; i++) {
+      final old = _items[i];
+      if (old.folderId == folderId) {
+        _items[i] = LibraryItem(
+          key: old.key,
+          kind: old.kind,
+          id: old.id,
+          folderId: LibraryFolder.defaultId(old.kind),
+          addedAtMs: old.addedAtMs,
+        );
+      }
+    }
+  }
 
   @override
   Future<void> renameFolder(String folderId, String name) async {
+    _write();
     final i = _folders.indexWhere((f) => f.id == folderId);
     if (i < 0 || _folders[i].isDefault || name.trim().isEmpty) return;
     _folders[i] = LibraryFolder(id: folderId, name: name.trim());
@@ -55,10 +113,24 @@ class _Repo implements LibraryRepository {
 
   @override
   Future<void> moveFolder(String folderId, int delta) async {
+    _write();
     final from = _folders.indexWhere((f) => f.id == folderId);
     final to = from + delta;
     if (from < 2 || to < 2 || to >= _folders.length) return;
     _folders.insert(to, _folders.removeAt(from));
+  }
+
+  @override
+  Future<Map<String, LibrarySort>> sorts() async => Map.of(_sorts);
+
+  @override
+  Future<void> setSort(String folderId, LibrarySort sort) async {
+    _write();
+    if (sort == LibrarySort.recent) {
+      _sorts.remove(folderId);
+    } else {
+      _sorts[folderId] = sort;
+    }
   }
 
   @override
@@ -68,112 +140,54 @@ class _Repo implements LibraryRepository {
       ..add(LibraryFolder.defaultFor(LibraryKind.movie))
       ..add(LibraryFolder.defaultFor(LibraryKind.series));
     _items.clear();
+    _sorts.clear();
   }
 }
 
+// Demo catalog: 1 Big Buck Bunny (2008), 2 Sintel (2010),
+// 3 Elephants Dream (2006).
+LibraryItem _movie(int id, String folderId, int addedAtMs) => LibraryItem(
+  key: LibraryItem.keyFor(LibraryKind.movie, id),
+  kind: LibraryKind.movie,
+  id: id,
+  folderId: folderId,
+  addedAtMs: addedAtMs,
+);
+
 void main() {
-  testWidgets('creates a custom folder without using a disposed controller', (
-    tester,
-  ) async {
-    final repo = _Repo();
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          libraryRepositoryProvider.overrideWithValue(repo),
-          catalogRepositoryProvider.overrideWithValue(
-            DemoCatalogRepository(
-              () => Future.value(
-                File('assets/demo/demo.json').readAsStringSync(),
-              ),
-            ),
-          ),
-        ],
-        child: const MaterialApp(home: Scaffold(body: LibraryScreen())),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('library-new-folder')));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const Key('library-folder-name')),
-      'Marvel',
-    );
-    await tester.tap(find.byKey(const Key('library-folder-save')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Marvel'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('removing a title can be undone', (tester) async {
-    final demo = DemoCatalogRepository(
-      () => Future.value(File('assets/demo/demo.json').readAsStringSync()),
-    );
-    final movie = (await demo.movies()).first;
-    final item = LibraryItem(
-      key: LibraryItem.keyFor(LibraryKind.movie, movie.id),
-      kind: LibraryKind.movie,
-      id: movie.id,
-      folderId: LibraryFolder.movies,
-      addedAtMs: 1,
-    );
-    final repo = _Repo();
-    await repo.add(item);
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          libraryRepositoryProvider.overrideWithValue(repo),
-          catalogRepositoryProvider.overrideWithValue(demo),
-        ],
-        child: const MaterialApp(home: Scaffold(body: LibraryScreen())),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(Key('library-remove-${item.key}')));
-    await tester.pumpAndSettle();
-
-    expect(await repo.contains(item.key), isFalse);
-    expect(find.text('Quitado de Mi lista'), findsOneWidget);
-
-    await tester.tap(find.text('Deshacer'));
-    await tester.pumpAndSettle();
-
-    expect(await repo.contains(item.key), isTrue);
-    expect(find.byKey(Key('library-remove-${item.key}')), findsOneWidget);
-  });
+  final demo = DemoCatalogRepository(
+    () => Future.value(File('assets/demo/demo.json').readAsStringSync()),
+  );
 
   Future<_Repo> pumpLibrary(
     WidgetTester tester, {
     List<String> folderIds = const [],
-    bool withItem = false,
+    List<LibraryItem> items = const [],
+    Map<String, LibrarySort> sorts = const {},
     ValueChanged<LibraryKind>? onExplore,
+    _Repo? repo,
+    Size? size,
   }) async {
-    final demo = DemoCatalogRepository(
-      () => Future.value(File('assets/demo/demo.json').readAsStringSync()),
-    );
-    final repo = _Repo();
-    for (final id in folderIds) {
-      await repo.createFolder(LibraryFolder(id: id, name: 'Folder $id'));
+    if (size != null) {
+      tester.view
+        ..physicalSize = size
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
     }
-    if (withItem) {
-      final movie = (await demo.movies()).first;
-      await repo.add(
-        LibraryItem(
-          key: LibraryItem.keyFor(LibraryKind.movie, movie.id),
-          kind: LibraryKind.movie,
-          id: movie.id,
-          folderId: LibraryFolder.movies,
-          addedAtMs: 1,
-        ),
-      );
+    final r = repo ?? _Repo();
+    for (final id in folderIds) {
+      await r.createFolder(LibraryFolder(id: id, name: 'Folder $id'));
+    }
+    for (final item in items) {
+      await r.add(item);
+    }
+    for (final entry in sorts.entries) {
+      await r.setSort(entry.key, entry.value);
     }
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          libraryRepositoryProvider.overrideWithValue(repo),
+          libraryRepositoryProvider.overrideWithValue(r),
           catalogRepositoryProvider.overrideWithValue(demo),
         ],
         child: MaterialApp(
@@ -182,183 +196,604 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    return repo;
+    return r;
   }
 
-  Finder folderMenu(String id) => find.descendant(
-    of: find.byKey(Key('library-folder-$id')),
-    matching: find.byIcon(Icons.more_vert),
-  );
-
-  Future<void> choose(WidgetTester tester, String key) async {
+  Future<void> tapKey(WidgetTester tester, String key) async {
     await tester.tap(find.byKey(Key(key)));
     await tester.pumpAndSettle();
   }
 
-  testWidgets('a custom folder can be renamed from its menu', (tester) async {
-    final repo = await pumpLibrary(tester, folderIds: ['a']);
+  Future<void> openMenu(WidgetTester tester, String folderId) =>
+      tapKey(tester, 'library-folder-menu-$folderId');
 
-    await tester.tap(folderMenu('a'));
-    await tester.pumpAndSettle();
-    await choose(tester, 'library-folder-rename');
-    await tester.enterText(
-      find.byKey(const Key('library-folder-name')),
-      'Cine',
-    );
-    await tester.tap(find.byKey(const Key('library-folder-save')));
-    await tester.pumpAndSettle();
+  Future<void> createFolder(WidgetTester tester, String name) async {
+    await tapKey(tester, 'library-new-folder');
+    await tester.enterText(find.byKey(const Key('library-folder-name')), name);
+    await tester.pump();
+  }
 
-    expect(find.text('Cine'), findsOneWidget);
-    expect((await repo.folders()).last.name, 'Cine');
-  });
+  List<String> posterTitles(WidgetTester tester) => [
+    for (final card in tester.widgetList<PosterCard>(find.byType(PosterCard)))
+      card.title,
+  ];
 
-  testWidgets('a custom folder moves left and right from its menu', (
-    tester,
-  ) async {
-    final repo = await pumpLibrary(tester, folderIds: ['a', 'b']);
+  group('folder list', () {
+    testWidgets('shows a counter per folder and a summary', (tester) async {
+      await pumpLibrary(
+        tester,
+        folderIds: ['a'],
+        items: [_movie(1, 'movies', 1), _movie(2, 'a', 2)],
+      );
 
-    await tester.tap(folderMenu('b'));
-    await tester.pumpAndSettle();
-    await choose(tester, 'library-folder-left');
-    expect((await repo.folders()).map((f) => f.id), [
-      'movies',
-      'series',
-      'b',
-      'a',
-    ]);
-
-    await tester.tap(folderMenu('b'));
-    await tester.pumpAndSettle();
-    await choose(tester, 'library-folder-right');
-    expect((await repo.folders()).map((f) => f.id), [
-      'movies',
-      'series',
-      'a',
-      'b',
-    ]);
-  });
-
-  testWidgets('the first folder cannot move left nor the last move right', (
-    tester,
-  ) async {
-    await pumpLibrary(tester, folderIds: ['a', 'b']);
-
-    bool enabled(String key) =>
-        tester.widget<ListTile>(find.byKey(Key(key))).enabled;
-
-    await tester.tap(folderMenu('a'));
-    await tester.pumpAndSettle();
-    expect(enabled('library-folder-left'), isFalse);
-    expect(enabled('library-folder-right'), isTrue);
-    await tester.tapAt(const Offset(1, 1));
-    await tester.pumpAndSettle();
-
-    await tester.tap(folderMenu('b'));
-    await tester.pumpAndSettle();
-    expect(enabled('library-folder-left'), isTrue);
-    expect(enabled('library-folder-right'), isFalse);
-  });
-
-  testWidgets('a custom folder can still be deleted from its menu', (
-    tester,
-  ) async {
-    final repo = await pumpLibrary(tester, folderIds: ['a']);
-
-    await tester.tap(folderMenu('a'));
-    await tester.pumpAndSettle();
-    await choose(tester, 'library-folder-delete');
-
-    expect((await repo.folders()).map((f) => f.id), ['movies', 'series']);
-  });
-
-  testWidgets('the folder options open a sheet with an icon per action', (
-    tester,
-  ) async {
-    await pumpLibrary(tester, folderIds: ['a']);
-
-    await tester.tap(folderMenu('a'));
-    await tester.pumpAndSettle();
-
-    final sheet = find.byType(BottomSheet);
-    expect(sheet, findsOneWidget);
-    expect(
-      find.descendant(of: sheet, matching: find.text('Folder a')),
-      findsOneWidget,
-    );
-    for (final entry in {
-      'library-folder-rename': Icons.edit,
-      'library-folder-left': Icons.arrow_back,
-      'library-folder-right': Icons.arrow_forward,
-      'library-folder-delete': Icons.delete,
-    }.entries) {
+      expect(find.text('2 títulos · 3 carpetas'), findsOneWidget);
       expect(
         find.descendant(
-          of: find.byKey(Key(entry.key)),
-          matching: find.byIcon(entry.value),
+          of: find.byKey(const Key('library-folder-movies')),
+          matching: find.text('1 título'),
         ),
         findsOneWidget,
-        reason: entry.key,
       );
-    }
-  });
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('library-folder-series')),
+          matching: find.text('Vacía'),
+        ),
+        findsOneWidget,
+      );
+    });
 
-  testWidgets('the remove button stays visible with a mouse connected', (
-    tester,
-  ) async {
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: const Offset(1, 1));
-    addTearDown(mouse.removePointer);
-    final repo = await pumpLibrary(tester, withItem: true);
-    final key = Key('library-remove-${(await repo.all()).first.key}');
+    testWidgets('does not show the sort order of a folder', (tester) async {
+      await pumpLibrary(
+        tester,
+        folderIds: ['a'],
+        items: [_movie(1, 'a', 1)],
+        sorts: {'a': LibrarySort.yearAsc},
+      );
 
-    expect(find.byKey(key), findsOneWidget);
-    expect(find.byType(AnimatedOpacity), findsNothing);
-  });
+      expect(find.textContaining('antiguos primero'), findsNothing);
+    });
 
-  testWidgets('the remove button sits inside the poster', (tester) async {
-    final repo = await pumpLibrary(tester, withItem: true);
-    final key = Key('library-remove-${(await repo.all()).first.key}');
-
-    final button = tester.getRect(find.byKey(key));
-    final poster = tester.getRect(find.byType(PosterCard));
-
-    expect(poster.contains(button.topLeft), isTrue);
-    expect(poster.contains(button.bottomRight - const Offset(1, 1)), isTrue);
-  });
-
-  testWidgets('an empty folder offers to explore titles', (tester) async {
-    LibraryKind? explored;
-    await pumpLibrary(tester, onExplore: (kind) => explored = kind);
-
-    expect(find.byIcon(Icons.bookmark_border), findsOneWidget);
-    await tester.tap(find.text('Explorar películas'));
-    expect(explored, LibraryKind.movie);
-
-    await tester.tap(find.byKey(const Key('library-folder-series')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Explorar series'));
-    expect(explored, LibraryKind.series);
-  });
-
-  testWidgets('a custom folder offers both movies and series', (tester) async {
-    LibraryKind? explored;
-    await pumpLibrary(
+    testWidgets('the view toggle switches between rows and tiles', (
       tester,
-      folderIds: ['a'],
-      onExplore: (kind) => explored = kind,
-    );
-    await choose(tester, 'library-folder-a');
+    ) async {
+      await pumpLibrary(tester, size: const Size(400, 800));
+      expect(find.byType(FolderRow), findsNWidgets(2));
+      expect(find.byType(FolderTile), findsNothing);
 
-    await tester.tap(find.text('Explorar series'));
-    expect(explored, LibraryKind.series);
-    await tester.tap(find.text('Explorar películas'));
-    expect(explored, LibraryKind.movie);
+      await tapKey(tester, 'library-view-toggle');
+      expect(find.byType(FolderTile), findsNWidgets(2));
+      expect(find.byType(FolderRow), findsNothing);
+
+      await tapKey(tester, 'library-view-toggle');
+      expect(find.byType(FolderRow), findsNWidgets(2));
+    });
+
+    testWidgets('the tile menu button matches the poster remove button', (
+      tester,
+    ) async {
+      await pumpLibrary(tester, size: const Size(1280, 800));
+
+      final button = find.byKey(const Key('library-folder-menu-movies'));
+      expect(button, findsOneWidget);
+      expect(
+        find.descendant(of: button, matching: find.byType(IconButton)),
+        findsNothing,
+      );
+      final dot = tester.widget<DecoratedBox>(
+        find.descendant(of: button, matching: find.byType(DecoratedBox)),
+      );
+      expect(
+        (dot.decoration as BoxDecoration).color,
+        Colors.black.withValues(alpha: 0.72),
+      );
+    });
+
+    testWidgets('wide windows start with tiles', (tester) async {
+      await pumpLibrary(tester, size: const Size(1280, 800));
+      expect(find.byType(FolderTile), findsNWidgets(2));
+    });
+
+    testWidgets('a cover follows the order of its folder', (tester) async {
+      await pumpLibrary(
+        tester,
+        folderIds: ['a'],
+        items: [_movie(1, 'a', 1), _movie(2, 'a', 2), _movie(3, 'a', 3)],
+        sorts: {'a': LibrarySort.yearAsc},
+      );
+
+      final mosaic = tester.widget<FolderMosaic>(
+        find.descendant(
+          of: find.byKey(const Key('library-folder-a')),
+          matching: find.byType(FolderMosaic),
+        ),
+      );
+      expect(mosaic.covers.map((c) => c.title), [
+        'Elephants Dream',
+        'Big Buck Bunny',
+        'Sintel',
+      ]);
+    });
+
+    testWidgets('a failed read shows an error that can be retried', (
+      tester,
+    ) async {
+      final repo = _Repo()..failReads = 1;
+      await pumpLibrary(tester, repo: repo);
+
+      expect(find.text('No se pudo cargar Mi lista.'), findsOneWidget);
+      await tester.tap(find.text('Reintentar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('No se pudo cargar Mi lista.'), findsNothing);
+      expect(find.byKey(const Key('library-folder-movies')), findsOneWidget);
+    });
   });
 
-  testWidgets('built-in folders offer only their own kind', (tester) async {
-    await pumpLibrary(tester, onExplore: (_) {});
+  group('creating folders', () {
+    testWidgets('creates a folder and opens it', (tester) async {
+      final repo = await pumpLibrary(tester);
 
-    expect(find.text('Explorar películas'), findsOneWidget);
-    expect(find.text('Explorar series'), findsNothing);
+      await createFolder(tester, 'Marvel');
+      await tapKey(tester, 'library-folder-save');
+
+      expect((await repo.folders()).last.name, 'Marvel');
+      expect(find.text('Marvel'), findsOneWidget);
+      expect(find.byKey(const Key('library-back')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('an empty name cannot be saved', (tester) async {
+      await pumpLibrary(tester);
+      await tapKey(tester, 'library-new-folder');
+
+      final save = tester.widget<FilledButton>(
+        find.byKey(const Key('library-folder-save')),
+      );
+      expect(save.onPressed, isNull);
+    });
+
+    testWidgets('a repeated name is rejected, ignoring case', (tester) async {
+      await pumpLibrary(tester);
+
+      await createFolder(tester, 'películas');
+
+      expect(
+        find.text('Ya existe una carpeta con ese nombre.'),
+        findsOneWidget,
+      );
+      final save = tester.widget<FilledButton>(
+        find.byKey(const Key('library-folder-save')),
+      );
+      expect(save.onPressed, isNull);
+    });
+
+    testWidgets('the error is not squeezed by a character counter', (
+      tester,
+    ) async {
+      await pumpLibrary(tester);
+
+      await createFolder(tester, 'películas');
+
+      expect(find.text('9/40'), findsNothing);
+      final field = tester.widget<TextField>(
+        find.byKey(const Key('library-folder-name')),
+      );
+      expect(field.decoration?.errorMaxLines, 2);
+    });
+
+    testWidgets('a failed write shows a notice and changes nothing', (
+      tester,
+    ) async {
+      final repo = _Repo();
+      await pumpLibrary(tester, repo: repo);
+      repo.failWrites = true;
+
+      await createFolder(tester, 'Marvel');
+      await tapKey(tester, 'library-folder-save');
+
+      expect(find.text('No se pudo crear la carpeta.'), findsOneWidget);
+      expect((await repo.folders()).map((f) => f.id), ['movies', 'series']);
+      expect(find.byKey(const Key('library-back')), findsNothing);
+    });
+  });
+
+  group('folder menu', () {
+    testWidgets('a custom folder can be renamed', (tester) async {
+      final repo = await pumpLibrary(tester, folderIds: ['a']);
+
+      await openMenu(tester, 'a');
+      await tapKey(tester, 'library-folder-rename');
+      await tester.enterText(
+        find.byKey(const Key('library-folder-name')),
+        'Cine',
+      );
+      await tester.pump();
+      await tapKey(tester, 'library-folder-save');
+
+      expect(find.text('Cine'), findsOneWidget);
+      expect((await repo.folders()).last.name, 'Cine');
+    });
+
+    testWidgets('renaming keeps the same name valid', (tester) async {
+      await pumpLibrary(tester, folderIds: ['a']);
+
+      await openMenu(tester, 'a');
+      await tapKey(tester, 'library-folder-rename');
+
+      final save = tester.widget<FilledButton>(
+        find.byKey(const Key('library-folder-save')),
+      );
+      expect(save.onPressed, isNotNull);
+    });
+
+    testWidgets('a custom folder moves up and down', (tester) async {
+      final repo = await pumpLibrary(tester, folderIds: ['a', 'b']);
+
+      await openMenu(tester, 'b');
+      await tapKey(tester, 'library-folder-left');
+      expect((await repo.folders()).map((f) => f.id), [
+        'movies',
+        'series',
+        'b',
+        'a',
+      ]);
+
+      await openMenu(tester, 'b');
+      await tapKey(tester, 'library-folder-right');
+      expect((await repo.folders()).map((f) => f.id), [
+        'movies',
+        'series',
+        'a',
+        'b',
+      ]);
+    });
+
+    testWidgets('the first folder cannot go up nor the last go down', (
+      tester,
+    ) async {
+      await pumpLibrary(tester, folderIds: ['a', 'b']);
+
+      bool enabled(String key) =>
+          tester.widget<ListTile>(find.byKey(Key(key))).enabled;
+
+      await openMenu(tester, 'a');
+      expect(enabled('library-folder-left'), isFalse);
+      expect(enabled('library-folder-right'), isTrue);
+      await tester.tapAt(const Offset(1, 1));
+      await tester.pumpAndSettle();
+
+      await openMenu(tester, 'b');
+      expect(enabled('library-folder-left'), isTrue);
+      expect(enabled('library-folder-right'), isFalse);
+    });
+
+    testWidgets('built-in folders can only be sorted', (tester) async {
+      await pumpLibrary(tester);
+
+      await openMenu(tester, 'movies');
+
+      expect(find.byKey(const Key('library-folder-sort')), findsOneWidget);
+      expect(find.byKey(const Key('library-folder-rename')), findsNothing);
+      expect(find.byKey(const Key('library-folder-delete')), findsNothing);
+    });
+
+    testWidgets('deleting asks first and says where the titles go', (
+      tester,
+    ) async {
+      final repo = await pumpLibrary(
+        tester,
+        folderIds: ['a'],
+        items: [_movie(1, 'a', 1), _movie(2, 'a', 2)],
+      );
+
+      await openMenu(tester, 'a');
+      await tapKey(tester, 'library-folder-delete');
+
+      expect(find.text('¿Eliminar «Folder a»?'), findsOneWidget);
+      expect(
+        find.text('Los 2 títulos volverán a Películas o Series.'),
+        findsOneWidget,
+      );
+      expect((await repo.folders()).length, 3);
+
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+      expect((await repo.folders()).length, 3);
+
+      await openMenu(tester, 'a');
+      await tapKey(tester, 'library-folder-delete');
+      await tapKey(tester, 'library-delete-confirm');
+
+      expect((await repo.folders()).map((f) => f.id), ['movies', 'series']);
+      expect((await repo.all()).every((i) => i.folderId == 'movies'), isTrue);
+    });
+
+    testWidgets('the delete button is red', (tester) async {
+      await pumpLibrary(tester, folderIds: ['a']);
+
+      await openMenu(tester, 'a');
+      await tapKey(tester, 'library-folder-delete');
+
+      final confirm = tester.widget<FilledButton>(
+        find.byKey(const Key('library-delete-confirm')),
+      );
+      expect(confirm.style?.backgroundColor?.resolve({}), AppColors.live);
+    });
+
+    testWidgets('a failed delete shows a notice', (tester) async {
+      final repo = await pumpLibrary(tester, folderIds: ['a']);
+      repo.failWrites = true;
+
+      await openMenu(tester, 'a');
+      await tapKey(tester, 'library-folder-delete');
+      await tapKey(tester, 'library-delete-confirm');
+
+      expect(find.text('No se pudo eliminar la carpeta.'), findsOneWidget);
+      expect((await repo.folders()).length, 3);
+    });
+  });
+
+  group('inside a folder', () {
+    final saga = [_movie(1, 'a', 1), _movie(2, 'a', 2), _movie(3, 'a', 3)];
+
+    testWidgets('lists titles newest saved first by default', (tester) async {
+      await pumpLibrary(tester, folderIds: ['a'], items: saga);
+      await tapKey(tester, 'library-folder-a');
+
+      expect(posterTitles(tester), [
+        'Elephants Dream',
+        'Sintel',
+        'Big Buck Bunny',
+      ]);
+    });
+
+    testWidgets('sorting by year shows the oldest first with the year', (
+      tester,
+    ) async {
+      final repo = await pumpLibrary(tester, folderIds: ['a'], items: saga);
+      await tapKey(tester, 'library-folder-a');
+
+      await tapKey(tester, 'library-sort');
+      await tapKey(tester, 'library-sort-yearAsc');
+
+      expect(posterTitles(tester), [
+        'Elephants Dream',
+        'Big Buck Bunny',
+        'Sintel',
+      ]);
+      expect(find.text('2006 · Película'), findsOneWidget);
+      expect((await repo.sorts())['a'], LibrarySort.yearAsc);
+    });
+
+    testWidgets('sorting by year, newest first', (tester) async {
+      await pumpLibrary(tester, folderIds: ['a'], items: saga);
+      await tapKey(tester, 'library-folder-a');
+
+      await tapKey(tester, 'library-sort');
+      await tapKey(tester, 'library-sort-yearDesc');
+
+      expect(posterTitles(tester), [
+        'Sintel',
+        'Big Buck Bunny',
+        'Elephants Dream',
+      ]);
+    });
+
+    testWidgets('sorting by title', (tester) async {
+      await pumpLibrary(tester, folderIds: ['a'], items: saga);
+      await tapKey(tester, 'library-folder-a');
+
+      await tapKey(tester, 'library-sort');
+      await tapKey(tester, 'library-sort-title');
+
+      expect(posterTitles(tester), [
+        'Big Buck Bunny',
+        'Elephants Dream',
+        'Sintel',
+      ]);
+    });
+
+    testWidgets('a remembered order is applied when opening the folder', (
+      tester,
+    ) async {
+      await pumpLibrary(
+        tester,
+        folderIds: ['a'],
+        items: saga,
+        sorts: {'a': LibrarySort.yearAsc},
+      );
+      await tapKey(tester, 'library-folder-a');
+
+      expect(posterTitles(tester).first, 'Elephants Dream');
+      expect(find.textContaining('Año, antiguos primero'), findsOneWidget);
+    });
+
+    testWidgets('a failed sort write shows a notice', (tester) async {
+      final repo = await pumpLibrary(tester, folderIds: ['a'], items: saga);
+      await tapKey(tester, 'library-folder-a');
+      repo.failWrites = true;
+
+      await tapKey(tester, 'library-sort');
+      await tapKey(tester, 'library-sort-title');
+
+      expect(find.text('No se pudo guardar el orden.'), findsOneWidget);
+    });
+
+    testWidgets('the back button returns to the list of folders', (
+      tester,
+    ) async {
+      await pumpLibrary(tester, folderIds: ['a'], items: saga);
+      await tapKey(tester, 'library-folder-a');
+      expect(find.byKey(const Key('library-back')), findsOneWidget);
+
+      await tapKey(tester, 'library-back');
+
+      expect(find.byKey(const Key('library-back')), findsNothing);
+      expect(find.byKey(const Key('library-folder-a')), findsOneWidget);
+    });
+
+    testWidgets('the system back button also returns to the list', (
+      tester,
+    ) async {
+      await pumpLibrary(tester, folderIds: ['a'], items: saga);
+      await tapKey(tester, 'library-folder-a');
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('library-back')), findsNothing);
+      expect(find.byKey(const Key('library-folder-a')), findsOneWidget);
+    });
+
+    testWidgets('deleting the open folder returns to the list', (tester) async {
+      await pumpLibrary(tester, folderIds: ['a'], items: saga);
+      await tapKey(tester, 'library-folder-a');
+
+      await tapKey(tester, 'library-folder-menu');
+      await tapKey(tester, 'library-folder-delete');
+      await tapKey(tester, 'library-delete-confirm');
+
+      expect(find.byKey(const Key('library-back')), findsNothing);
+      expect(find.byKey(const Key('library-folder-a')), findsNothing);
+    });
+  });
+
+  group('titles', () {
+    testWidgets('removing a title can be undone', (tester) async {
+      final item = _movie(1, LibraryFolder.movies, 1);
+      final repo = await pumpLibrary(tester, items: [item]);
+      await tapKey(tester, 'library-folder-movies');
+
+      await tapKey(tester, 'library-remove-${item.key}');
+
+      expect(await repo.contains(item.key), isFalse);
+      expect(find.text('Quitado de Mi lista'), findsOneWidget);
+
+      await tester.tap(find.text('Deshacer'));
+      await tester.pumpAndSettle();
+
+      expect(await repo.contains(item.key), isTrue);
+      expect(find.byKey(Key('library-remove-${item.key}')), findsOneWidget);
+    });
+
+    testWidgets('a failed removal shows a notice and keeps the title', (
+      tester,
+    ) async {
+      final item = _movie(1, LibraryFolder.movies, 1);
+      final repo = await pumpLibrary(tester, items: [item]);
+      await tapKey(tester, 'library-folder-movies');
+      repo.failWrites = true;
+
+      await tapKey(tester, 'library-remove-${item.key}');
+
+      expect(find.text('No se pudo quitar el título.'), findsOneWidget);
+      expect(await repo.contains(item.key), isTrue);
+    });
+
+    testWidgets('a title moves to another folder with a long press', (
+      tester,
+    ) async {
+      final item = _movie(1, LibraryFolder.movies, 1);
+      final repo = await pumpLibrary(tester, folderIds: ['a'], items: [item]);
+      await tapKey(tester, 'library-folder-movies');
+
+      await tester.longPress(find.byType(PosterCard));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('library-move-series')), findsNothing);
+      expect(find.byKey(const Key('library-move-movies')), findsNothing);
+      await tapKey(tester, 'library-move-a');
+
+      expect(
+        (await repo.all()).firstWhere((i) => i.key == item.key).folderId,
+        'a',
+      );
+      expect(find.byType(PosterCard), findsNothing);
+    });
+
+    testWidgets('the long press menu can also remove the title', (
+      tester,
+    ) async {
+      final item = _movie(1, LibraryFolder.movies, 1);
+      final repo = await pumpLibrary(tester, items: [item]);
+      await tapKey(tester, 'library-folder-movies');
+
+      await tester.longPress(find.byType(PosterCard));
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'library-item-remove');
+
+      expect(await repo.contains(item.key), isFalse);
+      expect(find.text('Deshacer'), findsOneWidget);
+    });
+
+    testWidgets('the remove button stays visible with a mouse connected', (
+      tester,
+    ) async {
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: const Offset(1, 1));
+      addTearDown(mouse.removePointer);
+      final item = _movie(1, LibraryFolder.movies, 1);
+      await pumpLibrary(tester, items: [item]);
+      await tapKey(tester, 'library-folder-movies');
+
+      expect(find.byKey(Key('library-remove-${item.key}')), findsOneWidget);
+      expect(find.byType(AnimatedOpacity), findsNothing);
+    });
+
+    testWidgets('the remove button sits inside the poster', (tester) async {
+      final item = _movie(1, LibraryFolder.movies, 1);
+      await pumpLibrary(tester, items: [item]);
+      await tapKey(tester, 'library-folder-movies');
+
+      final button = tester.getRect(
+        find.byKey(Key('library-remove-${item.key}')),
+      );
+      final poster = tester.getRect(find.byType(PosterCard));
+
+      expect(poster.contains(button.topLeft), isTrue);
+      expect(poster.contains(button.bottomRight - const Offset(1, 1)), isTrue);
+    });
+  });
+
+  group('empty folders', () {
+    testWidgets('offer to explore titles', (tester) async {
+      LibraryKind? explored;
+      await pumpLibrary(tester, onExplore: (kind) => explored = kind);
+      await tapKey(tester, 'library-folder-movies');
+
+      expect(find.byIcon(Icons.bookmark_border), findsOneWidget);
+      await tester.tap(find.text('Explorar películas'));
+      expect(explored, LibraryKind.movie);
+
+      await tapKey(tester, 'library-back');
+      await tapKey(tester, 'library-folder-series');
+      await tester.tap(find.text('Explorar series'));
+      expect(explored, LibraryKind.series);
+    });
+
+    testWidgets('a custom folder offers both movies and series', (
+      tester,
+    ) async {
+      LibraryKind? explored;
+      await pumpLibrary(
+        tester,
+        folderIds: ['a'],
+        onExplore: (kind) => explored = kind,
+      );
+      await tapKey(tester, 'library-folder-a');
+
+      await tester.tap(find.text('Explorar series'));
+      expect(explored, LibraryKind.series);
+      await tester.tap(find.text('Explorar películas'));
+      expect(explored, LibraryKind.movie);
+    });
+
+    testWidgets('built-in folders offer only their own kind', (tester) async {
+      await pumpLibrary(tester, onExplore: (_) {});
+      await tapKey(tester, 'library-folder-movies');
+
+      expect(find.text('Explorar películas'), findsOneWidget);
+      expect(find.text('Explorar series'), findsNothing);
+    });
   });
 }

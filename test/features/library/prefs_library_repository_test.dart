@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:streamora/features/library/data/prefs_library_repository.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
+import 'package:streamora/features/library/domain/library_sort.dart';
 
 void main() {
   late String? blob;
@@ -20,31 +21,26 @@ void main() {
     int id = 1,
     LibraryKind kind = LibraryKind.movie,
     String folderId = LibraryFolder.movies,
-  }) =>
-      LibraryItem(
-        key: LibraryItem.keyFor(kind, id),
-        kind: kind,
-        id: id,
-        folderId: folderId,
-        addedAtMs: 100 + id,
-      );
+  }) => LibraryItem(
+    key: LibraryItem.keyFor(kind, id),
+    kind: kind,
+    id: id,
+    folderId: folderId,
+    addedAtMs: 100 + id,
+  );
 
   test('built-in folders come first', () async {
     final folders = await repo.folders();
-    expect(
-      folders.map((f) => f.id),
-      [LibraryFolder.movies, LibraryFolder.series],
-    );
+    expect(folders.map((f) => f.id), [
+      LibraryFolder.movies,
+      LibraryFolder.series,
+    ]);
   });
 
   test('saving, replacing, moving and removing items', () async {
     await repo.add(item());
     await repo.add(
-      item(
-        id: 2,
-        kind: LibraryKind.series,
-        folderId: LibraryFolder.series,
-      ),
+      item(id: 2, kind: LibraryKind.series, folderId: LibraryFolder.series),
     );
     expect((await repo.all()).map((i) => i.key), ['series:2', 'movie:1']);
     expect(await repo.contains('movie:1'), isTrue);
@@ -70,14 +66,9 @@ void main() {
       const LibraryFolder(id: 'custom-1', name: 'Favourites'),
     );
     await repo.add(item(folderId: 'custom-1'));
-    await repo.add(
-      item(id: 3, kind: LibraryKind.series, folderId: 'custom-1'),
-    );
+    await repo.add(item(id: 3, kind: LibraryKind.series, folderId: 'custom-1'));
 
-    expect(
-      (await repo.folders()).map((f) => f.id),
-      contains('custom-1'),
-    );
+    expect((await repo.folders()).map((f) => f.id), contains('custom-1'));
     expect(
       (await repo.all()).where((i) => i.folderId == 'custom-1'),
       hasLength(2),
@@ -202,6 +193,102 @@ void main() {
       await repo.moveFolder(LibraryFolder.series, 1);
 
       expect(await order(), ['movies', 'series', 'a', 'b']);
+    });
+  });
+  group('folder sort', () {
+    test('defaults to recent for every folder', () async {
+      expect(await repo.sorts(), isEmpty);
+    });
+
+    test('is remembered per folder, including the built-in ones', () async {
+      await repo.createFolder(
+        const LibraryFolder(id: 'custom-1', name: 'Saga'),
+      );
+      await repo.setSort('custom-1', LibrarySort.yearAsc);
+      await repo.setSort(LibraryFolder.movies, LibrarySort.title);
+
+      expect(await repo.sorts(), {
+        'custom-1': LibrarySort.yearAsc,
+        LibraryFolder.movies: LibrarySort.title,
+      });
+    });
+
+    test('setting recent removes the entry', () async {
+      await repo.setSort(LibraryFolder.movies, LibrarySort.title);
+      await repo.setSort(LibraryFolder.movies, LibrarySort.recent);
+
+      expect(await repo.sorts(), isEmpty);
+    });
+
+    test('unknown folders are ignored', () async {
+      await repo.setSort('missing', LibrarySort.title);
+
+      expect(await repo.sorts(), isEmpty);
+    });
+
+    test('survives other changes', () async {
+      await repo.createFolder(
+        const LibraryFolder(id: 'custom-1', name: 'Saga'),
+      );
+      await repo.setSort('custom-1', LibrarySort.yearAsc);
+      await repo.add(item(folderId: 'custom-1'));
+      await repo.move('movie:1', LibraryFolder.movies);
+      await repo.renameFolder('custom-1', 'Saga 2');
+      await repo.remove('movie:1');
+
+      expect(await repo.sorts(), {'custom-1': LibrarySort.yearAsc});
+    });
+
+    test('deleting a folder drops its sort', () async {
+      await repo.createFolder(
+        const LibraryFolder(id: 'custom-1', name: 'Saga'),
+      );
+      await repo.setSort('custom-1', LibrarySort.yearAsc);
+      await repo.deleteFolder('custom-1');
+
+      expect(await repo.sorts(), isEmpty);
+    });
+
+    test('clearing the library drops every sort', () async {
+      await repo.setSort(LibraryFolder.movies, LibrarySort.title);
+      await repo.clear();
+
+      expect(await repo.sorts(), isEmpty);
+    });
+
+    test('a blob saved before sorts existed still loads', () async {
+      blob = jsonEncode({
+        'folders': [
+          {'id': 'custom-1', 'name': 'Saga'},
+        ],
+        'items': [
+          {
+            'key': 'movie:1',
+            'kind': 'movie',
+            'id': 1,
+            'folderId': 'custom-1',
+            'addedAtMs': 5,
+          },
+        ],
+      });
+
+      expect((await repo.folders()).map((f) => f.id), [
+        'movies',
+        'series',
+        'custom-1',
+      ]);
+      expect((await repo.all()).single.key, 'movie:1');
+      expect(await repo.sorts(), isEmpty);
+    });
+
+    test('invalid sort values are ignored', () async {
+      blob = jsonEncode({
+        'folders': <Object?>[],
+        'items': <Object?>[],
+        'sorts': {'movies': 'nonsense', 'series': 42, 'series2': 'title'},
+      });
+
+      expect(await repo.sorts(), isEmpty);
     });
   });
 }
