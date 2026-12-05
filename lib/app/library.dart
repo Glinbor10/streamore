@@ -17,5 +17,6 @@ final libraryStateProvider = FutureProvider<LibraryState>((ref) async {
   return LibraryState(
     folders: await repo.folders(),
     items: await repo.all(),
+    sorts: await repo.sorts(),
   );
 });

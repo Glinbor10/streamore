@@ -2,20 +2,28 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 import 'package:streamora/app/library.dart';
+import 'package:streamora/app/library_actions.dart';
+import 'package:streamora/app/library_sort_order.dart';
+import 'package:streamora/app/library_widgets.dart';
+import 'package:streamora/features/catalog/domain/catalog_query.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
 import 'package:streamora/features/catalog/presentation/movie_detail_screen.dart';
 import 'package:streamora/features/catalog/presentation/series_detail_screen.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
-import 'package:streamora/features/library/domain/library_repository.dart';
+import 'package:streamora/features/library/domain/library_sort.dart';
+import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/action_sheet.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 import 'package:streamora/shared/widgets/undo_snackbar.dart';
 
-/// Local library: built-in Movies and Series folders first, then user folders.
+typedef _Cover = ({String title, String? imageUrl});
+
+/// Local library: a list of folders and, inside each, its titles.
 class LibraryScreen extends ConsumerStatefulWidget {
   /// Creates the library screen. With [onExplore] an empty folder offers a
   /// way to browse titles.
@@ -29,216 +37,618 @@ class LibraryScreen extends ConsumerStatefulWidget {
 }
 
 class _LibraryScreenState extends ConsumerState<LibraryScreen> {
-  String _folderId = LibraryFolder.movies;
+  /// Folder being viewed, or null for the list of folders.
+  String? _openId;
 
-  Future<void> _createFolder(BuildContext context) async {
-    final name = await showDialog<String>(
-      context: context,
-      builder: (_) => const _FolderNameDialog(),
-    );
-    if (name == null || name.isEmpty) return;
-    try {
-      await ref
-          .read(libraryRepositoryProvider)
-          .createFolder(
-            LibraryFolder(
-              id: 'custom-${DateTime.now().microsecondsSinceEpoch}',
-              name: name,
-            ),
-          );
-    } on Object {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se pudo crear la carpeta.')),
-      );
-      return;
-    }
-    ref.invalidate(libraryStateProvider);
+  /// Grid or list of folders; null follows the window width.
+  bool? _gridOverride;
+
+  LibraryActions get _actions => ref.read(libraryActionsProvider);
+
+  void _notice(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _openFolderMenu(
-    LibraryFolder folder, {
-    required bool isFirst,
-    required bool isLast,
-  }) => showActionSheet(
-    context,
-    title: folder.name,
-    actions: [
-      SheetAction(
-        key: const Key('library-folder-rename'),
-        icon: Icons.edit,
-        label: 'Renombrar',
-        onTap: () => unawaited(_renameFolder(folder)),
-      ),
-      SheetAction(
-        key: const Key('library-folder-left'),
-        icon: Icons.arrow_back,
-        label: 'Mover a la izquierda',
-        enabled: !isFirst,
-        onTap: () =>
-            unawaited(_changeFolder((r) => r.moveFolder(folder.id, -1))),
-      ),
-      SheetAction(
-        key: const Key('library-folder-right'),
-        icon: Icons.arrow_forward,
-        label: 'Mover a la derecha',
-        enabled: !isLast,
-        onTap: () =>
-            unawaited(_changeFolder((r) => r.moveFolder(folder.id, 1))),
-      ),
-      SheetAction(
-        key: const Key('library-folder-delete'),
-        icon: Icons.delete,
-        label: 'Eliminar',
-        destructive: true,
-        onTap: () => unawaited(
-          _changeFolder((r) async {
-            await r.deleteFolder(folder.id);
-            if (mounted) setState(() => _folderId = LibraryFolder.movies);
-          }),
-        ),
-      ),
-    ],
-  );
+  Future<void> _createFolder(LibraryState state) async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) =>
+          _FolderNameDialog(existing: [for (final f in state.folders) f.name]),
+    );
+    if (name == null) return;
+    final id = await _actions.createFolder(name);
+    if (id == null) {
+      _notice('No se pudo crear la carpeta.');
+    } else if (mounted) {
+      setState(() => _openId = id);
+    }
+  }
 
-  Future<void> _renameFolder(LibraryFolder folder) async {
+  Future<void> _renameFolder(LibraryFolder folder, LibraryState state) async {
     final name = await showDialog<String>(
       context: context,
       builder: (_) => _FolderNameDialog(
         title: 'Renombrar carpeta',
         confirmLabel: 'Guardar',
         initialName: folder.name,
+        existing: [
+          for (final f in state.folders)
+            if (f.id != folder.id) f.name,
+        ],
       ),
     );
-    if (name == null || name.isEmpty) return;
-    await _changeFolder((r) => r.renameFolder(folder.id, name));
+    if (name == null) return;
+    if (!await _actions.renameFolder(folder.id, name)) {
+      _notice('No se pudo renombrar la carpeta.');
+    }
   }
 
-  Future<void> _changeFolder(
-    Future<void> Function(LibraryRepository repo) change,
-  ) async {
-    await change(ref.read(libraryRepositoryProvider));
-    ref.invalidate(libraryStateProvider);
+  Future<void> _deleteFolder(LibraryFolder folder, LibraryState state) async {
+    final count = state.inFolder(folder.id).length;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('¿Eliminar «${folder.name}»?'),
+        content: Text(
+          count == 0
+              ? 'La carpeta está vacía.'
+              : count == 1
+              ? 'El título volverá a Películas o Series.'
+              : 'Los $count títulos volverán a Películas o Series.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            key: const Key('library-delete-confirm'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.live,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    if (await _actions.deleteFolder(folder.id)) {
+      if (mounted && _openId == folder.id) setState(() => _openId = null);
+    } else {
+      _notice('No se pudo eliminar la carpeta.');
+    }
+  }
+
+  Future<void> _pickSort(LibraryFolder folder, LibrarySort current) =>
+      showActionSheet(
+        context,
+        title: 'Ordenar «${folder.name}»',
+        actions: [
+          for (final sort in LibrarySort.values)
+            SheetAction(
+              key: Key('library-sort-${sort.key}'),
+              icon: sort == current
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_unchecked,
+              label: sort.label,
+              onTap: () => unawaited(_setSort(folder.id, sort)),
+            ),
+        ],
+      );
+
+  Future<void> _setSort(String folderId, LibrarySort sort) async {
+    if (!await _actions.setSort(folderId, sort)) {
+      _notice('No se pudo guardar el orden.');
+    }
+  }
+
+  Future<void> _openFolderMenu(
+    LibraryFolder folder,
+    LibraryState state, {
+    required bool isFirstCustom,
+    required bool isLastCustom,
+  }) => showActionSheet(
+    context,
+    title: folder.name,
+    actions: [
+      SheetAction(
+        key: const Key('library-folder-sort'),
+        icon: Icons.swap_vert,
+        label: 'Ordenar por…',
+        onTap: () => unawaited(_pickSort(folder, state.sortOf(folder.id))),
+      ),
+      if (!folder.isDefault) ...[
+        SheetAction(
+          key: const Key('library-folder-rename'),
+          icon: Icons.edit_outlined,
+          label: 'Renombrar',
+          onTap: () => unawaited(_renameFolder(folder, state)),
+        ),
+        SheetAction(
+          key: const Key('library-folder-left'),
+          icon: Icons.arrow_upward,
+          label: 'Subir',
+          enabled: !isFirstCustom,
+          onTap: () => unawaited(_reorder(folder.id, -1)),
+        ),
+        SheetAction(
+          key: const Key('library-folder-right'),
+          icon: Icons.arrow_downward,
+          label: 'Bajar',
+          enabled: !isLastCustom,
+          onTap: () => unawaited(_reorder(folder.id, 1)),
+        ),
+        SheetAction(
+          key: const Key('library-folder-delete'),
+          icon: Icons.delete_outline,
+          label: 'Eliminar',
+          destructive: true,
+          onTap: () => unawaited(_deleteFolder(folder, state)),
+        ),
+      ],
+    ],
+  );
+
+  Future<void> _reorder(String folderId, int delta) async {
+    if (!await _actions.moveFolder(folderId, delta)) {
+      _notice('No se pudo mover la carpeta.');
+    }
   }
 
   Future<void> _remove(LibraryItem item) async {
-    final repo = ref.read(libraryRepositoryProvider);
     final messenger = ScaffoldMessenger.maybeOf(context);
-    await repo.remove(item.key);
-    ref.invalidate(libraryStateProvider);
+    if (!await _actions.removeItem(item.key)) {
+      _notice('No se pudo quitar el título.');
+      return;
+    }
     showUndoSnackBar(
       messenger,
       message: 'Quitado de Mi lista',
       onUndo: () async {
-        await repo.add(item);
-        ref.invalidate(libraryStateProvider);
+        await _actions.restoreItem(item);
       },
     );
   }
 
+  Future<void> _moveItem(LibraryItem item, String folderId) async {
+    if (!await _actions.moveItem(item.key, folderId)) {
+      _notice('No se pudo mover el título.');
+    }
+  }
+
+  Future<void> _openItemMenu(
+    LibraryItem item,
+    String title,
+    LibraryState state,
+  ) => showActionSheet(
+    context,
+    title: title,
+    actions: [
+      for (final folder in state.folders)
+        if (folder.id != item.folderId &&
+            (!folder.isDefault ||
+                folder.id == LibraryFolder.defaultId(item.kind)))
+          SheetAction(
+            key: Key('library-move-${folder.id}'),
+            icon: Icons.drive_file_move_outlined,
+            label: 'Mover a «${folder.name}»',
+            onTap: () => unawaited(_moveItem(item, folder.id)),
+          ),
+      SheetAction(
+        key: const Key('library-item-remove'),
+        icon: Icons.bookmark_remove_outlined,
+        label: 'Quitar de Mi lista',
+        destructive: true,
+        onTap: () => unawaited(_remove(item)),
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(libraryStateProvider).value;
-    final folders =
-        state?.folders ??
-        [
-          LibraryFolder.defaultFor(LibraryKind.movie),
-          LibraryFolder.defaultFor(LibraryKind.series),
-        ];
-    final selected = state != null && state.hasFolder(_folderId)
-        ? _folderId
-        : LibraryFolder.movies;
-    final items = state?.inFolder(selected) ?? const <LibraryItem>[];
-    final customFolders = [
-      for (final folder in folders)
-        if (!folder.isDefault) folder,
-    ];
-
     final movies = ref.watch(moviesProvider).value ?? const <Movie>[];
     final series = ref.watch(seriesListProvider).value ?? const <Series>[];
-    final movieById = <int, Movie>{for (final movie in movies) movie.id: movie};
-    final seriesById = <int, Series>{for (final show in series) show.id: show};
+    final movieById = <int, Movie>{for (final m in movies) m.id: m};
+    final seriesById = <int, Series>{for (final s in series) s.id: s};
 
-    void openItem(LibraryItem item) {
-      final movie = item.kind == LibraryKind.movie ? movieById[item.id] : null;
-      final show = item.kind == LibraryKind.series ? seriesById[item.id] : null;
-      if (movie != null) {
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => MovieDetailScreen(movie: movie),
-          ),
-        );
-      } else if (show != null) {
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => SeriesDetailScreen(series: show),
-          ),
-        );
+    LibraryMeta? metaOf(LibraryItem item) {
+      if (item.kind == LibraryKind.movie) {
+        final movie = movieById[item.id];
+        return movie == null ? null : (title: movie.title, year: movie.year);
       }
+      final show = seriesById[item.id];
+      return show == null ? null : (title: show.title, year: show.year);
     }
+
+    _Cover? coverOf(LibraryItem item) {
+      if (item.kind == LibraryKind.movie) {
+        final movie = movieById[item.id];
+        return movie == null
+            ? null
+            : (title: movie.title, imageUrl: movie.posterUrl);
+      }
+      final show = seriesById[item.id];
+      return show == null ? null : (title: show.title, imageUrl: show.coverUrl);
+    }
+
+    final async = ref.watch(libraryStateProvider);
+    return PopScope(
+      canPop: _openId == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _openId = null);
+      },
+      child: async.when(
+        loading: () => const _LoadingView(),
+        error: (_, _) => EmptyView(
+          icon: Icons.error_outline,
+          message: 'No se pudo cargar Mi lista.',
+          actionLabel: 'Reintentar',
+          onAction: () => ref.invalidate(libraryStateProvider),
+        ),
+        data: (state) {
+          final openId = _openId;
+          if (openId != null && state.hasFolder(openId)) {
+            final folder = state.folders.firstWhere((f) => f.id == openId);
+            return _FolderView(
+              folder: folder,
+              state: state,
+              metaOf: metaOf,
+              coverOf: coverOf,
+              onBack: () => setState(() => _openId = null),
+              onPickSort: () =>
+                  unawaited(_pickSort(folder, state.sortOf(folder.id))),
+              onMenu: () => unawaited(
+                _openFolderMenu(
+                  folder,
+                  state,
+                  isFirstCustom: _isFirstCustom(state, folder),
+                  isLastCustom: _isLastCustom(state, folder),
+                ),
+              ),
+              onRemove: (item) => unawaited(_remove(item)),
+              onItemMenu: (item, title) =>
+                  unawaited(_openItemMenu(item, title, state)),
+              onOpen: (item) => _openItem(item, movieById, seriesById),
+              onExplore: widget.onExplore,
+            );
+          }
+          return _FoldersView(
+            state: state,
+            coversOf: (folder) => [
+              for (final item in sortLibraryItems(
+                state.inFolder(folder.id),
+                state.sortOf(folder.id),
+                metaOf,
+              ))
+                ?coverOf(item),
+            ].take(4).toList(),
+            grid:
+                _gridOverride ??
+                MediaQuery.sizeOf(context).width >= desktopBreakpoint,
+            onToggleView: () => setState(
+              () => _gridOverride =
+                  !(_gridOverride ??
+                      MediaQuery.sizeOf(context).width >= desktopBreakpoint),
+            ),
+            onCreate: () => unawaited(_createFolder(state)),
+            onOpen: (folder) => setState(() => _openId = folder.id),
+            onMenu: (folder) => unawaited(
+              _openFolderMenu(
+                folder,
+                state,
+                isFirstCustom: _isFirstCustom(state, folder),
+                isLastCustom: _isLastCustom(state, folder),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  bool _isFirstCustom(LibraryState state, LibraryFolder folder) {
+    final custom = state.folders.where((f) => !f.isDefault);
+    return custom.isNotEmpty && custom.first.id == folder.id;
+  }
+
+  bool _isLastCustom(LibraryState state, LibraryFolder folder) {
+    final custom = state.folders.where((f) => !f.isDefault);
+    return custom.isNotEmpty && custom.last.id == folder.id;
+  }
+
+  void _openItem(
+    LibraryItem item,
+    Map<int, Movie> movieById,
+    Map<int, Series> seriesById,
+  ) {
+    final movie = item.kind == LibraryKind.movie ? movieById[item.id] : null;
+    final show = item.kind == LibraryKind.series ? seriesById[item.id] : null;
+    if (movie != null) {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => MovieDetailScreen(movie: movie),
+        ),
+      );
+    } else if (show != null) {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => SeriesDetailScreen(series: show),
+        ),
+      );
+    }
+  }
+}
+
+String _count(int n) => switch (n) {
+  0 => 'Vacía',
+  1 => '1 título',
+  _ => '$n títulos',
+};
+
+class _LoadingView extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) => Skeletonizer(
+    child: ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
+      children: [
+        const TopPad(),
+        const _Header(
+          summary: '0 títulos · 0 carpetas',
+          grid: false,
+          onToggleView: null,
+          onCreate: null,
+        ),
+        for (var i = 0; i < 5; i++)
+          FolderRow(
+            name: 'Carpeta de ejemplo',
+            subtitle: '8 títulos',
+            covers: const [],
+            onTap: () {},
+            onMenu: () {},
+          ),
+      ],
+    ),
+  );
+}
+
+class _Header extends StatelessWidget {
+  const new({
+    required this.summary,
+    required this.grid,
+    required this.onToggleView,
+    required this.onCreate,
+  });
+
+  final String summary;
+  final bool grid;
+  final VoidCallback? onToggleView;
+  final VoidCallback? onCreate;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(8, 0, 0, 8),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Mi lista',
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              Text(
+                summary,
+                style: const TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+        ),
+        IconButton(
+          key: const Key('library-view-toggle'),
+          tooltip: grid ? 'Ver como lista' : 'Ver como cuadrícula',
+          icon: Icon(grid ? Icons.view_list_outlined : Icons.grid_view),
+          onPressed: onToggleView,
+        ),
+        IconButton(
+          key: const Key('library-new-folder'),
+          tooltip: 'Nueva carpeta',
+          icon: const Icon(Icons.add),
+          onPressed: onCreate,
+        ),
+        const SizedBox(width: 8),
+      ],
+    ),
+  );
+}
+
+class _FoldersView extends StatelessWidget {
+  const new({
+    required this.state,
+    required this.coversOf,
+    required this.grid,
+    required this.onToggleView,
+    required this.onCreate,
+    required this.onOpen,
+    required this.onMenu,
+  });
+
+  final LibraryState state;
+  final List<_Cover> Function(LibraryFolder folder) coversOf;
+  final bool grid;
+  final VoidCallback onToggleView;
+  final VoidCallback onCreate;
+  final ValueChanged<LibraryFolder> onOpen;
+  final ValueChanged<LibraryFolder> onMenu;
+
+  String _subtitle(LibraryFolder folder) =>
+      _count(state.inFolder(folder.id).length);
+
+  @override
+  Widget build(BuildContext context) {
+    final folders = state.folders;
+    final customCount = folders.where((f) => !f.isDefault).length;
+    final titles = state.items.length == 1
+        ? '1 título'
+        : '${state.items.length} títulos';
+    final header = SliverToBoxAdapter(
+      child: _Header(
+        summary: customCount == 0
+            ? titles
+            : '$titles · ${folders.length} carpetas',
+        grid: grid,
+        onToggleView: onToggleView,
+        onCreate: onCreate,
+      ),
+    );
+    return CustomScrollView(
+      slivers: [
+        const SliverToBoxAdapter(child: TopPad()),
+        header,
+        if (grid)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(8, 4, 8, shellBottomPadding),
+            sliver: SliverGrid.builder(
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 220,
+                childAspectRatio: 0.74,
+              ),
+              itemCount: folders.length,
+              itemBuilder: (context, i) {
+                final folder = folders[i];
+                return FolderTile(
+                  key: Key('library-folder-${folder.id}'),
+                  name: folder.name,
+                  subtitle: _subtitle(folder),
+                  covers: coversOf(folder),
+                  pinned: folder.isDefault,
+                  menuKey: Key('library-folder-menu-${folder.id}'),
+                  onTap: () => onOpen(folder),
+                  onMenu: () => onMenu(folder),
+                );
+              },
+            ),
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, shellBottomPadding),
+            sliver: SliverList.builder(
+              itemCount: folders.length,
+              itemBuilder: (context, i) {
+                final folder = folders[i];
+                return FolderRow(
+                  key: Key('library-folder-${folder.id}'),
+                  name: folder.name,
+                  subtitle: _subtitle(folder),
+                  covers: coversOf(folder),
+                  pinned: folder.isDefault,
+                  menuKey: Key('library-folder-menu-${folder.id}'),
+                  onTap: () => onOpen(folder),
+                  onMenu: () => onMenu(folder),
+                );
+              },
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _FolderView extends StatelessWidget {
+  const new({
+    required this.folder,
+    required this.state,
+    required this.metaOf,
+    required this.coverOf,
+    required this.onBack,
+    required this.onPickSort,
+    required this.onMenu,
+    required this.onRemove,
+    required this.onItemMenu,
+    required this.onOpen,
+    required this.onExplore,
+  });
+
+  final LibraryFolder folder;
+  final LibraryState state;
+  final LibraryMeta? Function(LibraryItem item) metaOf;
+  final _Cover? Function(LibraryItem item) coverOf;
+  final VoidCallback onBack;
+  final VoidCallback onPickSort;
+  final VoidCallback onMenu;
+  final ValueChanged<LibraryItem> onRemove;
+  final void Function(LibraryItem item, String title) onItemMenu;
+  final ValueChanged<LibraryItem> onOpen;
+  final ValueChanged<LibraryKind>? onExplore;
+
+  @override
+  Widget build(BuildContext context) {
+    final sort = state.sortOf(folder.id);
+    final all = state.inFolder(folder.id);
+    final items = sortLibraryItems(all, sort, metaOf);
+    final theme = Theme.of(context);
+    final isMovies = folder.id == LibraryFolder.movies;
+    final isSeries = folder.id == LibraryFolder.series;
 
     return CustomScrollView(
       slivers: [
         const SliverToBoxAdapter(child: TopPad()),
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
             child: Row(
               children: [
-                Text(
-                  'Mi lista',
-                  style: Theme.of(context).textTheme.headlineSmall
-                      ?.copyWith(fontWeight: FontWeight.w800),
-                ),
-                const Spacer(),
                 IconButton(
-                  key: const Key('library-new-folder'),
-                  tooltip: 'Nueva carpeta',
-                  icon: const Icon(Icons.create_new_folder_outlined),
-                  onPressed: () => unawaited(_createFolder(context)),
+                  key: const Key('library-back'),
+                  tooltip: 'Volver a Mi lista',
+                  icon: const Icon(Icons.arrow_back),
+                  onPressed: onBack,
                 ),
-              ],
-            ),
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: SizedBox(
-            height: 44,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: [
-                for (final folder in folders)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: folder.isDefault
-                        ? ChoiceChip(
-                            key: Key('library-folder-${folder.id}'),
-                            label: Text(folder.name),
-                            selected: folder.id == selected,
-                            showCheckmark: false,
-                            onSelected: (_) =>
-                                setState(() => _folderId = folder.id),
-                          )
-                        : FilterChip(
-                            key: Key('library-folder-${folder.id}'),
-                            label: Text(folder.name),
-                            selected: folder.id == selected,
-                            showCheckmark: false,
-                            onSelected: (_) =>
-                                setState(() => _folderId = folder.id),
-                            deleteIcon: const Icon(Icons.more_vert, size: 18),
-                            deleteButtonTooltipMessage:
-                                'Opciones de la carpeta',
-                            onDeleted: () => unawaited(
-                              _openFolderMenu(
-                                folder,
-                                isFirst: customFolders.first.id == folder.id,
-                                isLast: customFolders.last.id == folder.id,
-                              ),
-                            ),
-                          ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        folder.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        '${_count(all.length)} · ${sort.shortLabel}',
+                        style: const TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
                   ),
+                ),
+                IconButton(
+                  key: const Key('library-sort'),
+                  tooltip: 'Ordenar',
+                  icon: const Icon(Icons.swap_vert),
+                  onPressed: onPickSort,
+                ),
+                IconButton(
+                  key: const Key('library-folder-menu'),
+                  tooltip: 'Opciones de la carpeta',
+                  icon: const Icon(Icons.more_vert),
+                  onPressed: onMenu,
+                ),
               ],
             ),
           ),
@@ -250,23 +660,17 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               icon: Icons.bookmark_border,
               message:
                   'Aún no hay nada guardado aquí. Usa «Mi lista» en un título.',
-              actionLabel: selected == LibraryFolder.series
-                  ? 'Explorar series'
-                  : 'Explorar películas',
-              onAction: widget.onExplore == null
+              actionLabel: isSeries ? 'Explorar series' : 'Explorar películas',
+              onAction: onExplore == null
                   ? null
-                  : () => widget.onExplore!(
-                      selected == LibraryFolder.series
-                          ? LibraryKind.series
-                          : LibraryKind.movie,
+                  : () => onExplore!(
+                      isSeries ? LibraryKind.series : LibraryKind.movie,
                     ),
               // A custom folder can hold both kinds, so it offers both.
               actions: [
-                if (widget.onExplore != null &&
-                    selected != LibraryFolder.movies &&
-                    selected != LibraryFolder.series)
+                if (onExplore != null && !isMovies && !isSeries)
                   OutlinedButton(
-                    onPressed: () => widget.onExplore!(LibraryKind.series),
+                    onPressed: () => onExplore!(LibraryKind.series),
                     child: const Text('Explorar series'),
                   ),
               ],
@@ -274,31 +678,31 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           )
         else
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, shellBottomPadding),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, shellBottomPadding),
             sliver: SliverGrid.builder(
               gridDelegate: posterGridDelegateFor(context),
               itemCount: items.length,
               itemBuilder: (context, index) {
                 final item = items[index];
-                final movie = item.kind == LibraryKind.movie
-                    ? movieById[item.id]
-                    : null;
-                final show = item.kind == LibraryKind.series
-                    ? seriesById[item.id]
-                    : null;
-                if (movie == null && show == null) {
-                  return const SizedBox.shrink();
-                }
-                return PosterCard(
-                  title: movie?.title ?? show!.title,
-                  imageUrl: movie?.posterUrl ?? show?.coverUrl,
-                  subtitle: item.kind == LibraryKind.movie
-                      ? 'Película'
-                      : 'Serie',
-                  onTap: () => openItem(item),
-                  onRemove: () => unawaited(_remove(item)),
-                  removeKey: Key('library-remove-${item.key}'),
-                  removeTooltip: 'Quitar de Mi lista',
+                final meta = metaOf(item);
+                if (meta == null) return const SizedBox.shrink();
+                final type = item.kind == LibraryKind.movie
+                    ? 'Película'
+                    : 'Serie';
+                final year = releaseYear(meta.year);
+                return GestureDetector(
+                  onLongPress: () => onItemMenu(item, meta.title),
+                  child: PosterCard(
+                    title: meta.title,
+                    imageUrl: coverOf(item)?.imageUrl,
+                    subtitle: sort.isByYear
+                        ? '${year ?? 'Sin año'} · $type'
+                        : type,
+                    onTap: () => onOpen(item),
+                    onRemove: () => onRemove(item),
+                    removeKey: Key('library-remove-${item.key}'),
+                    removeTooltip: 'Quitar de Mi lista',
+                  ),
                 );
               },
             ),
@@ -310,6 +714,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
 class _FolderNameDialog extends StatefulWidget {
   const new({
+    required this.existing,
     this.title = 'Nueva carpeta',
     this.confirmLabel = 'Crear',
     this.initialName = '',
@@ -318,6 +723,9 @@ class _FolderNameDialog extends StatefulWidget {
   final String title;
   final String confirmLabel;
   final String initialName;
+
+  /// Names already in use, which cannot be repeated.
+  final List<String> existing;
 
   @override
   State<_FolderNameDialog> createState() => _FolderNameDialogState();
@@ -332,24 +740,43 @@ class _FolderNameDialogState extends State<_FolderNameDialog> {
     super.dispose();
   }
 
+  String? get _error =>
+      folderNameError(_controller.text, existing: widget.existing);
+
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.title),
-    content: TextField(
-      key: const Key('library-folder-name'),
-      controller: _controller,
-      decoration: const InputDecoration(hintText: 'Nombre de la carpeta'),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Cancelar'),
+  Widget build(BuildContext context) {
+    final error = _error;
+    final untouched = _controller.text.trim().isEmpty;
+    return AlertDialog(
+      title: Text(widget.title),
+      content: TextField(
+        key: const Key('library-folder-name'),
+        controller: _controller,
+        autofocus: true,
+        maxLength: 40,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: InputDecoration(
+          hintText: 'Nombre de la carpeta',
+          errorText: untouched ? null : error,
+        ),
+        onChanged: (_) => setState(() {}),
+        onSubmitted: (_) {
+          if (error == null) Navigator.of(context).pop(_controller.text.trim());
+        },
       ),
-      FilledButton(
-        key: const Key('library-folder-save'),
-        onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
-        child: Text(widget.confirmLabel),
-      ),
-    ],
-  );
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          key: const Key('library-folder-save'),
+          onPressed: error == null
+              ? () => Navigator.of(context).pop(_controller.text.trim())
+              : null,
+          child: Text(widget.confirmLabel),
+        ),
+      ],
+    );
+  }
 }

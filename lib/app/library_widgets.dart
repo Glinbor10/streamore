@@ -1,0 +1,287 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:streamora/shared/theme/app_theme.dart';
+import 'package:streamora/shared/widgets/artwork.dart';
+import 'package:streamora/shared/widgets/focus_ring.dart';
+import 'package:streamora/shared/widgets/hover_lift.dart';
+
+/// Cover of a folder: one poster, or a 2×2 mosaic of up to four titles.
+///
+/// An empty folder shows a folder icon.
+class FolderMosaic extends StatelessWidget {
+  /// Creates a cover from [covers], in the folder order.
+  const new({required this.covers, this.radius = 10, super.key});
+
+  /// Title and poster of the first titles, in the folder's order.
+  final List<({String title, String? imageUrl})> covers;
+
+  /// Corner radius.
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget content;
+    if (covers.isEmpty) {
+      content = const ColoredBox(
+        color: AppColors.surfaceHigh,
+        child: Center(
+          child: Icon(
+            Icons.folder_outlined,
+            size: 28,
+            color: AppColors.textMuted,
+          ),
+        ),
+      );
+    } else if (covers.length == 1) {
+      content = _cover(covers.first);
+    } else {
+      content = Column(
+        children: [
+          for (var row = 0; row < 2; row++)
+            Expanded(
+              child: Row(
+                children: [
+                  for (var col = 0; col < 2; col++)
+                    Expanded(
+                      child: row * 2 + col < covers.length
+                          ? _cover(covers[row * 2 + col])
+                          : const ColoredBox(
+                              key: Key('mosaic-empty-slot'),
+                              color: AppColors.surfaceHigh,
+                              child: SizedBox.expand(),
+                            ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      );
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: AspectRatio(aspectRatio: 1, child: content),
+    );
+  }
+
+  Widget _cover(({String title, String? imageUrl}) cover) => SizedBox.expand(
+    child: Artwork(
+      title: cover.title,
+      imageUrl: cover.imageUrl,
+      showTitle: false,
+    ),
+  );
+}
+
+/// One folder as a compact row: cover, name, counter and a menu button.
+class FolderRow extends StatelessWidget {
+  /// Creates a folder row.
+  const new({
+    required this.name,
+    required this.subtitle,
+    required this.covers,
+    required this.onTap,
+    required this.onMenu,
+    this.pinned = false,
+    this.menuKey,
+    super.key,
+  });
+
+  /// Folder name.
+  final String name;
+
+  /// Secondary line, such as «8 títulos».
+  final String subtitle;
+
+  /// First covers, in the folder order.
+  final List<({String title, String? imageUrl})> covers;
+
+  /// Opens the folder.
+  final VoidCallback onTap;
+
+  /// Opens the folder menu.
+  final VoidCallback onMenu;
+
+  /// Whether this is a built-in folder (shows a pin).
+  final bool pinned;
+
+  /// Key of the menu button, for tests.
+  final Key? menuKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return FocusRing(
+      borderRadius: 12,
+      child: InkWell(
+        onTap: onTap,
+        onLongPress: onMenu,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 64,
+                height: 64,
+                child: FolderMosaic(covers: covers, radius: 8),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Row(
+                      children: [
+                        if (pinned) ...[
+                          const Icon(
+                            Icons.push_pin,
+                            size: 13,
+                            color: AppColors.accent,
+                          ),
+                          const SizedBox(width: 4),
+                        ],
+                        Flexible(
+                          child: Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColors.textMuted,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                key: menuKey,
+                tooltip: 'Opciones de la carpeta',
+                icon: const Icon(Icons.more_vert),
+                onPressed: onMenu,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One folder as a square tile for wide windows.
+class FolderTile extends StatelessWidget {
+  /// Creates a folder tile.
+  const new({
+    required this.name,
+    required this.subtitle,
+    required this.covers,
+    required this.onTap,
+    required this.onMenu,
+    this.pinned = false,
+    this.menuKey,
+    super.key,
+  });
+
+  /// Folder name.
+  final String name;
+
+  /// Secondary line, such as «8 títulos».
+  final String subtitle;
+
+  /// First covers, in the folder order.
+  final List<({String title, String? imageUrl})> covers;
+
+  /// Opens the folder.
+  final VoidCallback onTap;
+
+  /// Opens the folder menu.
+  final VoidCallback onMenu;
+
+  /// Whether this is a built-in folder (shows a pin).
+  final bool pinned;
+
+  /// Key of the menu button, for tests.
+  final Key? menuKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return HoverLift(
+      borderRadius: 14,
+      child: FocusRing(
+        borderRadius: 14,
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: onMenu,
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Stack(
+                  children: [
+                    FolderMosaic(covers: covers, radius: 12),
+                    Positioned(
+                      top: 2,
+                      right: 2,
+                      child: IconButton.filledTonal(
+                        key: menuKey,
+                        tooltip: 'Opciones de la carpeta',
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.more_vert, size: 18),
+                        onPressed: onMenu,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    if (pinned) ...[
+                      const Icon(
+                        Icons.push_pin,
+                        size: 14,
+                        color: AppColors.accent,
+                      ),
+                      const SizedBox(width: 4),
+                    ],
+                    Expanded(
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -403,25 +403,42 @@ void _gridSuite() {
 
 String _seededLibrary({required bool withItems}) => jsonEncode({
   'folders': [
-    {'id': 'custom-1', 'name': 'Favoritas'},
+    {'id': 'custom-1', 'name': 'Blender'},
     {'id': 'custom-2', 'name': 'Para el finde'},
   ],
   'items': withItems
       ? [
-          for (var id = 1; id <= 3; id++)
+          for (final (i, id) in [1, 2, 3].indexed)
+            {
+              'key': 'movie:$id',
+              'kind': 'movie',
+              'id': id,
+              'folderId': 'custom-1',
+              'addedAtMs': 10 + i,
+            },
+          for (final (i, id) in [10, 11, 12, 13, 14, 15].indexed)
             {
               'key': 'movie:$id',
               'kind': 'movie',
               'id': id,
               'folderId': 'movies',
-              'addedAtMs': id,
+              'addedAtMs': 100 + i,
+            },
+          for (final (i, id) in [500, 501].indexed)
+            {
+              'key': 'series:$id',
+              'kind': 'series',
+              'id': id,
+              'folderId': 'series',
+              'addedAtMs': 200 + i,
             },
         ]
       : <Object>[],
+  'sorts': {'custom-1': 'yearAsc'},
 });
 
-/// The library with titles (poster under the mouse, folder menu) and empty.
-void _librarySuite() {
+/// The library: folder list, a folder ordered by year, menus and empty.
+void _librarySuite(String platform, Size size, double dpr) {
   Future<void> openLibrary(
     WidgetTester tester, {
     required bool withItems,
@@ -429,8 +446,8 @@ void _librarySuite() {
     await _loadFonts(tester);
     await _pump(
       tester,
-      const Size(1280, 800),
-      1,
+      size,
+      dpr,
       library: PrefsLibraryRepository(
         reader: () => Future.value(_seededLibrary(withItems: withItems)),
         writer: (_) => Future.value(),
@@ -442,23 +459,28 @@ void _librarySuite() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('library screenshots', (tester) async {
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
-    addTearDown(mouse.removePointer);
+  testWidgets('$platform library screenshots', (tester) async {
     await openLibrary(tester, withItems: true);
-    await mouse.moveTo(tester.getCenter(find.byType(PosterCard).at(1)));
-    await tester.pump(const Duration(milliseconds: 300));
-    await _shot(tester, 'windows-13-library', 1);
+    await _shot(tester, '$platform-13-library', dpr);
 
-    await tester.tap(find.byTooltip('Opciones de la carpeta').first);
+    await tester.tap(find.byKey(const Key('library-folder-menu-custom-1')));
     await tester.pumpAndSettle();
-    await _shot(tester, 'windows-13-library-menu', 1);
+    await _shot(tester, '$platform-13-library-menu', dpr);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('library-folder-custom-1')));
+    await tester.pumpAndSettle();
+    await _shot(tester, '$platform-13-library-folder', dpr);
+
+    await tester.tap(find.byKey(const Key('library-sort')));
+    await tester.pumpAndSettle();
+    await _shot(tester, '$platform-13-library-sort', dpr);
   });
 
-  testWidgets('library empty screenshot', (tester) async {
+  testWidgets('$platform library empty screenshot', (tester) async {
     await openLibrary(tester, withItems: false);
-    await _shot(tester, 'windows-13-library-empty', 1);
+    await _shot(tester, '$platform-13-library-empty', dpr);
   });
 }
 
@@ -470,7 +492,8 @@ void main() {
   _focusSuite();
   _railSuite();
   _gridSuite();
-  _librarySuite();
+  _librarySuite('windows', const Size(1280, 800), 1);
+  _librarySuite('android', const Size(412, 892), 2.625);
   _playerErrorSuite('windows', const Size(1280, 800), 1);
   _playerErrorSuite('android', const Size(412, 892), 2.625);
   _episodeSuite('windows', const Size(720, 300), 1);
