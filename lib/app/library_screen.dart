@@ -104,6 +104,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           ),
           FilledButton(
             key: const Key('library-delete-confirm'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.live,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Eliminar'),
           ),

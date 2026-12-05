@@ -123,7 +123,7 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
           IconButton(
             key: const Key('logout'),
             tooltip: 'Cerrar sesión',
-            icon: const Icon(Icons.logout),
+            icon: const Icon(Icons.logout, color: AppColors.live),
             onPressed: () => signOut(ProviderScope.containerOf(context)),
           ),
         ],

@@ -12,6 +12,7 @@ import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
 import 'package:streamora/features/library/domain/library_repository.dart';
 import 'package:streamora/features/library/domain/library_sort.dart';
+import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 
 class _Repo implements LibraryRepository {
@@ -508,9 +509,7 @@ void main() {
       expect((await repo.all()).every((i) => i.folderId == 'movies'), isTrue);
     });
 
-    testWidgets('the delete button keeps the app button colors', (
-      tester,
-    ) async {
+    testWidgets('the delete button is red', (tester) async {
       await pumpLibrary(tester, folderIds: ['a']);
 
       await openMenu(tester, 'a');
@@ -519,7 +518,7 @@ void main() {
       final confirm = tester.widget<FilledButton>(
         find.byKey(const Key('library-delete-confirm')),
       );
-      expect(confirm.style?.backgroundColor, isNull);
+      expect(confirm.style?.backgroundColor?.resolve({}), AppColors.live);
     });
 
     testWidgets('a failed delete shows a notice', (tester) async {
