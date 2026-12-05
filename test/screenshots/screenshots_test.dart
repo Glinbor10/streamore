@@ -478,6 +478,27 @@ void _librarySuite(String platform, Size size, double dpr) {
     await _shot(tester, '$platform-13-library-sort', dpr);
   });
 
+  testWidgets('$platform library dialog screenshots', (tester) async {
+    await openLibrary(tester, withItems: true);
+
+    await tester.tap(find.byKey(const Key('library-new-folder')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('library-folder-name')),
+      'películas',
+    );
+    await tester.pumpAndSettle();
+    await _shot(tester, '$platform-13-library-name-dialog', dpr);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('library-folder-menu-custom-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('library-folder-delete')));
+    await tester.pumpAndSettle();
+    await _shot(tester, '$platform-13-library-delete-dialog', dpr);
+  });
+
   testWidgets('$platform library empty screenshot', (tester) async {
     await openLibrary(tester, withItems: false);
     await _shot(tester, '$platform-13-library-empty', dpr);
