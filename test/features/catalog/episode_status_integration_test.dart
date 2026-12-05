@@ -13,6 +13,7 @@ import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/series_detail_screen.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
 import 'package:streamora/features/library/domain/library_repository.dart';
+import 'package:streamora/features/library/domain/library_sort.dart';
 import 'package:streamora/features/player/data/prefs_progress_repository.dart';
 import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/features/player/domain/progress_repository.dart';
@@ -107,6 +108,12 @@ class _Library implements LibraryRepository {
 
   @override
   Future<void> moveFolder(String folderId, int delta) async {}
+
+  @override
+  Future<Map<String, LibrarySort>> sorts() async => const {};
+
+  @override
+  Future<void> setSort(String folderId, LibrarySort sort) async {}
 
   @override
   Future<void> clear() async {}

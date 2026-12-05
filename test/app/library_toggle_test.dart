@@ -5,6 +5,7 @@ import 'package:streamora/app/library.dart';
 import 'package:streamora/app/library_toggle.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
 import 'package:streamora/features/library/domain/library_repository.dart';
+import 'package:streamora/features/library/domain/library_sort.dart';
 
 class _FakeLibraryRepository implements LibraryRepository {
   // Keep the explicit type so the seed data shape is clear in this fake.
@@ -77,6 +78,12 @@ class _FakeLibraryRepository implements LibraryRepository {
 
   @override
   Future<void> moveFolder(String folderId, int delta) async {}
+
+  @override
+  Future<Map<String, LibrarySort>> sorts() async => const {};
+
+  @override
+  Future<void> setSort(String folderId, LibrarySort sort) async {}
 
   @override
   Future<void> clear() async => _items.clear();

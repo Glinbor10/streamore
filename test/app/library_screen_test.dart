@@ -10,6 +10,7 @@ import 'package:streamora/features/catalog/data/demo_catalog_repository.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
 import 'package:streamora/features/library/domain/library_repository.dart';
+import 'package:streamora/features/library/domain/library_sort.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 
 class _Repo implements LibraryRepository {
@@ -60,6 +61,12 @@ class _Repo implements LibraryRepository {
     if (from < 2 || to < 2 || to >= _folders.length) return;
     _folders.insert(to, _folders.removeAt(from));
   }
+
+  @override
+  Future<Map<String, LibrarySort>> sorts() async => const {};
+
+  @override
+  Future<void> setSort(String folderId, LibrarySort sort) async {}
 
   @override
   Future<void> clear() async {
