@@ -233,14 +233,11 @@ class FolderTile extends StatelessWidget {
                   children: [
                     FolderMosaic(covers: covers, radius: 12),
                     Positioned(
-                      top: 2,
-                      right: 2,
-                      child: IconButton.filledTonal(
-                        key: menuKey,
-                        tooltip: 'Opciones de la carpeta',
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.more_vert, size: 18),
-                        onPressed: onMenu,
+                      top: 0,
+                      right: 0,
+                      child: _OverlayMenuButton(
+                        buttonKey: menuKey,
+                        onTap: onMenu,
                       ),
                     ),
                   ],
@@ -284,4 +281,37 @@ class FolderTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Round button over a cover, drawn like the remove button of a poster.
+class _OverlayMenuButton extends StatelessWidget {
+  const new({required this.onTap, this.buttonKey});
+
+  final VoidCallback onTap;
+  final Key? buttonKey;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: 'Opciones de la carpeta',
+    child: InkResponse(
+      key: buttonKey,
+      onTap: onTap,
+      radius: 24,
+      child: SizedBox.square(
+        dimension: 48,
+        child: Center(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.72),
+              shape: BoxShape.circle,
+            ),
+            child: const SizedBox.square(
+              dimension: 28,
+              child: Icon(Icons.more_vert, size: 16, color: AppColors.text),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }

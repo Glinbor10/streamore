@@ -104,10 +104,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           ),
           FilledButton(
             key: const Key('library-delete-confirm'),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.live,
-              foregroundColor: Colors.white,
-            ),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Eliminar'),
           ),
@@ -755,6 +751,8 @@ class _FolderNameDialogState extends State<_FolderNameDialog> {
         maxLength: 40,
         textCapitalization: TextCapitalization.sentences,
         decoration: InputDecoration(
+          counterText: '',
+          errorMaxLines: 2,
           hintText: 'Nombre de la carpeta',
           errorText: untouched ? null : error,
         ),

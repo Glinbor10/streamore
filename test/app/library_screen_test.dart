@@ -268,6 +268,26 @@ void main() {
       expect(find.byType(FolderRow), findsNWidgets(2));
     });
 
+    testWidgets('the tile menu button matches the poster remove button', (
+      tester,
+    ) async {
+      await pumpLibrary(tester, size: const Size(1280, 800));
+
+      final button = find.byKey(const Key('library-folder-menu-movies'));
+      expect(button, findsOneWidget);
+      expect(
+        find.descendant(of: button, matching: find.byType(IconButton)),
+        findsNothing,
+      );
+      final dot = tester.widget<DecoratedBox>(
+        find.descendant(of: button, matching: find.byType(DecoratedBox)),
+      );
+      expect(
+        (dot.decoration as BoxDecoration).color,
+        Colors.black.withValues(alpha: 0.72),
+      );
+    });
+
     testWidgets('wide windows start with tiles', (tester) async {
       await pumpLibrary(tester, size: const Size(1280, 800));
       expect(find.byType(FolderTile), findsNWidgets(2));
@@ -345,6 +365,20 @@ void main() {
         find.byKey(const Key('library-folder-save')),
       );
       expect(save.onPressed, isNull);
+    });
+
+    testWidgets('the error is not squeezed by a character counter', (
+      tester,
+    ) async {
+      await pumpLibrary(tester);
+
+      await createFolder(tester, 'películas');
+
+      expect(find.text('9/40'), findsNothing);
+      final field = tester.widget<TextField>(
+        find.byKey(const Key('library-folder-name')),
+      );
+      expect(field.decoration?.errorMaxLines, 2);
     });
 
     testWidgets('a failed write shows a notice and changes nothing', (
@@ -472,6 +506,20 @@ void main() {
 
       expect((await repo.folders()).map((f) => f.id), ['movies', 'series']);
       expect((await repo.all()).every((i) => i.folderId == 'movies'), isTrue);
+    });
+
+    testWidgets('the delete button keeps the app button colors', (
+      tester,
+    ) async {
+      await pumpLibrary(tester, folderIds: ['a']);
+
+      await openMenu(tester, 'a');
+      await tapKey(tester, 'library-folder-delete');
+
+      final confirm = tester.widget<FilledButton>(
+        find.byKey(const Key('library-delete-confirm')),
+      );
+      expect(confirm.style?.backgroundColor, isNull);
     });
 
     testWidgets('a failed delete shows a notice', (tester) async {
