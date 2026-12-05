@@ -158,7 +158,14 @@ publicar en público solo para hacer QA.
 ### 3.3 Límites
 
 - La certificación puede tardar horas.
-- El número de versión del paquete debe subir en cada iteración.
+- El número de versión del paquete debe subir en cada iteración **y ser mayor
+  que la versión pública ya instalada**: si Store tiene `0.7.10.0`, el primer
+  candidato del vuelo debe ser `0.7.11.0` o superior; con una versión menor la
+  Store no ofrece la actualización del vuelo.
+- Para que el vuelo sirva de release candidate, crear el tag del siguiente
+  release (`vX.Y.Z`), usar su artifact `msix-store` en el vuelo y, tras la QA,
+  enviar ese mismo paquete como submission pública. No reutilizar el MSIX de
+  una versión ya publicada.
 - La identidad, el publisher y el PFN no cambian.
 
 ---
