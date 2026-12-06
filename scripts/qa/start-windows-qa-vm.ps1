@@ -40,6 +40,8 @@ param(
     [int]$VmServicePort = 8182,
     [int]$BootTimeoutSeconds = 300,
     [int]$AppTimeoutSeconds = 1800,
+    [int]$GuestWidth = 1920,
+    [int]$GuestHeight = 1080,
     [switch]$Stop
 )
 
@@ -123,6 +125,12 @@ if ($state -ne 'running') {
     }
 }
 
+# A VM left running headless has no window; attach one so the app is visible.
+if ((Get-VmValue 'SessionName') -eq 'headless') {
+    Write-Host 'The VM is running without a window; opening it...'
+    & $vbox startvm $VmName --type separate | Out-Null
+}
+
 Write-Host 'Waiting for Guest Additions...'
 $deadline = (Get-Date).AddSeconds($BootTimeoutSeconds)
 do {
@@ -133,6 +141,11 @@ do {
     }
     Start-Sleep -Seconds 5
 } while ($true)
+
+# The display is rendered by software (3D acceleration is off), so a maximised
+# window on a 4K host makes the guest crawl. Pin a 1080p guest resolution.
+& $vbox setextradata $VmName 'GUI/AutoresizeGuest' false | Out-Null
+& $vbox controlvm $VmName setvideomodehint $GuestWidth $GuestHeight 32 2>$null | Out-Null
 
 $forwarding = & $vbox showvminfo $VmName --machinereadable 2>$null |
     Where-Object { $_ -like 'Forwarding*=*' -and $_ -match 'vmservice' }
@@ -186,31 +199,70 @@ if ($Stop) {
 }
 
 Write-Host "Running Streamore in the VM ($Mode)..."
-& $vbox guestcontrol $VmName @guestArgs
-$guestExit = $LASTEXITCODE
-
 if ($Stop) {
-    if ($guestExit -ne 0) { throw "Guest stop command failed with exit code $guestExit" }
+    & $vbox guestcontrol $VmName @guestArgs
+    if ($LASTEXITCODE -ne 0) { throw "Guest stop command failed with exit code $LASTEXITCODE" }
     Write-Host 'Streamore QA processes stopped.'
     exit 0
 }
 
-if ($guestExit -ne 0) {
-    throw "The guest runner failed with exit code $guestExit. See C:\qa\flutter-run.log in the VM."
+# `guestcontrol run` can stay blocked after the guest script has finished, which
+# would keep the VS Code preLaunchTask open forever. Start the runner without
+# waiting and watch the results from the host instead.
+& $vbox guestcontrol $VmName run --exe 'C:\Windows\System32\cmd.exe' `
+    "--username=$GuestUser" "--passwordfile=$passwordFile" --wait-stdout --timeout 20000 -- `
+    cmd.exe /c 'del /q C:\qa\ready.txt C:\qa\failed.txt 2>nul' | Out-Null
+$startArgs = @($guestArgs | Where-Object { $_ -notin '--wait-stdout', '--wait-stderr' })
+$startArgs[0] = 'start'
+& $vbox guestcontrol $VmName @startArgs | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'Could not start the guest runner.' }
+
+function Get-VmServiceStatus {
+    # Any HTTP answer from the VM service counts, a redirect included.
+    try {
+        $request = [Net.HttpWebRequest]::Create("http://127.0.0.1:$VmServicePort/")
+        $request.AllowAutoRedirect = $false
+        $request.Timeout = 3000
+        $response = $request.GetResponse()
+        $response.Close()
+        return $true
+    } catch [Net.WebException] {
+        return ($null -ne $_.Exception.Response)
+    } catch {
+        return $false
+    }
 }
 
-if ($Mode -eq 'Debug') {
-    Write-Host "Waiting for the forwarded VM service on 127.0.0.1:$VmServicePort..."
-    $deadline = (Get-Date).AddSeconds($AppTimeoutSeconds)
-    while ((Get-Date) -lt $deadline) {
-        if (Test-TcpPort $VmServicePort) {
+function Get-GuestState {
+    # The guest runner leaves C:\qa\ready.txt or C:\qa\failed.txt behind. The old
+    # instance may still answer on the VM service port, so HTTP alone is not proof.
+    $out = & $vbox guestcontrol $VmName run --exe 'C:\Windows\System32\cmd.exe' `
+        "--username=$GuestUser" "--passwordfile=$passwordFile" --wait-stdout --timeout 20000 -- `
+        cmd.exe /c 'if exist C:\qa\failed.txt (type C:\qa\flutter-run.log & type C:\qa\flutter-run.err.log & echo QA_FAILED) else if exist C:\qa\ready.txt (echo QA_READY)' 2>$null
+    $text = $out -join "`n"
+    if ($text -match 'QA_FAILED') { return @{ State = 'failed'; Text = $text } }
+    if ($text -match 'QA_READY') { return @{ State = 'ready'; Text = $text } }
+    return @{ State = 'pending'; Text = $text }
+}
+
+Write-Host 'Waiting for the app to start in the VM (the first build takes a few minutes)...'
+$deadline = (Get-Date).AddSeconds($AppTimeoutSeconds)
+while ((Get-Date) -lt $deadline) {
+    $guest = Get-GuestState
+    if ($guest.State -eq 'failed') {
+        Write-Host $guest.Text
+        throw 'The guest runner failed; see the log tail above and flutter-run.log in C:\qa inside the VM.'
+    }
+    if ($guest.State -eq 'ready') {
+        if ($Mode -eq 'Release') {
+            Write-Host 'Release build started in the VM.'
+            exit 0
+        }
+        if (Get-VmServiceStatus) {
             Write-Host "Ready: attach your debugger to http://127.0.0.1:$VmServicePort/"
             exit 0
         }
-        Start-Sleep -Seconds 2
     }
-    throw "The VM service did not answer on 127.0.0.1:$VmServicePort."
+    Start-Sleep -Seconds 5
 }
-
-Write-Host 'Release build started in the VM.'
-exit 0
+throw "The VM service did not answer on 127.0.0.1:$VmServicePort within $AppTimeoutSeconds seconds."
