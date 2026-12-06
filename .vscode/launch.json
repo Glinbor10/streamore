@@ -2,12 +2,20 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Streamore Windows (Debug)",
+      "name": "Streamore Windows local (blocked by Smart App Control)",
       "type": "dart",
       "request": "launch",
       "program": "${workspaceFolder}/lib/main.dart",
       "deviceId": "windows",
       "flutterMode": "debug"
+    },
+    {
+      "name": "Streamore Windows QA VM (Debug)",
+      "type": "dart",
+      "request": "attach",
+      "vmServiceUri": "http://127.0.0.1:8182/",
+      "preLaunchTask": "Start Windows QA VM",
+      "postDebugTask": "Stop Windows QA App"
     },
     {
       "name": "Streamore Android (Debug)",
