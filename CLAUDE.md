@@ -12,6 +12,7 @@ Android emulator run (the flag works around black video on emulators):
 ```
 flutter run -d emulator-5554 --dart-define=STREAMORA_ANDROID_EMULATOR=true
 ```
+Windows QA: see `docs/WINDOWS_QA.md`. Smart App Control blocks unsigned local builds; do not turn it off on the host.
 
 ## Layout
 - `lib/features/<feature>/{domain,data,presentation}` for `auth`, `catalog`, `library`, `player`.

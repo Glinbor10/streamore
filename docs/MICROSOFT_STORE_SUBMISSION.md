@@ -314,7 +314,7 @@ Los botones de episodios indican a qué episodio vas y se ocultan al reproducir.
 |---|---|---|
 | *"La URL de privacidad no es una URL válida"* | Partner Center rechaza `raw.githubusercontent.com` (`text/plain`); además había un espacio delante. | Usar `https://github.com/Glinbor10/streamore/blob/main/docs/PRIVACY.md` (`text/html`), sin espacios. |
 | Captura rechazada por tamaño | El test genera 1280 × 800. | Copia local del test con `Size(1366, 768)`. |
-| `flutter run -d windows` falla con *"An Application Control policy…"* | Smart App Control está `On`; el `.exe`/`setup.exe` sin firmar se bloquea. | **No desactivar SAC.** Hacer el QA de Windows con la app firmada desde la Store. |
+| `flutter run -d windows` falla con *"An Application Control policy…"* | Smart App Control está `On`; el `.exe`/`setup.exe` sin firmar se bloquea. | **No desactivar SAC.** Seguir `docs/WINDOWS_QA.md`: VM desechable para el día a día y paquete firmado de Store para preproducción. |
 | Login 403 con el proveedor | El servidor bloqueaba el User-Agent `IPTVSmartersPlayer`. | User-Agent `okhttp/4.12.0` en `lib/shared/user_agent_client.dart` (PR #27). |
 | Campo de `runFullTrust` demasiado corto | El texto completo se cortaba en "configures". | Usar la versión corta del §4. |
 | IARC pide preguntas nuevas | Cuestionario actualizado a 10.4. | Responder el bloque *Contenido en línea*; "descargado = No" y "en línea = Sí" no se contradicen. |
