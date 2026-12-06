@@ -60,7 +60,7 @@ class DownloadButton extends ConsumerWidget {
         case DownloadStatus.queued || DownloadStatus.downloading:
           await manager.remove(fresh.key);
         case DownloadStatus.completed:
-          if (await _confirmDelete(context) && context.mounted) {
+          if (await confirmDeleteDownload(context) && context.mounted) {
             await manager.remove(fresh.key);
           }
       }
@@ -108,7 +108,7 @@ class _Progress extends StatelessWidget {
 }
 
 /// Asks whether to delete a finished download.
-Future<bool> _confirmDelete(BuildContext context) async {
+Future<bool> confirmDeleteDownload(BuildContext context) async {
   final delete = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(

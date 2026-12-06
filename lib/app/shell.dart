@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/app/continue_watching.dart';
+import 'package:streamora/app/downloads_screen.dart';
 import 'package:streamora/app/library_screen.dart';
 import 'package:streamora/app/session_cleanup.dart';
 import 'package:streamora/features/catalog/presentation/live_screen.dart';
@@ -52,6 +53,12 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
       icon: Icons.bookmark_border,
       selectedIcon: Icons.bookmark,
     ),
+    NavItem(
+      id: 'downloads',
+      label: 'Descargas',
+      icon: Icons.download_outlined,
+      selectedIcon: Icons.download,
+    ),
   ];
 
   List<Widget> get _screens => [
@@ -63,6 +70,7 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
     LibraryScreen(
       onExplore: (kind) => _select(kind == LibraryKind.series ? 2 : 1),
     ),
+    const DownloadsScreen(),
   ];
 
   void _select(int i) => setState(() {

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:streamora/app/downloads.dart';
 import 'package:streamora/app/library.dart';
 import 'package:streamora/app/session_cleanup.dart';
 import 'package:streamora/app/shell.dart';
@@ -18,6 +19,7 @@ import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/nav.dart';
 
 import '../features/auth/fakes.dart';
+import 'download_fakes.dart';
 
 Future<void> pumpDemo(WidgetTester tester, Size size) async {
   tester.view
@@ -28,6 +30,7 @@ Future<void> pumpDemo(WidgetTester tester, Size size) async {
     ProviderScope(
       overrides: [
         imageCacheClearerProvider.overrideWithValue(() async {}),
+        downloadManagerProvider.overrideWithValue(FakeDownloads().manager),
         progressRepositoryProvider.overrideWithValue(
           PrefsProgressRepository(
             reader: Future.value,
@@ -130,6 +133,19 @@ void main() {
     expect(find.byType(ChannelCard), findsWidgets);
     expect(tester.takeException(), isNull);
   });
+
+  for (final size in const [Size(1280, 800), Size(360, 800)]) {
+    testWidgets('downloads tab is reachable at ${size.width.toInt()} px', (
+      tester,
+    ) async {
+      await pumpDemo(tester, size);
+      await tester.tap(find.byKey(const Key('nav-downloads')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Aún no has descargado nada.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('library tab lists the built-in folders', (tester) async {
     await pumpDemo(tester, const Size(1280, 800));
