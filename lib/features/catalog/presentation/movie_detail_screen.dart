@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:streamora/app/download_button.dart';
+import 'package:streamora/app/downloads.dart';
 import 'package:streamora/app/library_toggle.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/domain/media_labels.dart';
@@ -90,6 +92,12 @@ class MovieDetailScreen extends ConsumerWidget {
                       label: const Text('Reproducir'),
                     ),
                     LibraryToggleButton(kind: LibraryKind.movie, id: movie.id),
+                    // Icon only on phones, so the three actions share a row.
+                    DownloadButton(
+                      item: downloadItemOfMovie(movie),
+                      compact: !isWide,
+                      outlined: true,
+                    ),
                   ],
                 ),
                 if (plot != null) ...[
