@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:streamora/app/downloads.dart';
 import 'package:streamora/app/library.dart';
 import 'package:streamora/app/watched.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
@@ -13,7 +14,8 @@ final imageCacheClearerProvider = Provider<Future<void> Function()>(
 /// Signs out and removes per-account local data.
 ///
 /// Credentials are removed first and any failure there aborts the cleanup
-/// (fails closed). Clearing progress and artwork is best effort afterwards.
+/// (fails closed). Clearing progress, downloads and artwork is best effort
+/// afterwards.
 /// Takes a container because the calling widget is gone once the session ends.
 Future<void> signOut(ProviderContainer container) async {
   await container.read(authControllerProvider.notifier).logout();
@@ -33,6 +35,11 @@ Future<void> signOut(ProviderContainer container) async {
     // Best effort: credentials are already gone.
   }
   try {
+    await container.read(downloadManagerProvider).clear();
+  } on Object {
+    // Best effort: credentials are already gone.
+  }
+  try {
     await container.read(imageCacheClearerProvider)();
   } on Object {
     // Best effort.
@@ -40,5 +47,6 @@ Future<void> signOut(ProviderContainer container) async {
   container
     ..invalidate(continueWatchingProvider)
     ..invalidate(watchedKeysProvider)
-    ..invalidate(libraryStateProvider);
+    ..invalidate(libraryStateProvider)
+    ..invalidate(downloadsProvider);
 }

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:streamora/app/downloads.dart';
 import 'package:streamora/app/library.dart';
 import 'package:streamora/app/session_cleanup.dart';
 import 'package:streamora/app/watched.dart';
@@ -7,6 +8,7 @@ import 'package:streamora/features/auth/data/xtream_auth_repository.dart';
 import 'package:streamora/features/auth/domain/credential_store.dart';
 import 'package:streamora/features/auth/domain/credentials.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
+import 'package:streamora/features/downloads/domain/download_item.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
 import 'package:streamora/features/library/domain/library_repository.dart';
 import 'package:streamora/features/library/domain/library_sort.dart';
@@ -16,6 +18,7 @@ import 'package:streamora/features/player/domain/watched_repository.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
 
 import '../features/auth/fakes.dart';
+import 'download_fakes.dart';
 
 class _ThrowingStore implements CredentialStore {
   @override
@@ -130,12 +133,26 @@ void main() {
   late _FakeWatchedRepository watched;
   late _FakeLibraryRepository library;
   late int cacheClears;
+  late FakeDownloads downloads;
 
   setUp(() async {
     blob = null;
     watched = _FakeWatchedRepository();
     library = _FakeLibraryRepository();
     cacheClears = 0;
+    downloads = FakeDownloads();
+    await downloads.manager.init();
+    await downloads.manager.enqueue(
+      const DownloadItem(
+        kind: PlaybackKind.movie,
+        id: 1,
+        title: 'Sintel',
+        extension: 'mp4',
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+    downloads.engine.gates.single.complete();
+    await Future<void>.delayed(Duration.zero);
     progress = PrefsProgressRepository(
       reader: () async => blob,
       writer: (v) async => blob = v,
@@ -152,6 +169,7 @@ void main() {
         progressRepositoryProvider.overrideWithValue(progress),
         watchedRepositoryProvider.overrideWithValue(watched),
         libraryRepositoryProvider.overrideWithValue(library),
+        downloadManagerProvider.overrideWithValue(downloads.manager),
         imageCacheClearerProvider.overrideWithValue(() async => cacheClears++),
       ],
     );
@@ -162,26 +180,30 @@ void main() {
   test(
     'sign out removes credentials, progress, library, markers and artwork',
     () async {
-    final store = FakeCredentialStore()
-      ..stored = const Credentials(
-        server: 'http://fake.test',
-        username: 'user',
-        password: 'pass',
-      );
-    final container = containerWith(store);
-    await container.read(authControllerProvider.future);
+      final store = FakeCredentialStore()
+        ..stored = const Credentials(
+          server: 'http://fake.test',
+          username: 'user',
+          password: 'pass',
+        );
+      final container = containerWith(store);
+      await container.read(authControllerProvider.future);
 
-    await signOut(container);
+      await signOut(container);
 
-    expect(store.stored, isNull);
-    expect(await progress.all(), isEmpty);
-    expect(await watched.all(), isEmpty);
-    expect(watched.clears, 1);
-    expect(await library.all(), isEmpty);
-    expect(library.clears, 1);
-    expect(cacheClears, 1);
-    expect(container.read(authControllerProvider).value, isNull);
-  });
+      expect(store.stored, isNull);
+      expect(await progress.all(), isEmpty);
+      expect(await watched.all(), isEmpty);
+      expect(watched.clears, 1);
+      expect(await library.all(), isEmpty);
+      expect(library.clears, 1);
+      expect(cacheClears, 1);
+      expect(downloads.manager.items, isEmpty);
+      expect(downloads.storage.files, isEmpty);
+      expect(downloads.repository.stored, isEmpty);
+      expect(container.read(authControllerProvider).value, isNull);
+    },
+  );
 
   test(
     'a failing credential delete aborts the cleanup (fails closed)',
@@ -197,6 +219,7 @@ void main() {
       expect(await library.all(), isNotEmpty);
       expect(library.clears, 0);
       expect(cacheClears, 0);
+      expect(downloads.storage.files, isNotEmpty);
     },
   );
 }
