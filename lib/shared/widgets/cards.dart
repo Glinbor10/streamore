@@ -203,6 +203,7 @@ class EpisodeCard extends StatefulWidget {
     this.status = EpisodeStatus.unwatched,
     this.progress,
     this.onToggleWatched,
+    this.trailing,
     super.key,
   });
 
@@ -230,6 +231,9 @@ class EpisodeCard extends StatefulWidget {
   /// Called when the watched marker is toggled.
   final VoidCallback? onToggleWatched;
 
+  /// Extra action shown beside the watched marker, such as a download button.
+  final Widget? trailing;
+
   /// Called when tapped.
   final VoidCallback onTap;
 
@@ -253,6 +257,7 @@ class _EpisodeCardState extends State<EpisodeCard> {
       :status,
       :progress,
       :onToggleWatched,
+      :trailing,
       :onTap,
     ) = widget;
     final showSynopsisBelow = _revealed && plot != null;
@@ -363,7 +368,9 @@ class _EpisodeCardState extends State<EpisodeCard> {
                                   ),
                                 ),
                               ],
-                              if (onToggleWatched != null || plot != null)
+                              if (onToggleWatched != null ||
+                                  plot != null ||
+                                  trailing != null)
                                 Row(
                                   children: [
                                     if (plot != null)
@@ -411,6 +418,7 @@ class _EpisodeCardState extends State<EpisodeCard> {
                                         ),
                                       ),
                                     if (plot == null) const Spacer(),
+                                    ?trailing,
                                     if (onToggleWatched != null)
                                       IconButton(
                                         key: Key('episode-watched-$number'),

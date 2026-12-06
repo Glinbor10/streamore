@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:streamora/features/catalog/domain/catalog_repository.dart';
+import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/downloads/data/file_download_storage.dart';
 import 'package:streamora/features/downloads/data/http_download_engine.dart';
@@ -36,6 +37,26 @@ DownloadItem? downloadItemOf(PlaybackTarget target) {
     extension: downloadExtension(target.url),
   );
 }
+
+/// The item to download for [movie].
+DownloadItem downloadItemOfMovie(Movie movie) => DownloadItem(
+  kind: PlaybackKind.movie,
+  id: movie.id,
+  title: movie.title,
+  subtitle: movie.year,
+  extension: movie.extension,
+);
+
+/// The item to download for [episode] of [series].
+DownloadItem downloadItemOfEpisode(Series series, Episode episode) =>
+    DownloadItem(
+      kind: PlaybackKind.episode,
+      id: episode.id,
+      title: series.title,
+      subtitle: 'T${episode.season} E${episode.number} · ${episode.title}',
+      seriesId: series.id,
+      extension: episode.extension,
+    );
 
 /// Asks [repo] for the source URL of [item], or null if it is not there any
 /// more. Never log the result: it can embed credentials.
@@ -79,7 +100,11 @@ final downloadManagerProvider = Provider<DownloadManager>((ref) {
         resolveDownloadUrl(ref.read(catalogRepositoryProvider), item),
   );
   ref.onDispose(() => unawaited(manager.dispose()));
-  unawaited(manager.init());
+  unawaited(
+    manager.init().onError<Object>((_, _) {
+      // Unreadable records leave the list empty rather than break the app.
+    }),
+  );
   return manager;
 });
 

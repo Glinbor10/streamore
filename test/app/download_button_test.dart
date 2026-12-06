@@ -8,11 +8,11 @@ import 'package:streamora/features/player/domain/playback.dart';
 
 import 'download_fakes.dart';
 
-const _movie = PlaybackTarget(
+const _movie = DownloadItem(
   kind: PlaybackKind.movie,
   id: 1,
   title: 'Sintel',
-  url: 'http://h/movie/u/p/1.mkv',
+  extension: 'mkv',
 );
 
 void main() {
@@ -22,7 +22,7 @@ void main() {
 
   Future<void> pump(
     WidgetTester tester, {
-    PlaybackTarget target = _movie,
+    DownloadItem? item,
     bool compact = false,
   }) async {
     await fake.manager.init();
@@ -31,7 +31,7 @@ void main() {
         overrides: [downloadManagerProvider.overrideWithValue(fake.manager)],
         child: MaterialApp(
           home: Scaffold(
-            body: DownloadButton(target: target, compact: compact),
+            body: DownloadButton(item: item ?? _movie, compact: compact),
           ),
         ),
       ),
@@ -144,18 +144,5 @@ void main() {
     await pump(tester, compact: true);
     expect(find.text('Descargar'), findsNothing);
     expect(find.byTooltip('Descargar'), findsOneWidget);
-  });
-
-  testWidgets('live channels get no button', (tester) async {
-    await pump(
-      tester,
-      target: const PlaybackTarget(
-        kind: PlaybackKind.live,
-        id: 1,
-        title: 'TV',
-        url: 'http://h/live/1.ts',
-      ),
-    );
-    expect(find.byKey(const Key('download-button')), findsNothing);
   });
 }

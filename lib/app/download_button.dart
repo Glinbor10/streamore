@@ -4,35 +4,33 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/app/downloads.dart';
 import 'package:streamora/features/downloads/domain/download_item.dart';
-import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 
 /// Button that downloads a movie or episode for offline viewing.
 ///
 /// Its look follows the download: offer, waiting, progress, done, failed.
 /// Tapping while it runs cancels it, and tapping a finished one asks before
-/// deleting the file. Renders nothing for live TV.
+/// deleting the file.
 class DownloadButton extends ConsumerWidget {
-  /// Creates the button for [target].
+  /// Creates the button for [item].
   ///
   /// With [compact] it is an icon with a tooltip, for crowded bars.
-  const new({required this.target, this.compact = false, super.key});
+  const new({required this.item, this.compact = false, super.key});
 
   /// What to download.
-  final PlaybackTarget target;
+  final DownloadItem item;
 
   /// Whether to show only an icon.
   final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final fresh = downloadItemOf(target);
-    if (fresh == null) return const SizedBox.shrink();
+    final fresh = item;
     final manager = ref.watch(downloadManagerProvider);
     final items = ref.watch(downloadsProvider).value ?? manager.items;
     DownloadItem? current;
-    for (final item in items) {
-      if (item.key == fresh.key) current = item;
+    for (final candidate in items) {
+      if (candidate.key == fresh.key) current = candidate;
     }
     final status = current?.status;
 
@@ -85,8 +83,8 @@ class DownloadButton extends ConsumerWidget {
     );
   }
 
-  String _percent(DownloadItem item) {
-    final fraction = item.fraction;
+  String _percent(DownloadItem current) {
+    final fraction = current.fraction;
     return fraction == null
         ? 'Descargando'
         : 'Descargando ${(fraction * 100).floor()}%';

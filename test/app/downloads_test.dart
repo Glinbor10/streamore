@@ -34,6 +34,7 @@ class _Catalog implements CatalogRepository {
 }
 
 void main() {
+  _itemBuilders();
   group('downloadExtension', () {
     test('reads the extension of the URL path', () {
       expect(downloadExtension('http://h/movie/u/p/1.mkv'), 'mkv');
@@ -150,6 +151,30 @@ void main() {
       );
       expect(await resolveDownloadUrl(_Catalog(), gone), isNull);
       expect(await resolveDownloadUrl(_Catalog(), noSeries), isNull);
+    });
+  });
+}
+
+void _itemBuilders() {
+  group('item builders', () {
+    test('movie', () {
+      final item = downloadItemOfMovie(
+        Movie(id: 7, title: 'Seven', year: '2020', extension: 'mkv'),
+      );
+      expect(item.key, 'movie:7');
+      expect(item.subtitle, '2020');
+      expect(item.extension, 'mkv');
+    });
+
+    test('episode takes the series title and its own label', () {
+      final item = downloadItemOfEpisode(
+        Series(id: 3, title: 'Three'),
+        const Episode(id: 31, season: 2, number: 4, title: 'Two'),
+      );
+      expect(item.key, 'episode:31');
+      expect(item.title, 'Three');
+      expect(item.subtitle, 'T2 E4 · Two');
+      expect(item.seriesId, 3);
     });
   });
 }
