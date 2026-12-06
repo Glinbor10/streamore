@@ -15,13 +15,22 @@ class DownloadButton extends ConsumerWidget {
   /// Creates the button for [item].
   ///
   /// With [compact] it is an icon with a tooltip, for crowded bars.
-  const new({required this.item, this.compact = false, super.key});
+  const new({
+    required this.item,
+    this.compact = false,
+    this.outlined = false,
+    super.key,
+  });
 
   /// What to download.
   final DownloadItem item;
 
   /// Whether to show only an icon.
   final bool compact;
+
+  /// With [compact], draws the icon inside a border like the outlined
+  /// buttons around it.
+  final bool outlined;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -67,13 +76,21 @@ class DownloadButton extends ConsumerWidget {
     }
 
     if (compact) {
-      return IconButton(
-        key: const Key('download-button'),
-        tooltip: label,
-        icon: icon,
-        color: Colors.white,
-        onPressed: () => unawaited(onPressed()),
-      );
+      void press() => unawaited(onPressed());
+      return outlined
+          ? IconButton.outlined(
+              key: const Key('download-button'),
+              tooltip: label,
+              icon: icon,
+              onPressed: press,
+            )
+          : IconButton(
+              key: const Key('download-button'),
+              tooltip: label,
+              icon: icon,
+              color: Colors.white,
+              onPressed: press,
+            );
     }
     return OutlinedButton.icon(
       key: const Key('download-button'),

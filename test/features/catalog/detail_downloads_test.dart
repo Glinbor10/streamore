@@ -66,6 +66,43 @@ void main() {
     expect(fake.manager.itemOf('movie:1')!.extension, 'mkv');
   });
 
+  Future<void> pumpMovie(WidgetTester tester, Size size) async {
+    tester.view
+      ..physicalSize = size
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final movie = Movie(id: 1, title: 'Mickey');
+    await fake.manager.init();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...base(),
+          movieDetailProvider(movie)
+              .overrideWith((ref) async => const MovieDetail()),
+        ],
+        child: MaterialApp(home: MovieDetailScreen(movie: movie)),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('on a phone the download button is only an icon', (tester) async {
+    await pumpMovie(tester, const Size(360, 800));
+
+    expect(find.text('Descargar'), findsNothing);
+    expect(find.byTooltip('Descargar'), findsOneWidget);
+    expect(find.text('Reproducir'), findsOneWidget);
+    expect(find.text('Mi lista'), findsOneWidget);
+  });
+
+  testWidgets('on a wide window the download button keeps its label', (
+    tester,
+  ) async {
+    await pumpMovie(tester, const Size(1280, 800));
+
+    expect(find.text('Descargar'), findsOneWidget);
+  });
+
   testWidgets('every episode has its own download button', (tester) async {
     tester.view
       ..physicalSize = const Size(1000, 2600)

@@ -91,8 +91,13 @@ class MovieDetailScreen extends ConsumerWidget {
                       icon: const Icon(Icons.play_arrow),
                       label: const Text('Reproducir'),
                     ),
-                    DownloadButton(item: downloadItemOfMovie(movie)),
                     LibraryToggleButton(kind: LibraryKind.movie, id: movie.id),
+                    // Icon only on phones, so the three actions share a row.
+                    DownloadButton(
+                      item: downloadItemOfMovie(movie),
+                      compact: !isWide,
+                      outlined: true,
+                    ),
                   ],
                 ),
                 if (plot != null) ...[
