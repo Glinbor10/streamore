@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
+import 'package:streamora/shared/widgets/adaptive_sheet.dart';
 
 /// Spanish names of the languages tracks usually come in, keyed by their
 /// ISO 639-1 and 639-2 codes.
@@ -124,15 +125,9 @@ Future<void> showTrackPicker(
   required String title,
   required List<TrackPickerOption> options,
   String? emptyMessage,
-}) => showModalBottomSheet<void>(
-  context: context,
-  backgroundColor: AppColors.surface,
-  showDragHandle: true,
-  isScrollControlled: true,
-  constraints: BoxConstraints(
-    maxWidth: 640,
-    maxHeight: MediaQuery.sizeOf(context).height * 0.7,
-  ),
+}) => showAdaptiveSheet(
+  context,
+  maxHeightFactor: 0.7,
   builder: (sheetContext) {
     final textTheme = Theme.of(sheetContext).textTheme;
     return SafeArea(

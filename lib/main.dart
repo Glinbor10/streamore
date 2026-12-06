@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:streamora/app/composition.dart';
+import 'package:streamora/app/escape_back.dart';
 import 'package:streamora/app/router.dart';
 import 'package:streamora/shared/perf/perf_metrics.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
@@ -38,11 +39,16 @@ class StreamoraApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final router = ref.watch(routerProvider);
     return MaterialApp.router(
       title: 'Streamore',
       debugShowCheckedModeBanner: false,
       scrollBehavior: const AppScrollBehavior(),
-      routerConfig: ref.watch(routerProvider),
+      routerConfig: router,
+      builder: (context, child) => EscapeGoesBack(
+        navigatorKey: router.routerDelegate.navigatorKey,
+        child: child ?? const SizedBox.shrink(),
+      ),
       theme: AppTheme.dark(),
     );
   }

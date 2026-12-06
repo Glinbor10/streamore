@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/shared/widgets/layout.dart';
@@ -54,17 +55,29 @@ class _SearchFieldState extends State<SearchField> {
     super.dispose();
   }
 
+  /// Escape empties the search and hands the focus back to the page.
+  void _leave() {
+    if (_controller.text.isNotEmpty) {
+      _controller.clear();
+      widget.onChanged('');
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: TextFormField(
-        controller: _controller,
-        onChanged: widget.onChanged,
-        decoration: InputDecoration(
-          hintText: widget.hint,
-          prefixIcon: const Icon(Icons.search),
-          isDense: true,
+      child: CallbackShortcuts(
+        bindings: {const SingleActivator(LogicalKeyboardKey.escape): _leave},
+        child: TextFormField(
+          controller: _controller,
+          onChanged: widget.onChanged,
+          decoration: InputDecoration(
+            hintText: widget.hint,
+            prefixIcon: const Icon(Icons.search),
+            isDense: true,
+          ),
         ),
       ),
     );

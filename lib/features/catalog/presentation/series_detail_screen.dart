@@ -163,7 +163,12 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
                 ),
                 if (series.plot != null) ...[
                   const SizedBox(height: 12),
-                  Text(series.plot!, style: const TextStyle(height: 1.4)),
+                  ReadableText(
+                    child: Text(
+                      series.plot!,
+                      style: const TextStyle(height: 1.4),
+                    ),
+                  ),
                 ],
                 const SizedBox(height: 20),
               ],

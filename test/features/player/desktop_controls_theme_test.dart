@@ -1,0 +1,90 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:media_kit_video/media_kit_video.dart';
+import 'package:streamora/features/player/presentation/desktop_shortcuts.dart';
+import 'package:streamora/features/player/presentation/desktop_video_controls.dart';
+import 'package:streamora/features/player/presentation/episode_label.dart';
+
+DesktopShortcutActions _actions() => DesktopShortcutActions(
+  play: () {},
+  pause: () {},
+  playOrPause: () {},
+  seek: (_) {},
+  volume: (_) {},
+  toggleFullscreen: () {},
+  exitFullscreen: () {},
+  isFullscreen: () => false,
+  close: () {},
+);
+
+void main() {
+  late ValueNotifier<EpisodeLabels> labels;
+  late List<String> calls;
+
+  setUp(() {
+    labels = ValueNotifier(const EpisodeLabels(current: 'Ep. 2: Piloto'));
+    calls = [];
+  });
+
+  tearDown(() => labels.dispose());
+
+  MaterialDesktopVideoControlsThemeData theme() => desktopControlsTheme(
+    actions: _actions(),
+    displaySeekBar: true,
+    labels: labels,
+    onBack: () => calls.add('back'),
+    onSubtitles: () => calls.add('subtitles'),
+    onAudio: () => calls.add('audio'),
+    onToggleFit: () => calls.add('fit'),
+  );
+
+  Future<void> pumpBar(WidgetTester tester, List<Widget> bar) =>
+      tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: Row(children: bar)),
+        ),
+      );
+
+  testWidgets('the top bar has the back arrow and the title, as on Android', (
+    tester,
+  ) async {
+    await pumpBar(tester, theme().topButtonBar);
+
+    expect(find.byKey(const Key('player-back')), findsOneWidget);
+    expect(find.text('Ep. 2: Piloto'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('player-back')));
+    expect(calls, ['back']);
+  });
+
+  testWidgets('the title follows the episode that is playing', (tester) async {
+    await pumpBar(tester, theme().topButtonBar);
+
+    labels.value = const EpisodeLabels(current: 'Ep. 3: Siguiente');
+    await tester.pump();
+
+    expect(find.text('Ep. 3: Siguiente'), findsOneWidget);
+    expect(find.text('Ep. 2: Piloto'), findsNothing);
+  });
+
+  test('the bottom bar carries subtitles, audio and image fit', () {
+    final keys = theme().bottomButtonBar.map((w) => w.key).toList();
+
+    expect(keys, contains(const Key('player-subtitles')));
+    expect(keys, contains(const Key('player-audio')));
+    expect(keys, contains(const Key('player-fit')));
+  });
+
+  testWidgets('the bottom buttons call their actions', (tester) async {
+    final bar = [
+      for (final w in theme().bottomButtonBar)
+        if (w.key case final Key k when k.toString().contains('player-')) w,
+    ];
+    await pumpBar(tester, bar);
+
+    for (final key in ['player-subtitles', 'player-audio', 'player-fit']) {
+      await tester.tap(find.byKey(Key(key)));
+    }
+    expect(calls, ['subtitles', 'audio', 'fit']);
+  });
+}

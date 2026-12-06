@@ -80,6 +80,21 @@ void main() {
     expect(find.byType(IconRail), findsNothing);
   });
 
+  testWidgets('desktop width does not reserve an empty app bar', (
+    tester,
+  ) async {
+    await pumpDemo(tester, const Size(1280, 800));
+    expect(find.byType(AppBar), findsNothing);
+    // The rail and the content start at the very top of the window.
+    expect(tester.getTopLeft(find.byType(IconRail)).dy, 0);
+    expect(tester.getTopLeft(find.byType(AdaptiveShell)).dy, 0);
+  });
+
+  testWidgets('phone width keeps its app bar with the logo', (tester) async {
+    await pumpDemo(tester, const Size(360, 800));
+    expect(find.byType(AppBar), findsOneWidget);
+  });
+
   testWidgets('desktop width uses a NavigationRail', (tester) async {
     await pumpDemo(tester, const Size(700, 900));
     expect(find.byType(IconRail), findsOneWidget);
@@ -128,7 +143,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('library header clears the app bar and its button works', (
+  testWidgets('library header sits at the top and its button works', (
     tester,
   ) async {
     await pumpDemo(tester, const Size(1280, 800));
@@ -138,7 +153,7 @@ void main() {
     final top = tester
         .getTopLeft(find.byKey(const Key('library-new-folder')))
         .dy;
-    expect(top, greaterThanOrEqualTo(kToolbarHeight - 1));
+    expect(top, greaterThanOrEqualTo(0));
 
     await tester.tap(find.byKey(const Key('library-new-folder')));
     await tester.pumpAndSettle();

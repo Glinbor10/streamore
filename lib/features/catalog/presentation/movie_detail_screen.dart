@@ -94,20 +94,26 @@ class MovieDetailScreen extends ConsumerWidget {
                 ),
                 if (plot != null) ...[
                   const SizedBox(height: 20),
-                  Text(plot, style: const TextStyle(height: 1.4)),
+                  ReadableText(
+                    child: Text(plot, style: const TextStyle(height: 1.4)),
+                  ),
                 ],
                 if (detail?.cast != null) ...[
                   const SizedBox(height: 16),
-                  Text(
-                    'Reparto: ${detail!.cast}',
-                    style: const TextStyle(color: AppColors.textMuted),
+                  ReadableText(
+                    child: Text(
+                      'Reparto: ${detail!.cast}',
+                      style: const TextStyle(color: AppColors.textMuted),
+                    ),
                   ),
                 ],
                 if (detail?.director != null) ...[
                   const SizedBox(height: 4),
-                  Text(
-                    'Director: ${detail!.director}',
-                    style: const TextStyle(color: AppColors.textMuted),
+                  ReadableText(
+                    child: Text(
+                      'Director: ${detail!.director}',
+                      style: const TextStyle(color: AppColors.textMuted),
+                    ),
                   ),
                 ],
                 const SizedBox(height: 40),

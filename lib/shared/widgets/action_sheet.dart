@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
+import 'package:streamora/shared/widgets/adaptive_sheet.dart';
 
 /// One row of an action sheet.
 class SheetAction {
@@ -32,17 +33,14 @@ class SheetAction {
   final bool destructive;
 }
 
-/// Shows a themed bottom sheet with [actions], like the track picker.
+/// Shows a themed sheet with [actions], like the track picker: a bottom sheet
+/// on phones and a centred dialog on Windows.
 Future<void> showActionSheet(
   BuildContext context, {
   required String title,
   required List<SheetAction> actions,
-}) => showModalBottomSheet<void>(
-  context: context,
-  backgroundColor: AppColors.surface,
-  showDragHandle: true,
-  isScrollControlled: true,
-  constraints: const BoxConstraints(maxWidth: 640),
+}) => showAdaptiveSheet(
+  context,
   builder: (sheetContext) => SafeArea(
     child: Column(
       mainAxisSize: MainAxisSize.min,

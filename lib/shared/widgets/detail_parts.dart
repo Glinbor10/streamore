@@ -25,6 +25,27 @@ class DetailBackButton extends StatelessWidget {
   );
 }
 
+/// Keeps running text at a readable line length on wide windows.
+///
+/// Lines much longer than ~100 characters are tiring to read, so on desktop the
+/// synopsis wraps at [maxWidth] instead of stretching across the window.
+class ReadableText extends StatelessWidget {
+  /// Wraps [child] so it is never wider than [maxWidth].
+  const new({required this.child, this.maxWidth = 760, super.key});
+
+  /// The text block.
+  final Widget child;
+
+  /// Widest the text may be.
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(maxWidth: maxWidth),
+    child: child,
+  );
+}
+
 /// Genres as a wrapping row of chips.
 class GenreChips extends StatelessWidget {
   /// Creates the chips for [genres].
