@@ -119,5 +119,35 @@ void main() {
       expect(size.width, greaterThanOrEqualTo(48));
       expect(size.height, greaterThanOrEqualTo(48));
     });
+
+    testWidgets('the synopsis keeps a readable line width on a wide window', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(1600, 900)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final longMovie = Movie(
+        id: 2,
+        title: 'Long',
+        plot: List.filled(60, 'palabra').join(' '),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            movieDetailProvider(longMovie)
+                .overrideWith((ref) async => const MovieDetail()),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.dark(),
+            home: MovieDetailScreen(movie: longMovie),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final plot = find.textContaining('palabra');
+      expect(tester.getSize(plot).width, lessThanOrEqualTo(800));
+    });
   });
 }
