@@ -1,4 +1,5 @@
 import 'package:streamora/features/library/domain/library_item.dart';
+import 'package:streamora/features/library/domain/library_sort.dart';
 
 /// Local storage of the user's library and its folders.
 abstract interface class LibraryRepository {
@@ -31,6 +32,14 @@ abstract interface class LibraryRepository {
 
   /// Moves a user folder [delta] places among the user folders.
   Future<void> moveFolder(String folderId, int delta);
+
+  /// Order chosen for each folder. Folders absent from the map use
+  /// [LibrarySort.recent].
+  Future<Map<String, LibrarySort>> sorts();
+
+  /// Remembers [sort] for [folderId]. Unknown folders are ignored, and
+  /// [LibrarySort.recent] (the default) removes the entry.
+  Future<void> setSort(String folderId, LibrarySort sort);
 
   /// Clears saved items and user folders, keeping the built-in folders.
   Future<void> clear();

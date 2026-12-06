@@ -5,6 +5,8 @@ import 'package:streamora/app/library.dart';
 import 'package:streamora/app/library_toggle.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
 import 'package:streamora/features/library/domain/library_repository.dart';
+import 'package:streamora/features/library/domain/library_sort.dart';
+import 'package:streamora/shared/theme/app_theme.dart';
 
 class _FakeLibraryRepository implements LibraryRepository {
   // Keep the explicit type so the seed data shape is clear in this fake.
@@ -77,6 +79,12 @@ class _FakeLibraryRepository implements LibraryRepository {
 
   @override
   Future<void> moveFolder(String folderId, int delta) async {}
+
+  @override
+  Future<Map<String, LibrarySort>> sorts() async => const {};
+
+  @override
+  Future<void> setSort(String folderId, LibrarySort sort) async {}
 
   @override
   Future<void> clear() async => _items.clear();
@@ -162,6 +170,13 @@ void main() {
       find.byKey(const Key('library-toggle-LibraryKind.movie-9')),
     );
     await tester.pumpAndSettle();
+    final label = tester.widget<Text>(
+      find.descendant(
+        of: find.byKey(const Key('library-destination-remove')),
+        matching: find.text('Quitar de Mi lista'),
+      ),
+    );
+    expect(label.style?.color, AppColors.live);
     await tester.tap(find.byKey(const Key('library-destination-remove')));
     await tester.pumpAndSettle();
 

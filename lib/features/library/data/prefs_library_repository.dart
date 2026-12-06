@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
 import 'package:streamora/features/library/domain/library_repository.dart';
+import 'package:streamora/features/library/domain/library_sort.dart';
 
 /// Reads the stored JSON blob, or null when empty.
 typedef LibraryBlobReader = Future<String?> Function();
@@ -22,13 +23,43 @@ Future<void> _writePrefs(String value) =>
 /// Decoded contents of the stored blob.
 class _LibraryData {
   /// Creates data with optional custom folders and items.
-  const new({this.folders = const [], this.items = const []});
+  const new({
+    this.folders = const [],
+    this.items = const [],
+    this.sorts = const {},
+  });
 
   /// User-created folders.
   final List<LibraryFolder> folders;
 
   /// Saved items.
   final List<LibraryItem> items;
+
+  /// Chosen order per folder id; absent means [LibrarySort.recent].
+  final Map<String, LibrarySort> sorts;
+
+  /// Copy with some parts replaced. Sorts of folders that no longer exist
+  /// are dropped.
+  _LibraryData copyWith({
+    List<LibraryFolder>? folders,
+    List<LibraryItem>? items,
+    Map<String, LibrarySort>? sorts,
+  }) {
+    final nextFolders = folders ?? this.folders;
+    final valid = <String>{
+      LibraryFolder.movies,
+      LibraryFolder.series,
+      for (final folder in nextFolders) folder.id,
+    };
+    return _LibraryData(
+      folders: nextFolders,
+      items: items ?? this.items,
+      sorts: {
+        for (final entry in (sorts ?? this.sorts).entries)
+          if (valid.contains(entry.key)) entry.key: entry.value,
+      },
+    );
+  }
 }
 
 /// [LibraryRepository] storing one JSON blob in shared preferences.
@@ -61,7 +92,19 @@ class PrefsLibraryRepository implements LibraryRepository {
           .map(LibraryItem.fromJson)
           .whereType<LibraryItem>()
           .toList();
-      return _LibraryData(folders: folders, items: items);
+      final rawSorts = decoded['sorts'];
+      final sorts = <String, LibrarySort>{};
+      if (rawSorts is Map<String, dynamic>) {
+        for (final entry in rawSorts.entries) {
+          final sort = LibrarySort.fromKey(entry.value);
+          if (sort != LibrarySort.recent) sorts[entry.key] = sort;
+        }
+      }
+      // copyWith drops sorts that point to folders that no longer exist.
+      return _LibraryData(
+        folders: folders,
+        items: items,
+      ).copyWith(sorts: sorts);
     } on Object {
       // Corrupted data must never break the app.
       return const _LibraryData();
@@ -73,9 +116,11 @@ class PrefsLibraryRepository implements LibraryRepository {
       'folders': [
         for (final folder in data.folders.take(_maxFolders)) folder.toJson(),
       ],
-      'items': [
-        for (final item in data.items.take(_maxItems)) item.toJson(),
-      ],
+      'items': [for (final item in data.items.take(_maxItems)) item.toJson()],
+      if (data.sorts.isNotEmpty)
+        'sorts': {
+          for (final entry in data.sorts.entries) entry.key: entry.value.key,
+        },
     }),
   );
 
@@ -119,15 +164,14 @@ class PrefsLibraryRepository implements LibraryRepository {
     );
     final items = data.items.where((i) => i.key != stored.key).toList()
       ..insert(0, stored);
-    await _save(_LibraryData(folders: data.folders, items: items));
+    await _save(data.copyWith(items: items));
   }
 
   @override
   Future<void> remove(String key) async {
     final data = await _load();
     await _save(
-      _LibraryData(
-        folders: data.folders,
+      data.copyWith(
         items: data.items.where((item) => item.key != key).toList(),
       ),
     );
@@ -143,8 +187,7 @@ class PrefsLibraryRepository implements LibraryRepository {
     };
     if (!valid.contains(folderId)) return;
     await _save(
-      _LibraryData(
-        folders: data.folders,
+      data.copyWith(
         items: [
           for (final item in data.items)
             if (item.key == key)
@@ -167,23 +210,17 @@ class PrefsLibraryRepository implements LibraryRepository {
     if (folder.isDefault || folder.id.isEmpty || folder.name.isEmpty) return;
     final data = await _load();
     if (data.folders.any((f) => f.id == folder.id)) return;
-    await _save(
-      _LibraryData(
-        folders: [...data.folders, folder],
-        items: data.items,
-      ),
-    );
+    await _save(data.copyWith(folders: [...data.folders, folder]));
   }
 
   @override
   Future<void> deleteFolder(String folderId) async {
-    if (folderId == LibraryFolder.movies ||
-        folderId == LibraryFolder.series) {
+    if (folderId == LibraryFolder.movies || folderId == LibraryFolder.series) {
       return;
     }
     final data = await _load();
     await _save(
-      _LibraryData(
+      data.copyWith(
         folders: data.folders.where((f) => f.id != folderId).toList(),
         items: [
           for (final item in data.items)
@@ -209,7 +246,7 @@ class PrefsLibraryRepository implements LibraryRepository {
     final data = await _load();
     if (!data.folders.any((f) => f.id == folderId)) return;
     await _save(
-      _LibraryData(
+      data.copyWith(
         folders: [
           for (final folder in data.folders)
             if (folder.id == folderId)
@@ -217,7 +254,6 @@ class PrefsLibraryRepository implements LibraryRepository {
             else
               folder,
         ],
-        items: data.items,
       ),
     );
   }
@@ -230,7 +266,29 @@ class PrefsLibraryRepository implements LibraryRepository {
     if (from < 0 || to < 0 || to >= data.folders.length) return;
     final folders = data.folders.toList();
     folders.insert(to, folders.removeAt(from));
-    await _save(_LibraryData(folders: folders, items: data.items));
+    await _save(data.copyWith(folders: folders));
+  }
+
+  @override
+  Future<Map<String, LibrarySort>> sorts() async =>
+      Map.unmodifiable((await _load()).sorts);
+
+  @override
+  Future<void> setSort(String folderId, LibrarySort sort) async {
+    final data = await _load();
+    final valid = <String>{
+      LibraryFolder.movies,
+      LibraryFolder.series,
+      for (final folder in data.folders) folder.id,
+    };
+    if (!valid.contains(folderId)) return;
+    final sorts = {...data.sorts};
+    if (sort == LibrarySort.recent) {
+      sorts.remove(folderId);
+    } else {
+      sorts[folderId] = sort;
+    }
+    await _save(data.copyWith(sorts: sorts));
   }
 
   @override
