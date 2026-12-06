@@ -8,6 +8,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 import 'package:streamora/app/watched.dart';
+import 'package:streamora/features/player/domain/media_sources.dart';
 import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/features/player/domain/playback_error.dart';
 import 'package:streamora/features/player/domain/playback_recovery.dart';
@@ -173,15 +174,20 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _queueIndex = queueIndex;
     _refreshLabels();
     try {
+      final sources = await mediaSources(
+        queue,
+        ref.read(localFileLookupProvider),
+      );
+      if (!mounted) return;
       await _player.open(
         Playlist([
-          for (final item in queue)
+          for (var i = 0; i < queue.length; i++)
             Media(
-              item.url,
+              sources[i],
               httpHeaders: {'User-Agent': xtreamUserAgent},
               start:
-                  item.kind == _target.kind &&
-                      item.id == _target.id &&
+                  queue[i].kind == _target.kind &&
+                      queue[i].id == _target.id &&
                       start != Duration.zero
                   ? start
                   : null,
