@@ -73,7 +73,7 @@ do {
     if ($app) { break }
     Start-Sleep -Seconds 2
 } while ((Get-Date) -lt $limit)
-if (-not $app) { exit 0 }
+if (-not $app) { exit 3 }
 [void][QaWindow]::ShowWindow($app.MainWindowHandle, 6)
 Start-Sleep -Milliseconds 800
 [void][QaWindow]::ShowWindow($app.MainWindowHandle, 9)
@@ -87,10 +87,12 @@ $left = $area.Left + [int](($area.Width - $width) / 2)
 $top = $area.Top + [int](($area.Height - $height) / 2)
 [void][QaWindow]::SetWindowPos($app.MainWindowHandle, [IntPtr]::Zero, $left, $top, $width, $height, 0x0044)
 '@
-    Start-Process -FilePath 'powershell.exe' -Wait -WindowStyle Hidden `
+    $repaint = Start-Process -FilePath 'powershell.exe' -Wait -PassThru -WindowStyle Hidden `
         -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $script `
         -RedirectStandardOutput (Join-Path $logDir 'repaint.log') `
         -RedirectStandardError (Join-Path $logDir 'repaint.err.log')
+    # False when the app never created its window (for example after a GPU reset).
+    return ($repaint.ExitCode -eq 0)
 }
 
 if ($Stop) {
@@ -177,6 +179,15 @@ function Start-FlutterRun {
         -WindowStyle Hidden -PassThru
 }
 
+# After a cold boot the display driver can still be switching modes; launching
+# now makes the GPU device get lost and the app never creates its window.
+Write-Host 'Waiting for the desktop to settle...'
+$settleLimit = (Get-Date).AddSeconds(120)
+while (-not (Get-Process -Name 'explorer' -ErrorAction SilentlyContinue) -and (Get-Date) -lt $settleLimit) {
+    Start-Sleep -Seconds 2
+}
+Start-Sleep -Seconds 15
+
 Write-Host 'Starting flutter run in the VM (detached)...'
 $attempt = 1
 $process = Start-FlutterRun
@@ -197,7 +208,16 @@ $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
 Write-Host "Waiting for the VM service on 127.0.0.1:$VmServicePort..."
 while ((Get-Date) -lt $deadline) {
     if (Test-AppPort) {
-        Update-AppWindow
+        if (-not (Update-AppWindow) -and $attempt -lt 3) {
+            $attempt++
+            Write-Host "The app has no window (display reset?); restarting it (attempt $attempt of 3)..." -ForegroundColor Yellow
+            Stop-QaProcesses
+            $closeLimit = (Get-Date).AddSeconds(30)
+            while ((Test-AppPort) -and (Get-Date) -lt $closeLimit) { Start-Sleep -Seconds 2 }
+            Start-Sleep -Seconds 15
+            $process = Start-FlutterRun
+            continue
+        }
         Set-Content -LiteralPath $readyMarker -Value 'ready'
         Write-Host 'Streamore is running in the VM and the VM service is ready.'
         exit 0
