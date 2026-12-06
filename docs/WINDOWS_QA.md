@@ -66,10 +66,56 @@ asignar 4 vCPU y 8 GB a la VM es suficiente.
    flutter doctor -v
    ```
 
+#### Aprovisionamiento automático
+
+En lugar de instalar a mano los pasos 3-5, copia
+`scripts/qa/provision-windows-vm.ps1` a la VM (con `VBoxManage guestcontrol …
+copyto`, no hace falta carpeta compartida) y ejecútalo **como Administrador**
+dentro de la VM. Descarga lo que falte (Build Tools y Flutter), instala Git con
+`winget install --id Git.Git -e --source winget`, Visual Studio Build Tools con
+el workload C++ **y el componente ATL** (`flutter_secure_storage_windows`
+necesita `atlstr.h`), activa Modo desarrollador, desactiva SAC solo en la VM y
+crea el relay del VM service (puerto 8182 → 8181). Deja el log en
+`C:\streamora-provision.log`. Reinicia la VM al terminar si SAC seguía activo.
+
+La instalación de Windows también puede automatizarse desde el host:
+
+```powershell
+VBoxManage unattended install "Streamora-Win11-QA" `
+  --iso="C:\Users\guill\Downloads\Win11_Enterprise_es-es.iso" `
+  --user=guill --user-password="<password-de-la-VM>" `
+  --full-user-name="Guill" --locale=es_ES --country=ES `
+  --time-zone=Europe/Madrid --install-additions --image-index=1 `
+  --start-vm=headless
+VBoxManage modifyvm "Streamora-Win11-QA" --accelerate3d off
+```
+
+Notas que ahorran horas:
+
+- **Aceleración 3D desactivada.** Con VBoxSVGA + 3D, Windows 11 se congela tras
+  instalar las Guest Additions. Flutter funciona con render por software.
+- **Guest Additions.** Si el instalador desatendido no las instala, ejecuta
+  `D:\VBOXPOST.CMD --vista-or-newer` como Administrador (la unidad `D:` es el
+  ISO auxiliar). Comprueba `GuestAdditionsRunLevel=3` en
+  `VBoxManage showvminfo Streamora-Win11-QA --machinereadable`.
+- **No suspender el host** durante la instalación. Si se atasca en el 42 % o en
+  «Casi hemos terminado»: apagar, recrear el disco con caché de E/S del host
+  (`storagectl --hostiocache on`), instalar sin red y activar la red al acabar.
+- `guestcontrol` ejecuta **sin privilegios** y no puede apagar la VM. Para
+  pasos como el aprovisionamiento hay que elevar dentro del invitado (Win+R →
+  Ctrl+Mayús+Intro → aceptar UAC), por ejemplo con
+  `VBoxManage controlvm … keyboardputscancode`.
+- Guarda un snapshot con el toolchain listo:
+  `VBoxManage snapshot Streamora-Win11-QA take toolchain-ready`.
+
 ### 2.2 Desactivar SAC solo dentro de la VM
 
-Windows Security → **App & browser control** → **Smart App Control settings** →
-**Off**.
+`provision-windows-vm.ps1` fija
+`HKLM\SYSTEM\CurrentControlSet\Control\CI\Policy\VerifiedAndReputablePolicyState=0`
+y, tras reiniciar, `Get-MpComputerStatus` informa `Off`. (En compilaciones
+actuales el estado de evaluación se llama `Eval`; `check-windows-sac.ps1` lo
+reconoce.) También puede hacerse en Windows Security → **App & browser
+control** → **Smart App Control settings** → **Off**.
 
 Es irreversible en esa VM. Es aceptable porque es desechable; si se rompe, se
 restaura el snapshot o se recrea.
@@ -78,25 +124,132 @@ restaura el snapshot o se recrea.
 
 ### 2.3 Ejecutar Streamore
 
-```powershell
-git clone https://github.com/Glinbor10/streamore.git
-cd streamore
-flutter pub get
-flutter run -d windows
+La forma recomendada es desde VS Code, igual que en Android y Windows. Con la
+VM apagada o encendida, elige la configuración
+**Streamore Windows QA VM (Debug)** y pulsa **F5**. La tarea de prelanzamiento
+`Start Windows QA VM`:
+
+1. arranca la VM si está apagada y espera a las Guest Additions,
+2. empaqueta el **árbol de trabajo actual** del host (archivos versionados y
+   nuevos no ignorados, incluidos cambios sin commit; nunca `reports/`,
+   `research_notes/` ni `.git`) en un zip y lo copia a `C:\qa\src.zip` con
+   `VBoxManage guestcontrol copyto`,
+3. dentro de la VM, `run-current.ps1` lo descomprime, lo sincroniza con
+   `robocopy /MIR` en `C:\src\streamora` (conserva `build` y `.dart_tool`),
+   ejecuta `flutter pub get` y `flutter run -d windows`,
+4. espera al VM service en `127.0.0.1:8182` y deja que VS Code se conecte.
+
+El código viaja por Guest Additions, no por carpeta compartida: las carpetas
+compartidas no llegaron a montarse en la VM (`\\VBoxSvr\…`, errores 64/67) y
+así funciona desde cualquier checkout o `git worktree`.
+
+El primer arranque compila dentro de la VM y puede tardar varios minutos. Los
+siguientes reutilizan la caché de `build`.
+
+#### Cómo funciona
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Dev as VS Code (host)
+    participant T as tasks.json<br/>Start Windows QA VM
+    participant S as start-windows-qa-vm.ps1
+    participant VB as VBoxManage
+    participant G as VM Windows 11 (SAC off)
+    Dev->>T: F5 «Streamore Windows QA VM (Debug)»
+    T->>S: preLaunchTask
+    S->>VB: startvm (si está apagada)
+    S->>VB: espera GuestAdditionsRunLevel ≥ 2
+    S->>S: qa-pack.ps1 → zip del árbol de trabajo
+    S->>VB: guestcontrol copyto run-current.ps1 + src.zip
+    S->>VB: guestcontrol run powershell run-current.ps1
+    VB->>G: tar -x · robocopy /MIR · flutter pub get
+    G->>G: flutter run -d windows<br/>(VM service :8181, desacoplado)
+    G-->>S: puerto 8181 abierto
+    Note over G,S: portproxy 8182→8181 en la VM +<br/>NAT de VirtualBox 127.0.0.1:8182→8182
+    S-->>T: Ready (127.0.0.1:8182)
+    T-->>Dev: la tarea termina
+    Dev->>G: attach vmServiceUri http://127.0.0.1:8182/<br/>(depurar y hot reload)
+    Dev->>T: parar la depuración → Stop Windows QA App
 ```
 
-Para probar el binario de release:
+Si algo falla, el log del invitado está en `C:\qa\flutter-run.log` y
+`C:\qa\flutter-run.err.log`.
+
+#### Resultado verificado
+
+Capturas tomadas con `VBoxManage controlvm … screenshotpng` de la app lanzada
+por el flujo anterior con el árbol de trabajo actual (Modo demo, sin datos de
+ningún proveedor):
+
+| Acceso | Catálogo (Modo demo) |
+|---|---|
+| ![Pantalla de acceso en la VM](images/qa/windows-vm-login.png) | ![Catálogo de demo en la VM](images/qa/windows-vm-demo-catalog.png) |
+
+Estado de la verificación:
+
+- [x] La VM arranca, recibe el árbol de trabajo, compila y ejecuta Streamore.
+- [x] La app pinta y se puede navegar con el teclado (acceso → Modo demo).
+- [x] El VM service responde en `127.0.0.1:8182` y el host abre una sesión
+      JSON-RPC (isolate y árbol de widgets), que es lo que usa el *attach*.
+- [x] `Stop Windows QA App` cierra la app y `flutter run`.
+- [ ] *Attach* desde VS Code con F5 y hot reload (pendiente de probar a mano).
+- [ ] Reproducción de vídeo en la VM (sin aceleración 3D).
+
+La ventana de Flutter mide 1280×720 y la VM 1024×768 por defecto: sube la
+resolución del invitado para verla entera. Con 3D desactivado, el primer
+arranque puede mostrar la ventana en blanco unos segundos o hasta relanzar.
+
+#### Pruebas del empaquetado
+
+La lógica que decide qué viaja a la VM está en `scripts/qa/qa-pack.ps1` y tiene
+tests de Pester contra un repositorio temporal (archivos versionados, nuevos
+sin commit, modificados, borrados, ignorados y privados):
 
 ```powershell
-flutter build windows --release
-.\build\windows\x64\runner\Release\streamora.exe
+Invoke-Pester scripts/qa/tests
 ```
+
+#### Problemas conocidos
+
+| Síntoma | Causa | Arreglo |
+|---|---|---|
+| `error C1083: 'atlstr.h'` al compilar | Falta el componente ATL de Build Tools | `vs_BuildTools.exe modify … --add Microsoft.VisualStudio.Component.VC.ATL` (ya en el provisionado) |
+| `tar` falla con `Cannot connect to C:` | `tar.exe` resolvía a GNU tar de Git | Se usa `%SystemRoot%\System32\tar.exe` por ruta completa |
+| El primer fichero del zip sale corrupto | Lista de ficheros con BOM | UTF-8 **sin** BOM (`qa-pack.ps1`) |
+| `copyto --target-directory` falla | El directorio ya existe | `copyto <fichero> <ruta-destino>` |
+| `winget install Git.Git` falla (0x8a15005e) | Origen `msstore` ambiguo | `--source winget` |
+| El invitado se congela tras las Guest Additions | VBoxSVGA con 3D | `--accelerate3d off` |
+
+Tareas relacionadas (`Terminal → Run Task`):
+
+| Tarea | Efecto |
+|---|---|
+| `Start Windows QA VM` | Arranca VM + app en debug y espera al VM service. |
+| `Run Windows QA VM (Release)` | Compila y abre el `.exe` de release en la VM. |
+| `Stop Windows QA App` | Cierra la app y el `flutter run` de la VM, sin apagarla. |
+
+Para hacerlo a mano:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/qa/start-windows-qa-vm.ps1
+powershell -ExecutionPolicy Bypass -File scripts/qa/start-windows-qa-vm.ps1 -Mode Release
+powershell -ExecutionPolicy Bypass -File scripts/qa/start-windows-qa-vm.ps1 -Stop
+```
+
+La contraseña de la VM se lee de `STREAMORA_QA_VM_PASSWORD` o de
+`%USERPROFILE%\.streamora-qa\vm-password`; no se guarda en el repo. El
+lanzador falla con un mensaje claro si no encuentra Flutter en la VM o no puede
+copiar el código.
 
 ### 2.4 Límites de la VM
 
 - La GPU es virtual: sirve para UI, navegación, ventana y reproducción
   funcional, pero **no para medir rendimiento real** (FPS, 4K, consumo).
 - El audio sale por el host; comprobar que no está silenciado.
+- No suspender el host durante la instalación de Windows ni la primera
+  compilación: una suspensión puede dejar el setup colgado. Si ocurre, apagar la
+  VM, recrear el disco e instalar de nuevo.
 - Guardar un snapshot con el toolchain instalado para no repetir la puesta a
   punto. La evaluación de Windows caduca a los 90 días.
 
@@ -208,3 +361,7 @@ publicar en público solo para hacer QA.
 - `scripts/qa/check-windows-sac.ps1`: estado de SAC.
 - `scripts/qa/check-windows-package.ps1`: valida el MSIX antes de subirlo y el
   paquete firmado ya instalado.
+- `scripts/qa/start-windows-qa-vm.ps1`: arranca la VM, sincroniza el árbol de
+  trabajo y lanza la app desde el host.
+- `scripts/qa/provision-windows-vm.ps1`: aprovisiona la VM desechable
+  (SAC, modo desarrollador, relay del VM service, Git, Build Tools, Flutter).
