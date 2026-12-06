@@ -1,20 +1,66 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:streamora/features/player/presentation/desktop_shortcuts.dart';
+import 'package:streamora/features/player/presentation/episode_label.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 
-/// Builds mouse-and-keyboard controls for the Windows player.
+const double _iconSize = 28;
+
+Widget _barButton({
+  required String key,
+  required String tooltip,
+  required IconData icon,
+  required VoidCallback onPressed,
+}) => IconButton(
+  key: Key(key),
+  tooltip: tooltip,
+  icon: Icon(icon),
+  iconSize: _iconSize,
+  color: Colors.white,
+  onPressed: onPressed,
+);
+
+/// A skip button with the number of the episode it leads to beside it.
+Widget _skip({
+  required ValueListenable<EpisodeLabels> labels,
+  required String? Function(EpisodeLabels) pick,
+  required Widget button,
+  required bool labelFirst,
+}) => ValueListenableBuilder<EpisodeLabels>(
+  valueListenable: labels,
+  builder: (_, value, _) {
+    final number = pick(value);
+    final text = number == null
+        ? null
+        : Text(
+            'Ep. $number',
+            style: const TextStyle(color: Colors.white70, fontSize: 12),
+          );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [if (labelFirst) ?text, button, if (!labelFirst) ?text],
+    );
+  },
+);
+
+/// Theme of the Windows player controls.
 ///
-/// media_kit's stock desktop controls are kept as-is: they already provide the
-/// playlist skip buttons, a clickable seek bar, hover to reveal, full screen
-/// and volume. This only adds tooltips, Streamore's blue seek bar and the
-/// 10-second shortcuts used everywhere else in the app.
-Widget desktopVideoControls({
-  required VideoState state,
+/// Same layout as the Android controls: back arrow and title on top; below,
+/// play, the neighbour episodes, volume and position on the left, and
+/// subtitles, audio, image fit and full screen on the right. media_kit's own
+/// buttons are reused, so the hover to reveal, the clickable seek bar and the
+/// scroll-to-change-volume keep working.
+MaterialDesktopVideoControlsThemeData desktopControlsTheme({
   required DesktopShortcutActions actions,
   required bool displaySeekBar,
+  required ValueListenable<EpisodeLabels> labels,
+  required VoidCallback onBack,
+  required VoidCallback onSubtitles,
+  required VoidCallback onAudio,
+  required VoidCallback onToggleFit,
 }) {
-  final theme = MaterialDesktopVideoControlsThemeData(
+  return MaterialDesktopVideoControlsThemeData(
     displaySeekBar: displaySeekBar,
     // The desktop defaults already scroll to change volume and toggle full
     // screen on double click; only play/pause on a single click needs enabling.
@@ -23,11 +69,77 @@ Widget desktopVideoControls({
     controlsHoverDuration: const Duration(seconds: 4),
     seekBarPositionColor: AppColors.accent,
     seekBarThumbColor: AppColors.accent,
-  );
-
-  return MaterialDesktopVideoControlsTheme(
-    normal: theme,
-    fullscreen: theme,
-    child: MaterialDesktopVideoControls(state),
+    topButtonBarMargin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+    topButtonBar: [
+      _barButton(
+        key: 'player-back',
+        tooltip: 'Atrás',
+        icon: Icons.arrow_back,
+        onPressed: onBack,
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: ValueListenableBuilder<EpisodeLabels>(
+          valueListenable: labels,
+          builder: (_, value, _) => Text(
+            value.current ?? '',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      ),
+    ],
+    bottomButtonBar: [
+      _skip(
+        labels: labels,
+        pick: (l) => l.previous,
+        labelFirst: true,
+        button: const MaterialDesktopSkipPreviousButton(),
+      ),
+      const MaterialDesktopPlayOrPauseButton(),
+      _skip(
+        labels: labels,
+        pick: (l) => l.next,
+        labelFirst: false,
+        button: const MaterialDesktopSkipNextButton(),
+      ),
+      const MaterialDesktopVolumeButton(),
+      const MaterialDesktopPositionIndicator(),
+      const Spacer(),
+      _barButton(
+        key: 'player-subtitles',
+        tooltip: 'Subtítulos',
+        icon: Icons.subtitles_outlined,
+        onPressed: onSubtitles,
+      ),
+      _barButton(
+        key: 'player-audio',
+        tooltip: 'Audio',
+        icon: Icons.audiotrack_outlined,
+        onPressed: onAudio,
+      ),
+      _barButton(
+        key: 'player-fit',
+        tooltip: 'Ajustar imagen',
+        icon: Icons.aspect_ratio,
+        onPressed: onToggleFit,
+      ),
+      const MaterialDesktopFullscreenButton(),
+    ],
   );
 }
+
+/// Builds mouse-and-keyboard controls for the Windows player.
+Widget desktopVideoControls({
+  required VideoState state,
+  required MaterialDesktopVideoControlsThemeData theme,
+}) => MaterialDesktopVideoControlsTheme(
+  normal: theme,
+  fullscreen: theme,
+  child: MaterialDesktopVideoControls(state),
+);

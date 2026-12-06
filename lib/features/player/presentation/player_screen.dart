@@ -389,18 +389,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     super.dispose();
   }
 
-  Widget _button({
-    required String key,
-    required String tooltip,
-    required IconData icon,
-    required VoidCallback onPressed,
-  }) => IconButton.filledTonal(
-    key: Key(key),
-    tooltip: tooltip,
-    icon: Icon(icon),
-    onPressed: onPressed,
-  );
-
   /// Windows uses mouse and keyboard instead of touch gestures.
   bool get _isDesktop => defaultTargetPlatform == TargetPlatform.windows;
 
@@ -428,8 +416,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
 
     return desktopVideoControls(
       state: state,
-      actions: actions,
-      displaySeekBar: !isLive,
+      theme: desktopControlsTheme(
+        actions: actions,
+        displaySeekBar: !isLive,
+        labels: _labels,
+        onBack: () => popPlayer(context),
+        onSubtitles: () => unawaited(_showSubtitleTracks()),
+        onAudio: () => unawaited(_showAudioTracks()),
+        onToggleFit: () => unawaited(_toggleVideoFit()),
+      ),
     );
   }
 
@@ -526,35 +521,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                 ),
                 const Spacer(flex: 2),
               ],
-            ),
-          if (_isDesktop)
-            SafeArea(
-              child: Align(
-                alignment: Alignment.topLeft,
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _button(
-                        key: 'back',
-                        tooltip: 'Atrás',
-                        icon: Icons.arrow_back,
-                        onPressed: () => popPlayer(context),
-                      ),
-                      const SizedBox(width: 8),
-                      _button(
-                        key: 'video-fit',
-                        tooltip: videoFit == VideoFitMode.fill
-                            ? 'Mostrar imagen completa'
-                            : 'Llenar pantalla',
-                        icon: Icons.aspect_ratio,
-                        onPressed: () => unawaited(_toggleVideoFit()),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
             ),
           if (_failed)
             PlaybackErrorBanner(
