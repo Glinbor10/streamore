@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:material_ui/material_ui.dart';
+import 'package:streamora/app/download_button.dart';
 import 'package:streamora/app/downloads.dart';
 import 'package:streamora/features/auth/domain/auth_session.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
@@ -24,6 +26,12 @@ CatalogRepository buildCatalogRepository(Ref ref) {
 /// features at once.
 final List<Override> appOverrides = [
   catalogRepositoryProvider.overrideWith(buildCatalogRepository),
+  downloadButtonBuilderProvider.overrideWithValue((target) {
+    final item = downloadItemOf(target);
+    return item == null
+        ? const SizedBox.shrink()
+        : DownloadButton(item: item, compact: true);
+  }),
   localFileLookupProvider.overrideWith(
     (ref) =>
         (key) => ref.read(downloadManagerProvider).localPath(key),

@@ -48,7 +48,8 @@ Widget _skip({
 ///
 /// Same layout as the Android controls: back arrow and title on top; below,
 /// play, the neighbour episodes, volume and position on the left, and
-/// subtitles, audio, image fit and full screen on the right. media_kit's own
+/// download (when [download] is given), subtitles, audio, image fit and full
+/// screen on the right. media_kit's own
 /// buttons are reused, so the hover to reveal, the clickable seek bar and the
 /// scroll-to-change-volume keep working.
 MaterialDesktopVideoControlsThemeData desktopControlsTheme({
@@ -59,6 +60,7 @@ MaterialDesktopVideoControlsThemeData desktopControlsTheme({
   required VoidCallback onSubtitles,
   required VoidCallback onAudio,
   required VoidCallback onToggleFit,
+  Widget? download,
 }) {
   return MaterialDesktopVideoControlsThemeData(
     displaySeekBar: displaySeekBar,
@@ -111,6 +113,8 @@ MaterialDesktopVideoControlsThemeData desktopControlsTheme({
       const MaterialDesktopVolumeButton(),
       const MaterialDesktopPositionIndicator(),
       const Spacer(),
+      if (download != null)
+        KeyedSubtree(key: const Key('player-download'), child: download),
       _barButton(
         key: 'player-subtitles',
         tooltip: 'Subtítulos',

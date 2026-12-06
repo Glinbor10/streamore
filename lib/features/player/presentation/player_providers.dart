@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:streamora/features/player/data/prefs_progress_repository.dart';
 import 'package:streamora/features/player/data/prefs_video_fit_repository.dart';
@@ -32,6 +33,17 @@ final videoFitRepositoryProvider = Provider<PrefsVideoFitRepository>(
 final localFileLookupProvider = Provider<LocalFileLookup>(
   (ref) =>
       (_) async => null,
+);
+
+/// Builds the download button for the item being played.
+typedef DownloadButtonBuilder = Widget Function(PlaybackTarget target);
+
+/// The download button shown in the player controls. Override in the app.
+///
+/// The player does not know the downloads feature; the app layer connects
+/// them. With no builder the controls have no download button.
+final downloadButtonBuilderProvider = Provider<DownloadButtonBuilder?>(
+  (ref) => null,
 );
 
 /// The saved video fit preference.

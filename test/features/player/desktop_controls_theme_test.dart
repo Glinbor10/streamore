@@ -28,15 +28,17 @@ void main() {
 
   tearDown(() => labels.dispose());
 
-  MaterialDesktopVideoControlsThemeData theme() => desktopControlsTheme(
-    actions: _actions(),
-    displaySeekBar: true,
-    labels: labels,
-    onBack: () => calls.add('back'),
-    onSubtitles: () => calls.add('subtitles'),
-    onAudio: () => calls.add('audio'),
-    onToggleFit: () => calls.add('fit'),
-  );
+  MaterialDesktopVideoControlsThemeData theme({Widget? download}) =>
+      desktopControlsTheme(
+        actions: _actions(),
+        displaySeekBar: true,
+        labels: labels,
+        onBack: () => calls.add('back'),
+        onSubtitles: () => calls.add('subtitles'),
+        onAudio: () => calls.add('audio'),
+        onToggleFit: () => calls.add('fit'),
+        download: download,
+      );
 
   Future<void> pumpBar(WidgetTester tester, List<Widget> bar) =>
       tester.pumpWidget(
@@ -73,6 +75,16 @@ void main() {
     expect(keys, contains(const Key('player-subtitles')));
     expect(keys, contains(const Key('player-audio')));
     expect(keys, contains(const Key('player-fit')));
+  });
+
+  test('the bottom bar has a download slot only when one is given', () {
+    final without = theme().bottomButtonBar.map((w) => w.key);
+    expect(without, isNot(contains(const Key('player-download'))));
+
+    final withSlot = theme(
+      download: const SizedBox(key: Key('player-download')),
+    ).bottomButtonBar.map((w) => w.key);
+    expect(withSlot, contains(const Key('player-download')));
   });
 
   testWidgets('the bottom buttons call their actions', (tester) async {
