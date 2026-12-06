@@ -1,4 +1,5 @@
 import 'package:meta/meta.dart';
+import 'package:streamora/features/library/domain/library_sort.dart';
 
 /// Type of a saved catalog item.
 enum LibraryKind {
@@ -125,10 +126,20 @@ class LibraryFolder {
 @immutable
 class LibraryState {
   /// Creates a snapshot.
-  const new({required this.folders, required this.items});
+  const new({
+    required this.folders,
+    required this.items,
+    this.sorts = const {},
+  });
 
   /// Folders in display order (built-ins first).
   final List<LibraryFolder> folders;
+
+  /// Order chosen for each folder; absent folders use [LibrarySort.recent].
+  final Map<String, LibrarySort> sorts;
+
+  /// Order of [folderId].
+  LibrarySort sortOf(String folderId) => sorts[folderId] ?? LibrarySort.recent;
 
   /// Saved items.
   final List<LibraryItem> items;

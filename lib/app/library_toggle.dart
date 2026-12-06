@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/app/library.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
+import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/undo_snackbar.dart';
 
 /// Sentinel used by the menu action that removes the saved item.
@@ -143,7 +144,10 @@ class LibraryToggleButton extends ConsumerWidget {
           const PopupMenuItem<String>(
             key: Key('library-destination-remove'),
             value: _removeValue,
-            child: Text('Quitar de Mi lista'),
+            child: Text(
+              'Quitar de Mi lista',
+              style: TextStyle(color: AppColors.live),
+            ),
           ),
       ],
       child: IgnorePointer(

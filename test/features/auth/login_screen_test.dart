@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:streamora/app/session_cleanup.dart';
 import 'package:streamora/features/auth/data/xtream_auth_repository.dart';
 import 'package:streamora/features/auth/domain/auth_failure.dart';
@@ -13,6 +13,7 @@ import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/player/data/prefs_progress_repository.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
 import 'package:streamora/main.dart';
+import 'package:streamora/shared/theme/app_theme.dart';
 
 import 'fakes.dart';
 
@@ -102,6 +103,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('logout')), findsOneWidget);
+    final logoutIcon = tester.widget<Icon>(
+      find.descendant(
+        of: find.byKey(const Key('logout')),
+        matching: find.byIcon(Icons.logout),
+      ),
+    );
+    expect(logoutIcon.color, AppColors.live);
     expect(store.stored?.server, 'http://fake.test');
 
     await tester.tap(find.byKey(const Key('logout')));
