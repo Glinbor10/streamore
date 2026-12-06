@@ -40,7 +40,8 @@ switch ($state) {
         Write-Host 'Local unsigned builds can run on this PC.'
         exit 0
     }
-    'Evaluation' {
+    { $_ -in 'Evaluation', 'Eval' } {
+        # Windows reports the learning state as "Eval" on current builds.
         Write-Host 'SAC is learning; unsigned builds may be blocked at any time.'
         Write-Host 'Use the disposable VM or a signed Store package for QA.'
         exit 1
