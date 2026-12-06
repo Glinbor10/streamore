@@ -196,9 +196,24 @@ Estado de la verificación:
 - [ ] *Attach* desde VS Code con F5 y hot reload (pendiente de probar a mano).
 - [ ] Reproducción de vídeo en la VM (sin aceleración 3D).
 
-La ventana de Flutter mide 1280×720 y la VM 1024×768 por defecto: sube la
-resolución del invitado para verla entera. Con 3D desactivado, el primer
-arranque puede mostrar la ventana en blanco unos segundos o hasta relanzar.
+Detalles del lanzador que salieron de probarlo:
+
+- **Resolución fija a 1920×1080** (`-GuestWidth`/`-GuestHeight`) y sin
+  autoajuste de VirtualBox. Sin aceleración 3D, Flutter pinta por software: con
+  la ventana maximizada en un monitor 4K el invitado llegaba a 3840×2090 y la
+  app iba lentísima.
+- **Ventana en blanco.** Con la pantalla por software la ventana de Flutter no
+  se pinta hasta que Windows la repinta. `run-current.ps1` la minimiza y
+  restaura y la ajusta al 80 % de la pantalla de la VM.
+- **Cuándo termina la tarea.** `guestcontrol run` puede quedarse bloqueado
+  aunque el script del invitado ya haya acabado, y F5 esperaría para siempre. El
+  host lanza el runner con `guestcontrol start` y espera a que el invitado deje
+  `C:\qa\ready.txt` (o `failed.txt`, con el log) y a que el VM service responda
+  por HTTP. Un servicio viejo que siga respondiendo no cuenta como listo.
+- **Ventana de la VM.** Si la VM quedó en modo *headless*, el lanzador abre una
+  ventana (`startvm --type separate`).
+- Las capturas de este documento usan solo el Modo demo. No subas capturas de la
+  VM con un proveedor real iniciado.
 
 #### Pruebas del empaquetado
 
