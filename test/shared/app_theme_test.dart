@@ -44,6 +44,14 @@ void main() {
     expect(theme.chipTheme.selectedColor, AppColors.accentFill);
   });
 
+  test('dialogs and popup menus share the navy surface of the sheets', () {
+    final theme = AppTheme.dark();
+    expect(theme.dialogTheme.backgroundColor, AppColors.surface);
+    expect(theme.dialogTheme.surfaceTintColor, Colors.transparent);
+    expect(theme.popupMenuTheme.color, AppColors.surface);
+    expect(theme.popupMenuTheme.surfaceTintColor, Colors.transparent);
+  });
+
   test('focused buttons, chips and icon buttons get a 2 px ring', () {
     // Covers filled, outlined, text and icon buttons, and chips.
     final theme = AppTheme.dark();

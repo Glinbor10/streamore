@@ -37,7 +37,7 @@ final _yearPattern = RegExp(r'\b(?:19|20)\d{2}\b');
 
 /// Extracts a year such as `2024` from values like `2024`, `2023-2024` or
 /// `Desde 2022`. Returns null when there is none.
-int? _yearNumber(String? value) {
+int? releaseYear(String? value) {
   final match = _yearPattern.firstMatch(value?.trim() ?? '');
   return match == null ? null : int.tryParse(match.group(0)!);
 }
@@ -48,8 +48,8 @@ int _compareYear<T extends CatalogEntry>(
   T b,
   String? Function(T entry) yearOf,
 ) {
-  final aYear = _yearNumber(yearOf(a)) ?? -1;
-  final bYear = _yearNumber(yearOf(b)) ?? -1;
+  final aYear = releaseYear(yearOf(a)) ?? -1;
+  final bYear = releaseYear(yearOf(b)) ?? -1;
   final byYear = bYear.compareTo(aYear);
   return byYear != 0 ? byYear : _compareTitle(a, b);
 }
