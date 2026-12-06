@@ -84,7 +84,6 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
 
     if (isWide) {
       return Scaffold(
-        appBar: AppBar(),
         body: Row(
           children: [
             IconRail(
