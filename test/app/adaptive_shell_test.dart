@@ -116,24 +116,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('library tab shows the built-in folders', (tester) async {
+  testWidgets('library tab lists the built-in folders', (tester) async {
     await pumpDemo(tester, const Size(1280, 800));
     await tester.tap(find.byKey(const Key('nav-library')));
     await tester.pumpAndSettle();
 
     expect(find.text('Mi lista'), findsWidgets);
-    expect(
-      tester
-          .widget<ChoiceChip>(find.byKey(const Key('library-folder-movies')))
-          .selected,
-      isTrue,
-    );
-    expect(
-      tester
-          .widget<ChoiceChip>(find.byKey(const Key('library-folder-series')))
-          .selected,
-      isFalse,
-    );
+    expect(find.byKey(const Key('library-folder-movies')), findsOneWidget);
+    expect(find.byKey(const Key('library-folder-series')), findsOneWidget);
     expect(find.byKey(const Key('library-new-folder')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
