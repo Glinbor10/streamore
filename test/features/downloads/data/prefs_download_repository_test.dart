@@ -48,6 +48,23 @@ void main() {
     expect(await repo.all(), isEmpty);
   });
 
+  test('remembers that a cover was saved but not where it came from', () async {
+    await repo.save(
+      const DownloadItem(
+        kind: PlaybackKind.movie,
+        id: 2,
+        title: 'Tears',
+        extension: 'mp4',
+        coverUrl: 'https://img/2.jpg',
+        hasCover: true,
+      ),
+    );
+    expect(blob, isNot(contains('img')));
+    final back = (await repo.all()).single;
+    expect(back.hasCover, isTrue);
+    expect(back.coverUrl, isNull);
+  });
+
   test('what is stored holds no URL', () async {
     await repo.save(movie);
     expect(blob, isNot(contains('http')));

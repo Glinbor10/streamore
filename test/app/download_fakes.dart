@@ -73,6 +73,7 @@ class FakeDownloads {
       engine: engine,
       storage: storage,
       resolveUrl: (_) async => 'https://host/video',
+      fetchCover: (_, path) async => storage.files.add(path.split('/').last),
     );
   }
 

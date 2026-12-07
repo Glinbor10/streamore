@@ -79,6 +79,16 @@ DownloadItem _movie(int id, {String ext = 'mkv'}) => DownloadItem(
   extension: ext,
 );
 
+extension on DownloadItem {
+  DownloadItem withCoverUrl(String url) => DownloadItem(
+    kind: kind,
+    id: id,
+    title: title,
+    extension: extension,
+    coverUrl: url,
+  );
+}
+
 Future<void> _settle() => Future<void>.delayed(Duration.zero);
 
 void main() {
@@ -101,6 +111,66 @@ void main() {
   });
 
   tearDown(() => manager.dispose());
+
+  group('covers', () {
+    late List<String> fetched;
+    late DownloadManager withCovers;
+    var failCover = false;
+
+    setUp(() async {
+      fetched = [];
+      failCover = false;
+      withCovers = DownloadManager(
+        repository: repo,
+        engine: engine,
+        storage: storage,
+        resolveUrl: (item) async => 'https://host/${item.key}',
+        fetchCover: (url, path) async {
+          fetched.add(url);
+          if (failCover) throw Exception('offline');
+          storage.files.add(path.split('/').last);
+        },
+      );
+      await withCovers.init();
+    });
+
+    tearDown(() => withCovers.dispose());
+
+    test('the cover is saved before the video and recorded', () async {
+      await withCovers.enqueue(_movie(1).withCoverUrl('https://img/1.jpg'));
+      await _settle();
+      expect(fetched, ['https://img/1.jpg']);
+      expect(storage.files, contains('movie_1.cover'));
+      expect(withCovers.itemOf('movie:1')!.hasCover, isTrue);
+      expect(await withCovers.coverPath('movie:1'), '/dl/movie_1.cover');
+    });
+
+    test('a cover that cannot be saved does not fail the download', () async {
+      failCover = true;
+      await withCovers.enqueue(_movie(1).withCoverUrl('https://img/1.jpg'));
+      await _settle();
+      expect(withCovers.itemOf('movie:1')!.status, DownloadStatus.downloading);
+      expect(withCovers.itemOf('movie:1')!.hasCover, isFalse);
+      expect(await withCovers.coverPath('movie:1'), isNull);
+    });
+
+    test('an item without a cover URL fetches nothing', () async {
+      await withCovers.enqueue(_movie(1));
+      await _settle();
+      expect(fetched, isEmpty);
+    });
+
+    test('removing an item deletes its cover too', () async {
+      await withCovers.enqueue(_movie(1).withCoverUrl('https://img/1.jpg'));
+      await _settle();
+      engine.gates.single.complete();
+      await _settle();
+      expect(storage.files, containsAll(['movie_1.mkv', 'movie_1.cover']));
+
+      await withCovers.remove('movie:1');
+      expect(storage.files, isEmpty);
+    });
+  });
 
   test('a download runs and ends as completed with a local path', () async {
     await manager.enqueue(_movie(1));

@@ -8,6 +8,9 @@ import 'package:streamora/features/downloads/domain/download_storage.dart';
 /// Asks the catalog for the source URL of [item], or null if it is gone.
 typedef DownloadUrlResolver = Future<String?> Function(DownloadItem item);
 
+/// Saves the image at [url] into the file at [path]. Throws when it cannot.
+typedef DownloadCoverFetcher = Future<void> Function(String url, String path);
+
 /// Runs the downloads one at a time and keeps their records.
 ///
 /// One at a time because the provider limits simultaneous connections and
@@ -20,12 +23,14 @@ class DownloadManager {
     required this._engine,
     required this._storage,
     required this._resolveUrl,
+    this._fetchCover,
   });
 
   final DownloadRepository _repository;
   final DownloadEngine _engine;
   final DownloadStorage _storage;
   final DownloadUrlResolver _resolveUrl;
+  final DownloadCoverFetcher? _fetchCover;
 
   final Map<String, DownloadItem> _items = {};
   final List<String> _queue = [];
@@ -87,6 +92,7 @@ class DownloadManager {
     _items.remove(key);
     await _repository.remove(key);
     await _storage.delete(item.fileName);
+    await _storage.delete(item.coverFileName);
     _emit();
   }
 
@@ -97,6 +103,14 @@ class DownloadManager {
     if (item == null || item.status != DownloadStatus.completed) return null;
     if (!await _storage.exists(item.fileName)) return null;
     return await _storage.pathFor(item.fileName);
+  }
+
+  /// Path of the saved cover of [key], or null when it has none.
+  Future<String?> coverPath(String key) async {
+    final item = _items[key];
+    if (item == null || !item.hasCover) return null;
+    if (!await _storage.exists(item.coverFileName)) return null;
+    return await _storage.pathFor(item.coverFileName);
   }
 
   /// Stops everything and deletes every file and record.
@@ -137,6 +151,7 @@ class DownloadManager {
     final key = item.key;
     final token = _activeToken = DownloadCancelToken();
     await _put(item.copyWith(status: DownloadStatus.downloading));
+    await _saveCover(item);
     try {
       final url = await _resolveUrl(item);
       if (token.isCancelled) throw const DownloadCancelled();
@@ -173,6 +188,25 @@ class DownloadManager {
       if (current != null && !token.isCancelled) {
         await _put(current.copyWith(status: DownloadStatus.failed));
       }
+    }
+  }
+
+  /// Saves the cover of [item] when it has one to save. A failure only leaves
+  /// the item without a picture, so it never stops the download.
+  Future<void> _saveCover(DownloadItem item) async {
+    final fetch = _fetchCover;
+    final url = item.coverUrl;
+    if (fetch == null || url == null || url.isEmpty) return;
+    try {
+      await fetch(url, await _storage.pathFor(item.coverFileName));
+      final current = _items[item.key];
+      if (current == null) {
+        await _storage.delete(item.coverFileName);
+      } else {
+        await _put(current.copyWith(hasCover: true));
+      }
+    } on Object {
+      await _storage.delete(item.coverFileName);
     }
   }
 

@@ -10,6 +10,8 @@ import 'package:streamora/features/downloads/data/prefs_download_repository.dart
 import 'package:streamora/features/downloads/domain/download_item.dart';
 import 'package:streamora/features/downloads/domain/download_manager.dart';
 import 'package:streamora/features/player/domain/playback.dart';
+import 'package:streamora/shared/user_agent_client.dart';
+import 'package:streamora/shared/widgets/artwork_cache.dart';
 
 final _extensionRe = RegExp(r'^[a-z0-9]{2,5}$');
 
@@ -35,6 +37,7 @@ DownloadItem? downloadItemOf(PlaybackTarget target) {
     subtitle: target.subtitle,
     seriesId: target.seriesId,
     extension: downloadExtension(target.url),
+    coverUrl: target.imageUrl,
   );
 }
 
@@ -45,6 +48,7 @@ DownloadItem downloadItemOfMovie(Movie movie) => DownloadItem(
   title: movie.title,
   subtitle: movie.year,
   extension: movie.extension,
+  coverUrl: movie.posterUrl,
 );
 
 /// The item to download for [episode] of [series].
@@ -56,7 +60,18 @@ DownloadItem downloadItemOfEpisode(Series series, Episode episode) =>
       subtitle: 'T${episode.season} E${episode.number} · ${episode.title}',
       seriesId: series.id,
       extension: episode.extension,
+      coverUrl: series.coverUrl,
     );
+
+/// Copies the artwork at [url] into [path]. It is usually in the artwork cache
+/// already, because the title was on screen when the download started.
+Future<void> saveCover(String url, String path) async {
+  final file = await artworkCacheManager.getSingleFile(
+    url,
+    headers: const {'User-Agent': xtreamUserAgent},
+  );
+  await file.copy(path);
+}
 
 /// Asks [repo] for the source URL of [item], or null if it is not there any
 /// more. Never log the result: it can embed credentials.
@@ -98,6 +113,7 @@ final downloadManagerProvider = Provider<DownloadManager>((ref) {
     storage: FileDownloadStorage(),
     resolveUrl: (item) =>
         resolveDownloadUrl(ref.read(catalogRepositoryProvider), item),
+    fetchCover: saveCover,
   );
   ref.onDispose(() => unawaited(manager.dispose()));
   unawaited(
@@ -113,4 +129,17 @@ final downloadsProvider = StreamProvider<List<DownloadItem>>((ref) async* {
   final manager = ref.watch(downloadManagerProvider);
   yield manager.items;
   yield* manager.changes;
+});
+
+/// `file:` addresses of the saved covers, by download key. Items whose cover
+/// was not saved are left out.
+final downloadCoversProvider = FutureProvider<Map<String, String>>((ref) async {
+  final manager = ref.watch(downloadManagerProvider);
+  final items = ref.watch(downloadsProvider).value ?? manager.items;
+  final covers = <String, String>{};
+  for (final item in items) {
+    final path = await manager.coverPath(item.key);
+    if (path != null) covers[item.key] = Uri.file(path).toString();
+  }
+  return covers;
 });

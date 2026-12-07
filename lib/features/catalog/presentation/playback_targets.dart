@@ -24,6 +24,7 @@ PlaybackTarget movieTarget(CatalogRepository repo, Movie movie) =>
       id: movie.id,
       title: movie.title,
       subtitle: movie.year,
+      imageUrl: movie.posterUrl,
       url: repo.movieUrl(movie),
     );
 
@@ -45,6 +46,7 @@ PlaybackTarget episodeTarget(
     subtitle:
         'T${ordered[i].season} E${ordered[i].number} · ${ordered[i].title}',
     seriesId: detail.series.id,
+    imageUrl: detail.series.coverUrl,
     url: repo.episodeUrl(ordered[i]),
     previousBuilder: i > 0 ? () => buildAt(i - 1) : null,
     upNextBuilder: () => [
@@ -60,6 +62,7 @@ PlaybackTarget episodeTarget(
       title: detail.series.title,
       subtitle: 'T${episode.season} E${episode.number} · ${episode.title}',
       seriesId: detail.series.id,
+      imageUrl: detail.series.coverUrl,
       url: repo.episodeUrl(episode),
     );
   }

@@ -33,6 +33,8 @@ class DownloadItem {
     this.status = DownloadStatus.queued,
     this.receivedBytes = 0,
     this.totalBytes,
+    this.coverUrl,
+    this.hasCover = false,
   });
 
   /// Restores an item from [json].
@@ -46,6 +48,7 @@ class DownloadItem {
     status: DownloadStatus.values.byName(json['status'] as String),
     receivedBytes: json['receivedBytes'] as int? ?? 0,
     totalBytes: json['totalBytes'] as int?,
+    hasCover: json['hasCover'] as bool? ?? false,
   );
 
   /// Movie or episode.
@@ -75,11 +78,21 @@ class DownloadItem {
   /// Size of the file when the server told it.
   final int? totalBytes;
 
+  /// Remote image to save next to the video. Only lives in memory until the
+  /// cover is saved: like the video URL, it is never written to the records.
+  final String? coverUrl;
+
+  /// Whether the cover is saved on the device.
+  final bool hasCover;
+
   /// Storage key, `kind:id`, the same as progress and watched marks use.
   String get key => '${kind.name}:$id';
 
   /// Name of the file inside the downloads folder.
   String get fileName => '${kind.name}_$id.$extension';
+
+  /// Name of the saved cover inside the downloads folder.
+  String get coverFileName => '${kind.name}_$id.cover';
 
   /// Fraction saved from 0 to 1, or null when the size is unknown.
   double? get fraction {
@@ -93,6 +106,7 @@ class DownloadItem {
     DownloadStatus? status,
     int? receivedBytes,
     int? totalBytes,
+    bool? hasCover,
   }) => DownloadItem(
     kind: kind,
     id: id,
@@ -103,6 +117,8 @@ class DownloadItem {
     status: status ?? this.status,
     receivedBytes: receivedBytes ?? this.receivedBytes,
     totalBytes: totalBytes ?? this.totalBytes,
+    coverUrl: coverUrl,
+    hasCover: hasCover ?? this.hasCover,
   );
 
   /// Serializes the item. Never contains a URL.
@@ -116,5 +132,6 @@ class DownloadItem {
     'status': status.name,
     'receivedBytes': receivedBytes,
     'totalBytes': totalBytes,
+    'hasCover': hasCover,
   };
 }

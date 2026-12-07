@@ -166,6 +166,34 @@ void _itemBuilders() {
       expect(item.extension, 'mkv');
     });
 
+    test('movie keeps its poster to save as the cover', () {
+      final item = downloadItemOfMovie(
+        Movie(id: 7, title: 'Seven', posterUrl: 'https://img/7.jpg'),
+      );
+      expect(item.coverUrl, 'https://img/7.jpg');
+    });
+
+    test('episode uses the cover of its series', () {
+      final item = downloadItemOfEpisode(
+        Series(id: 3, title: 'Three', coverUrl: 'https://img/3.jpg'),
+        const Episode(id: 31, season: 1, number: 1, title: 'One'),
+      );
+      expect(item.coverUrl, 'https://img/3.jpg');
+    });
+
+    test('a playback target passes its image on', () {
+      final item = downloadItemOf(
+        const PlaybackTarget(
+          kind: PlaybackKind.movie,
+          id: 7,
+          title: 'Seven',
+          url: 'http://h/movie/u/p/7.mkv',
+          imageUrl: 'https://img/7.jpg',
+        ),
+      )!;
+      expect(item.coverUrl, 'https://img/7.jpg');
+    });
+
     test('episode takes the series title and its own label', () {
       final item = downloadItemOfEpisode(
         Series(id: 3, title: 'Three'),
