@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:streamora/features/downloads/domain/download_engine.dart';
 import 'package:streamora/features/downloads/domain/download_item.dart';
+import 'package:streamora/features/downloads/domain/download_progress_notifier.dart';
 import 'package:streamora/features/downloads/domain/download_repository.dart';
 import 'package:streamora/features/downloads/domain/download_storage.dart';
 
@@ -24,13 +25,17 @@ class DownloadManager {
     required this._storage,
     required this._resolveUrl,
     this._fetchCover,
-  });
+    this._notifier,
+  }) {
+    _notifier?.onCancel = _cancelActive;
+  }
 
   final DownloadRepository _repository;
   final DownloadEngine _engine;
   final DownloadStorage _storage;
   final DownloadUrlResolver _resolveUrl;
   final DownloadCoverFetcher? _fetchCover;
+  final DownloadProgressNotifier? _notifier;
 
   final Map<String, DownloadItem> _items = {};
   final List<String> _queue = [];
@@ -40,6 +45,8 @@ class DownloadManager {
   String? _activeKey;
   DownloadCancelToken? _activeToken;
   bool _disposed = false;
+  int? _shownPercent;
+  int? _shownWaiting;
 
   /// Every item, in the order they were added.
   List<DownloadItem> get items => List.unmodifiable(_items.values);
@@ -72,6 +79,7 @@ class DownloadManager {
     if (existing != null && existing.status != DownloadStatus.failed) return;
     await _put(item.copyWith(status: DownloadStatus.queued, receivedBytes: 0));
     _queue.add(item.key);
+    _refreshNotice();
     unawaited(_pump());
   }
 
@@ -88,6 +96,7 @@ class DownloadManager {
     final item = _items[key];
     if (item == null) return;
     _queue.remove(key);
+    _refreshNotice();
     if (_activeKey == key) _activeToken?.cancel();
     _items.remove(key);
     await _repository.remove(key);
@@ -120,13 +129,16 @@ class DownloadManager {
     _items.clear();
     await _repository.clear();
     await _storage.clear();
+    unawaited(_hideNotice());
     _emit();
   }
 
   /// Stops the manager. Running work is cancelled.
   Future<void> dispose() async {
     _disposed = true;
+    _notifier?.onCancel = null;
     _activeToken?.cancel();
+    await _hideNotice();
     await _changes.close();
   }
 
@@ -145,12 +157,21 @@ class DownloadManager {
       }
       if (_disposed) return;
     }
+    await _hideNotice();
+  }
+
+  void _cancelActive() {
+    final key = _activeKey;
+    if (key != null) unawaited(remove(key));
   }
 
   Future<void> _run(DownloadItem item) async {
     final key = item.key;
     final token = _activeToken = DownloadCancelToken();
     await _put(item.copyWith(status: DownloadStatus.downloading));
+    _shownPercent = null;
+    _shownWaiting = null;
+    await _showNotice(item);
     await _saveCover(item);
     try {
       final url = await _resolveUrl(item);
@@ -164,11 +185,12 @@ class DownloadManager {
         onProgress: (received, total) {
           final current = _items[key];
           if (current == null || token.isCancelled) return;
-          _items[key] = current.copyWith(
+          final updated = _items[key] = current.copyWith(
             receivedBytes: received,
             totalBytes: total,
           );
           _emit();
+          unawaited(_showNotice(updated));
         },
       );
       if (token.isCancelled || !_items.containsKey(key)) {
@@ -207,6 +229,48 @@ class DownloadManager {
       }
     } on Object {
       await _storage.delete(item.coverFileName);
+    }
+  }
+
+  /// Updates the notification of [item] when its percentage changed. A failure
+  /// here must never stop a download.
+  Future<void> _showNotice(DownloadItem item) async {
+    final notifier = _notifier;
+    if (notifier == null || _disposed) return;
+    final total = item.totalBytes;
+    final percent = total == null || total <= 0
+        ? null
+        : (item.receivedBytes * 100 ~/ total).clamp(0, 100);
+    final waiting = _queue.length;
+    if (percent != null &&
+        percent == _shownPercent &&
+        waiting == _shownWaiting) {
+      return;
+    }
+    if (percent != null) _shownPercent = percent;
+    _shownWaiting = waiting;
+    try {
+      await notifier.show(
+        title: item.title,
+        percent: percent,
+        waiting: waiting,
+      );
+    } on Object {
+      // No notification is better than no download.
+    }
+  }
+
+  /// Shows again the item that runs, e.g. when the queue behind it changed.
+  void _refreshNotice() {
+    final active = _activeKey == null ? null : _items[_activeKey];
+    if (active != null) unawaited(_showNotice(active));
+  }
+
+  Future<void> _hideNotice() async {
+    try {
+      await _notifier?.hide();
+    } on Object {
+      // Nothing to hide.
     }
   }
 
