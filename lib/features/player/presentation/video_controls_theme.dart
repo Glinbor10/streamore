@@ -7,6 +7,10 @@ import 'package:streamora/shared/theme/app_theme.dart';
 /// bottom edge, where system gestures and a small touch area get in the way.
 const double _bottomInset = 24;
 
+/// Dark layer behind the controls. media_kit's own 40% left white icons and
+/// the title hard to read over bright video.
+const Color _controlsBackdrop = Color(0x99000000);
+
 /// Applies Streamore's accent and mobile controls behavior to media_kit.
 ///
 /// Keeps the seek bar in the app accent, enables double-tap seek, and allows
@@ -34,6 +38,9 @@ Widget mobileVideoControlsTheme(
     seekBarPositionColor: AppColors.accent,
     seekBarThumbColor: AppColors.accent,
     displaySeekBar: displaySeekBar,
+    backdropColor: _controlsBackdrop,
+    // Keeps the subtitles above the seek bar while the controls show.
+    shiftSubtitlesOnControlsVisibilityChange: true,
     seekOnDoubleTap: true,
     topButtonBar: topButtonBar,
     topButtonBarMargin: topButtonBarMargin,
@@ -64,6 +71,9 @@ Widget mobileVideoControlsTheme(
     seekBarPositionColor: AppColors.accent,
     seekBarThumbColor: AppColors.accent,
     displaySeekBar: displaySeekBar,
+    backdropColor: _controlsBackdrop,
+    // Keeps the subtitles above the seek bar while the controls show.
+    shiftSubtitlesOnControlsVisibilityChange: true,
     seekOnDoubleTap: true,
     topButtonBar: topButtonBar,
     topButtonBarMargin: topButtonBarMargin,
