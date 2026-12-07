@@ -6,6 +6,8 @@ import 'package:streamora/app/downloads.dart';
 import 'package:streamora/app/downloads_screen.dart';
 import 'package:streamora/features/downloads/domain/download_item.dart';
 import 'package:streamora/features/player/domain/playback.dart';
+import 'package:streamora/shared/theme/app_theme.dart';
+import 'package:streamora/shared/widgets/artwork.dart';
 
 import 'download_fakes.dart';
 
@@ -89,6 +91,34 @@ void main() {
     expect(find.textContaining('T1 E2 · Dos'), findsOneWidget);
   });
 
+  testWidgets('shows the saved cover, not the remote one', (tester) async {
+    await pump(tester);
+    await run(
+      tester,
+      const DownloadItem(
+        kind: PlaybackKind.movie,
+        id: 1,
+        title: 'Sintel',
+        extension: 'mp4',
+        coverUrl: 'https://img/sintel.jpg',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final art = tester.widget<Artwork>(find.byType(Artwork));
+    expect(art.imageUrl, Uri.file('/dl/movie_1.cover').toString());
+  });
+
+  testWidgets('without a saved cover it draws the generated artwork', (
+    tester,
+  ) async {
+    await pump(tester);
+    await run(tester, _movie);
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<Artwork>(find.byType(Artwork)).imageUrl, isNull);
+  });
+
   testWidgets('shows progress while downloading', (tester) async {
     await pump(tester);
     await fake.manager.enqueue(_movie);
@@ -134,6 +164,32 @@ void main() {
     await tester.pump();
     expect(fake.engine.gates, hasLength(2));
     expect(fake.manager.itemOf('movie:1')!.status, DownloadStatus.downloading);
+  });
+
+  testWidgets('delete is drawn as a destructive action, in red', (
+    tester,
+  ) async {
+    await pump(tester);
+    await run(tester, _movie);
+    await tester.pumpAndSettle();
+
+    final icon = tester.widget<Icon>(
+      find.descendant(
+        of: find.byKey(const Key('download-delete-movie:1')),
+        matching: find.byType(Icon),
+      ),
+    );
+    expect(icon.color, AppColors.live);
+
+    await tester.tap(find.byKey(const Key('download-delete-movie:1')));
+    await tester.pumpAndSettle();
+    final confirm = tester.widget<Text>(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Eliminar'),
+      ),
+    );
+    expect(confirm.style?.color, AppColors.live);
   });
 
   testWidgets('deleting a finished download asks first', (tester) async {

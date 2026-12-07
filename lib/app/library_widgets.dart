@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:streamora/features/library/domain/library_item.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/artwork.dart';
 import 'package:streamora/shared/widgets/focus_ring.dart';
@@ -9,7 +10,12 @@ import 'package:streamora/shared/widgets/hover_lift.dart';
 /// An empty folder shows a folder icon.
 class FolderMosaic extends StatelessWidget {
   /// Creates a cover from [covers], in the folder order.
-  const new({required this.covers, this.radius = 10, super.key});
+  const new({
+    required this.covers,
+    this.radius = 10,
+    this.placeholder = Icons.folder_outlined,
+    super.key,
+  });
 
   /// Title and poster of the first titles, in the folder's order.
   final List<({String title, String? imageUrl})> covers;
@@ -17,18 +23,17 @@ class FolderMosaic extends StatelessWidget {
   /// Corner radius.
   final double radius;
 
+  /// Icon shown while the folder has no covers.
+  final IconData placeholder;
+
   @override
   Widget build(BuildContext context) {
     final Widget content;
     if (covers.isEmpty) {
-      content = const ColoredBox(
+      content = ColoredBox(
         color: AppColors.surfaceHigh,
         child: Center(
-          child: Icon(
-            Icons.folder_outlined,
-            size: 28,
-            color: AppColors.textMuted,
-          ),
+          child: Icon(placeholder, size: 28, color: AppColors.textMuted),
         ),
       );
     } else if (covers.length == 1) {
@@ -79,8 +84,9 @@ class FolderRow extends StatelessWidget {
     required this.subtitle,
     required this.covers,
     required this.onTap,
-    required this.onMenu,
-    this.pinned = false,
+    this.onMenu,
+    this.icon = Icons.folder_outlined,
+    this.iconKey,
     this.menuKey,
     super.key,
   });
@@ -97,11 +103,14 @@ class FolderRow extends StatelessWidget {
   /// Opens the folder.
   final VoidCallback onTap;
 
-  /// Opens the folder menu.
-  final VoidCallback onMenu;
+  /// Opens the folder menu; null for folders that have none.
+  final VoidCallback? onMenu;
 
-  /// Whether this is a built-in folder (shows a pin).
-  final bool pinned;
+  /// Icon beside the name that says what kind of folder this is.
+  final IconData icon;
+
+  /// Key of the icon, for tests.
+  final Key? iconKey;
 
   /// Key of the menu button, for tests.
   final Key? menuKey;
@@ -122,54 +131,58 @@ class FolderRow extends StatelessWidget {
               SizedBox(
                 width: 64,
                 height: 64,
-                child: FolderMosaic(covers: covers, radius: 8),
+                child: FolderMosaic(
+                  covers: covers,
+                  radius: 8,
+                  placeholder: icon,
+                ),
               ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
                     Row(
                       children: [
-                        if (pinned) ...[
-                          const Icon(
-                            Icons.push_pin,
-                            size: 13,
-                            color: AppColors.accent,
-                          ),
-                          const SizedBox(width: 4),
-                        ],
-                        Flexible(
+                        Icon(
+                          icon,
+                          key: iconKey,
+                          size: 18,
+                          color: AppColors.accent,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
                           child: Text(
-                            subtitle,
+                            name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppColors.textMuted,
-                              fontSize: 13,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
                       ],
                     ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 13,
+                      ),
+                    ),
                   ],
                 ),
               ),
-              IconButton(
-                key: menuKey,
-                tooltip: 'Opciones de la carpeta',
-                icon: const Icon(Icons.more_vert),
-                onPressed: onMenu,
-              ),
+              if (onMenu != null)
+                IconButton(
+                  key: menuKey,
+                  tooltip: 'Opciones de la carpeta',
+                  icon: const Icon(Icons.more_vert),
+                  onPressed: onMenu,
+                ),
             ],
           ),
         ),
@@ -186,8 +199,9 @@ class FolderTile extends StatelessWidget {
     required this.subtitle,
     required this.covers,
     required this.onTap,
-    required this.onMenu,
-    this.pinned = false,
+    this.onMenu,
+    this.icon = Icons.folder_outlined,
+    this.iconKey,
     this.menuKey,
     super.key,
   });
@@ -204,11 +218,14 @@ class FolderTile extends StatelessWidget {
   /// Opens the folder.
   final VoidCallback onTap;
 
-  /// Opens the folder menu.
-  final VoidCallback onMenu;
+  /// Opens the folder menu; null for folders that have none.
+  final VoidCallback? onMenu;
 
-  /// Whether this is a built-in folder (shows a pin).
-  final bool pinned;
+  /// Icon beside the name that says what kind of folder this is.
+  final IconData icon;
+
+  /// Key of the icon, for tests.
+  final Key? iconKey;
 
   /// Key of the menu button, for tests.
   final Key? menuKey;
@@ -231,28 +248,23 @@ class FolderTile extends StatelessWidget {
               children: [
                 Stack(
                   children: [
-                    FolderMosaic(covers: covers, radius: 12),
-                    Positioned(
-                      top: 0,
-                      right: 0,
-                      child: _OverlayMenuButton(
-                        buttonKey: menuKey,
-                        onTap: onMenu,
+                    FolderMosaic(covers: covers, radius: 12, placeholder: icon),
+                    if (onMenu != null)
+                      Positioned(
+                        top: 0,
+                        right: 0,
+                        child: _OverlayMenuButton(
+                          buttonKey: menuKey,
+                          onTap: onMenu!,
+                        ),
                       ),
-                    ),
                   ],
                 ),
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    if (pinned) ...[
-                      const Icon(
-                        Icons.push_pin,
-                        size: 14,
-                        color: AppColors.accent,
-                      ),
-                      const SizedBox(width: 4),
-                    ],
+                    Icon(icon, key: iconKey, size: 18, color: AppColors.accent),
+                    const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         name,
@@ -315,3 +327,16 @@ class _OverlayMenuButton extends StatelessWidget {
     ),
   );
 }
+
+/// Id of the downloads entry in Mi lista. It is not a real folder: it has no
+/// menu and cannot be renamed, moved or deleted.
+const downloadsFolderId = 'downloads';
+
+/// Icon that says what a folder is: its kind for the built-in ones, a plain
+/// folder for the rest.
+IconData libraryFolderIcon(String folderId) => switch (folderId) {
+  LibraryFolder.movies => Icons.movie_outlined,
+  LibraryFolder.series => Icons.tv_outlined,
+  downloadsFolderId => Icons.download_outlined,
+  _ => Icons.folder_outlined,
+};

@@ -4,16 +4,21 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:streamora/app/downloads.dart';
 import 'package:streamora/app/library.dart';
 import 'package:streamora/app/library_screen.dart';
 import 'package:streamora/app/library_widgets.dart';
 import 'package:streamora/features/catalog/data/demo_catalog_repository.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
+import 'package:streamora/features/downloads/domain/download_item.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
 import 'package:streamora/features/library/domain/library_repository.dart';
 import 'package:streamora/features/library/domain/library_sort.dart';
+import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
+
+import 'download_fakes.dart';
 
 class _Repo implements LibraryRepository {
   final List<LibraryFolder> _folders = [
@@ -167,6 +172,7 @@ void main() {
     ValueChanged<LibraryKind>? onExplore,
     _Repo? repo,
     Size? size,
+    FakeDownloads? downloads,
   }) async {
     if (size != null) {
       tester.view
@@ -189,6 +195,9 @@ void main() {
         overrides: [
           libraryRepositoryProvider.overrideWithValue(r),
           catalogRepositoryProvider.overrideWithValue(demo),
+          downloadManagerProvider.overrideWithValue(
+            (downloads ?? FakeDownloads()).manager,
+          ),
         ],
         child: MaterialApp(
           home: Scaffold(body: LibraryScreen(onExplore: onExplore)),
@@ -217,6 +226,154 @@ void main() {
     for (final card in tester.widgetList<PosterCard>(find.byType(PosterCard)))
       card.title,
   ];
+
+  group('downloads folder', () {
+    testWidgets('sits after Películas and Series with its own counter', (
+      tester,
+    ) async {
+      await pumpLibrary(tester, folderIds: ['a'], size: const Size(400, 900));
+
+      final order = [
+        for (final key in [
+          'library-folder-movies',
+          'library-folder-series',
+          'library-folder-downloads',
+          'library-folder-a',
+        ])
+          tester.getTopLeft(find.byKey(Key(key))).dy,
+      ];
+      expect(order, [...order]..sort());
+      expect(find.text('Descargas'), findsOneWidget);
+      expect(find.text('Sin descargas'), findsOneWidget);
+    });
+
+    testWidgets('counts what is downloaded', (tester) async {
+      final fake = FakeDownloads();
+      await fake.manager.init();
+      await fake.manager.enqueue(
+        const DownloadItem(
+          kind: PlaybackKind.movie,
+          id: 1,
+          title: 'Sintel',
+          extension: 'mp4',
+        ),
+      );
+      await tester.pump();
+      fake.engine.gates.single.complete();
+      await tester.pump();
+      await pumpLibrary(tester, downloads: fake, size: const Size(400, 900));
+
+      expect(find.text('1 descarga'), findsOneWidget);
+    });
+
+    testWidgets('the Descargas folder shows the covers it holds', (
+      tester,
+    ) async {
+      final fake = FakeDownloads();
+      await fake.manager.init();
+      await fake.manager.enqueue(
+        const DownloadItem(
+          kind: PlaybackKind.movie,
+          id: 1,
+          title: 'Sintel',
+          extension: 'mp4',
+          coverUrl: 'https://img/sintel.jpg',
+        ),
+      );
+      await tester.pump();
+      fake.engine.gates.single.complete();
+      await tester.pump();
+      await pumpLibrary(tester, downloads: fake, size: const Size(400, 900));
+
+      final mosaic = tester.widget<FolderMosaic>(
+        find.descendant(
+          of: find.byKey(const Key('library-folder-downloads')),
+          matching: find.byType(FolderMosaic),
+        ),
+      );
+      expect(
+        mosaic.covers.single.imageUrl,
+        Uri.file('/dl/movie_1.cover').toString(),
+      );
+    });
+
+    testWidgets('opens the list of downloads and goes back', (tester) async {
+      await pumpLibrary(tester, size: const Size(400, 900));
+
+      await tapKey(tester, 'library-folder-downloads');
+      expect(find.text('Aún no has descargado nada.'), findsOneWidget);
+      expect(find.byKey(const Key('library-folder-movies')), findsNothing);
+
+      await tapKey(tester, 'library-back');
+      expect(find.byKey(const Key('library-folder-downloads')), findsOneWidget);
+    });
+
+    testWidgets('the system back button also leaves the downloads', (
+      tester,
+    ) async {
+      await pumpLibrary(tester, size: const Size(400, 900));
+      await tapKey(tester, 'library-folder-downloads');
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('library-folder-downloads')), findsOneWidget);
+    });
+
+    testWidgets('it cannot be renamed or deleted: no folder menu', (
+      tester,
+    ) async {
+      await pumpLibrary(tester, size: const Size(400, 900));
+      expect(
+        find.byKey(const Key('library-folder-menu-downloads')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('also works as a tile on a wide window', (tester) async {
+      await pumpLibrary(tester, size: const Size(1280, 800));
+      await tapKey(tester, 'library-folder-downloads');
+      expect(find.text('Aún no has descargado nada.'), findsOneWidget);
+    });
+  });
+
+  group('folder icons', () {
+    for (final size in const [Size(400, 900), Size(1280, 800)]) {
+      testWidgets(
+        'each folder has an icon beside its name at ${size.width.toInt()}',
+        (tester) async {
+          await pumpLibrary(tester, folderIds: ['a'], size: size);
+
+          Finder icon(String id, IconData data) => find.descendant(
+            of: find.byKey(Key('library-folder-$id')),
+            matching: find.byIcon(data),
+          );
+          expect(icon('movies', Icons.movie_outlined), findsWidgets);
+          expect(icon('series', Icons.tv_outlined), findsWidgets);
+          expect(icon('downloads', Icons.download_outlined), findsWidgets);
+          expect(icon('a', Icons.folder_outlined), findsWidgets);
+          // The pin is gone: the icon already says what each folder is.
+          expect(find.byIcon(Icons.push_pin), findsNothing);
+        },
+      );
+    }
+
+    testWidgets('the icon sits on the same line as the name', (tester) async {
+      await pumpLibrary(tester, size: const Size(400, 900));
+
+      final name = tester.getCenter(
+        find.descendant(
+          of: find.byKey(const Key('library-folder-movies')),
+          matching: find.text('Películas'),
+        ),
+      );
+      final icon = tester.getCenter(
+        find.byKey(const Key('library-folder-icon-movies')),
+      );
+      expect((icon.dy - name.dy).abs(), lessThan(6));
+      expect(icon.dx, lessThan(name.dx));
+    });
+  });
 
   group('folder list', () {
     testWidgets('shows a counter per folder and a summary', (tester) async {
@@ -258,15 +415,15 @@ void main() {
       tester,
     ) async {
       await pumpLibrary(tester, size: const Size(400, 800));
-      expect(find.byType(FolderRow), findsNWidgets(2));
+      expect(find.byType(FolderRow), findsNWidgets(3));
       expect(find.byType(FolderTile), findsNothing);
 
       await tapKey(tester, 'library-view-toggle');
-      expect(find.byType(FolderTile), findsNWidgets(2));
+      expect(find.byType(FolderTile), findsNWidgets(3));
       expect(find.byType(FolderRow), findsNothing);
 
       await tapKey(tester, 'library-view-toggle');
-      expect(find.byType(FolderRow), findsNWidgets(2));
+      expect(find.byType(FolderRow), findsNWidgets(3));
     });
 
     testWidgets('the tile menu button matches the poster remove button', (
@@ -291,7 +448,7 @@ void main() {
 
     testWidgets('wide windows start with tiles', (tester) async {
       await pumpLibrary(tester, size: const Size(1280, 800));
-      expect(find.byType(FolderTile), findsNWidgets(2));
+      expect(find.byType(FolderTile), findsNWidgets(3));
     });
 
     testWidgets('a cover follows the order of its folder', (tester) async {

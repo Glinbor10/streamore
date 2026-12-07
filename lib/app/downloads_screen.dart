@@ -4,36 +4,69 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/app/download_button.dart';
 import 'package:streamora/app/downloads.dart';
+import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
 import 'package:streamora/features/catalog/presentation/playback_targets.dart';
 import 'package:streamora/features/downloads/domain/byte_format.dart';
 import 'package:streamora/features/downloads/domain/download_item.dart';
 import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
+import 'package:streamora/shared/widgets/artwork.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 
-/// The "Descargas" tab: what is saved on the device and what is on its way.
+/// The downloads folder of Mi lista: what is saved on the device and what is
+/// on its way.
 class DownloadsScreen extends ConsumerWidget {
-  /// Creates the screen.
-  const new({super.key});
+  /// Creates the screen. [onBack] shows a header with a back arrow.
+  const new({this.onBack, super.key});
+
+  /// Called by the back arrow of the header.
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final manager = ref.watch(downloadManagerProvider);
     final items = ref.watch(downloadsProvider).value ?? manager.items;
 
-    if (items.isEmpty) {
-      return const EmptyView(
-        icon: Icons.download_outlined,
-        message: 'Aún no has descargado nada.',
-      );
-    }
+    final body = items.isEmpty
+        ? const EmptyView(
+            icon: Icons.download_outlined,
+            message: 'Aún no has descargado nada.',
+          )
+        : ListView.builder(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+            itemCount: items.length,
+            itemBuilder: (context, i) => _DownloadTile(item: items[i]),
+          );
+    final back = onBack;
+    if (back == null) return SafeArea(child: body);
 
-    return SafeArea(
-      child: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
-        itemCount: items.length,
-        itemBuilder: (context, i) => _DownloadTile(item: items[i]),
-      ),
+    return Column(
+      children: [
+        const TopPad(),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+          child: Row(
+            children: [
+              IconButton(
+                key: const Key('library-back'),
+                tooltip: 'Volver a Mi lista',
+                icon: const Icon(Icons.arrow_back),
+                onPressed: back,
+              ),
+              Expanded(
+                child: Text(
+                  'Descargas',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(child: body),
+      ],
     );
   }
 }
@@ -86,17 +119,33 @@ class _DownloadTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final manager = ref.read(downloadManagerProvider);
     final key = item.key;
+    final cover = ref.watch(downloadCoversProvider).value?[key];
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: () => unawaited(_open(context, ref)),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+          padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: SizedBox(
+                        width: 48,
+                        height: 72,
+                        child: Artwork(
+                          title: item.title,
+                          imageUrl: cover,
+                          showTitle: false,
+                        ),
+                      ),
+                    ),
+                  ),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -149,7 +198,10 @@ class _DownloadTile extends ConsumerWidget {
                     IconButton(
                       key: Key('download-delete-$key'),
                       tooltip: 'Eliminar',
-                      icon: const Icon(Icons.delete_outline),
+                      icon: const Icon(
+                        Icons.delete_outline,
+                        color: AppColors.live,
+                      ),
                       onPressed: () async {
                         if (item.status != DownloadStatus.completed ||
                             await confirmDeleteDownload(context)) {

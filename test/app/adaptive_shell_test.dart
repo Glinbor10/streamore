@@ -135,15 +135,14 @@ void main() {
   });
 
   for (final size in const [Size(1280, 800), Size(360, 800)]) {
-    testWidgets('downloads tab is reachable at ${size.width.toInt()} px', (
-      tester,
-    ) async {
+    testWidgets('downloads live in Mi lista, not in the menu at '
+        '${size.width.toInt()} px', (tester) async {
       await pumpDemo(tester, size);
-      await tester.tap(find.byKey(const Key('nav-downloads')));
-      await tester.pumpAndSettle();
 
-      expect(find.text('Aún no has descargado nada.'), findsOneWidget);
-      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('nav-downloads')), findsNothing);
+      await tester.tap(find.byKey(const Key('nav-library')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('library-folder-downloads')), findsOneWidget);
     });
   }
 
