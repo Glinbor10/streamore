@@ -109,10 +109,27 @@ void main() {
         matching: find.byIcon(Icons.logout),
       ),
     );
-    expect(logoutIcon.color, AppColors.live);
+    // Neutral: red is kept for the destructive button inside the dialog.
+    expect(logoutIcon.color, AppColors.textMuted);
     expect(store.stored?.server, 'http://fake.test');
 
     await tester.tap(find.byKey(const Key('logout')));
+    await tester.pumpAndSettle();
+
+    // One tap must not wipe the account: it asks first and says what goes.
+    expect(find.text('¿Cerrar sesión?'), findsOneWidget);
+    expect(find.textContaining('descargas'), findsOneWidget);
+    expect(store.stored, isNotNull);
+
+    await tester.tap(find.byKey(const Key('logout-cancel')));
+    await tester.pumpAndSettle();
+    expect(find.text('¿Cerrar sesión?'), findsNothing);
+    expect(find.byKey(const Key('logout')), findsOneWidget);
+    expect(store.stored, isNotNull);
+
+    await tester.tap(find.byKey(const Key('logout')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('logout-confirm')));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('login')), findsOneWidget);

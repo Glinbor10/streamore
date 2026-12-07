@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/app/continue_watching.dart';
@@ -92,7 +94,7 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
                   MediaQuery.sizeOf(context).width >= railExtendedBreakpoint,
               selectedIndex: _index,
               onSelected: _select,
-              onLogout: () => signOut(ProviderScope.containerOf(context)),
+              onLogout: () => unawaited(_confirmSignOut(context)),
             ),
             Expanded(child: body),
           ],
@@ -122,8 +124,8 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
           IconButton(
             key: const Key('logout'),
             tooltip: 'Cerrar sesión',
-            icon: const Icon(Icons.logout, color: AppColors.live),
-            onPressed: () => signOut(ProviderScope.containerOf(context)),
+            icon: const Icon(Icons.logout, color: AppColors.textMuted),
+            onPressed: () => unawaited(_confirmSignOut(context)),
           ),
         ],
       ),
@@ -135,4 +137,35 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
       ),
     );
   }
+}
+
+/// Asks before signing out: it wipes the list, the progress and the downloads.
+Future<void> _confirmSignOut(BuildContext context) async {
+  final container = ProviderScope.containerOf(context);
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('¿Cerrar sesión?'),
+      content: const Text(
+        'Se borrarán tu lista, tu progreso, las marcas de visto y las '
+        'descargas de este dispositivo.',
+      ),
+      actions: [
+        TextButton(
+          key: const Key('logout-cancel'),
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Cancelar'),
+        ),
+        TextButton(
+          key: const Key('logout-confirm'),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text(
+            'Cerrar sesión',
+            style: TextStyle(color: AppColors.live),
+          ),
+        ),
+      ],
+    ),
+  );
+  if (confirmed ?? false) await signOut(container);
 }
