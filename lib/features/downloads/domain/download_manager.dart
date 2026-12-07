@@ -171,7 +171,8 @@ class DownloadManager {
     await _put(item.copyWith(status: DownloadStatus.downloading));
     _shownPercent = null;
     _shownWaiting = null;
-    await _showNotice(item);
+    // Not awaited: asking for the notification permission waits for the user.
+    unawaited(_showNotice(item));
     await _saveCover(item);
     try {
       final url = await _resolveUrl(item);

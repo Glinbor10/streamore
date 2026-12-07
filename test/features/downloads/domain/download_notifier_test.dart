@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:streamora/features/downloads/domain/download_item.dart';
 import 'package:streamora/features/downloads/domain/download_manager.dart';
@@ -9,6 +11,7 @@ import '../../../app/download_fakes.dart';
 class _Notifier implements DownloadProgressNotifier {
   final List<String> calls = [];
   bool failing = false;
+  Completer<void>? block;
 
   @override
   void Function()? onCancel;
@@ -20,6 +23,7 @@ class _Notifier implements DownloadProgressNotifier {
     required int waiting,
   }) async {
     calls.add('show $title $percent +$waiting');
+    await block?.future;
     if (failing) throw StateError('no notification');
   }
 
@@ -131,6 +135,14 @@ void main() {
     await manager.clear();
     await _settle();
     expect(notifier.calls.last, 'hide');
+  });
+
+  test('a notification stuck on a permission dialog never holds back the '
+      'download', () async {
+    notifier.block = Completer<void>();
+    await manager.enqueue(_movie(1));
+    await _settle();
+    expect(engine.gates, hasLength(1));
   });
 
   test('a notifier that throws never breaks the download', () async {
