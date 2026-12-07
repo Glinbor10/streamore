@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:streamora/features/catalog/domain/catalog_repository.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/downloads/data/file_download_storage.dart';
+import 'package:streamora/features/downloads/data/foreground_download_notifier.dart';
 import 'package:streamora/features/downloads/data/http_download_engine.dart';
 import 'package:streamora/features/downloads/data/prefs_download_repository.dart';
 import 'package:streamora/features/downloads/domain/download_item.dart';
@@ -114,6 +116,9 @@ final downloadManagerProvider = Provider<DownloadManager>((ref) {
     resolveUrl: (item) =>
         resolveDownloadUrl(ref.read(catalogRepositoryProvider), item),
     fetchCover: saveCover,
+    // Only Android needs a service to keep the download alive in the
+    // background; on Windows the app stays open.
+    notifier: Platform.isAndroid ? ForegroundDownloadNotifier() : null,
   );
   ref.onDispose(() => unawaited(manager.dispose()));
   unawaited(
