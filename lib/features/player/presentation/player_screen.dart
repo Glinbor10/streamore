@@ -329,9 +329,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         .where((t) => t != AudioTrack.auto() && t != AudioTrack.no())
         .toList();
     final selected = await _activeTrack('aid', _player.state.track.audio.id);
-    final labels = trackLabels([
-      for (final t in tracks) (title: t.title, language: t.language),
-    ], fallback: 'Pista de audio');
+    final labels = trackLabels(
+      [for (final t in tracks) (title: t.title, language: t.language)],
+      fallback: 'Pista de audio',
+      details: [
+        for (final t in tracks)
+          audioDetail(codec: t.codec, channels: t.channelscount),
+      ],
+    );
     if (!mounted) return;
     await showTrackPicker(
       context,
@@ -353,9 +358,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         .where((t) => t != SubtitleTrack.auto() && t != SubtitleTrack.no())
         .toList();
     final selected = await _activeTrack('sid', _player.state.track.subtitle.id);
-    final labels = trackLabels([
-      for (final t in tracks) (title: t.title, language: t.language),
-    ], fallback: 'Subtítulo');
+    final labels = trackLabels(
+      [for (final t in tracks) (title: t.title, language: t.language)],
+      fallback: 'Subtítulo',
+      details: [for (final t in tracks) subtitleCodecName(t.codec)],
+    );
     if (!mounted) return;
     await showTrackPicker(
       context,

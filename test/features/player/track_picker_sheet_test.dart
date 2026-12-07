@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/features/player/presentation/track_picker_sheet.dart';
@@ -78,6 +79,52 @@ void main() {
       );
     });
 
+    test('tells identical tracks apart by their details when they differ', () {
+      expect(
+        trackLabels(
+          [
+            (title: null, language: 'spa'),
+            (title: null, language: 'spa'),
+            (title: null, language: 'eng'),
+          ],
+          fallback: 'Audio',
+          details: ['5.1 · AC3', 'Estéreo · AAC', '5.1 · AC3'],
+        ),
+        ['Español · 5.1 · AC3', 'Español · Estéreo · AAC', 'Inglés'],
+      );
+    });
+
+    test('still numbers identical tracks whose details do not help', () {
+      expect(
+        trackLabels(
+          [(title: null, language: 'spa'), (title: null, language: 'spa')],
+          fallback: 'Audio',
+          details: ['5.1 · AC3', '5.1 · AC3'],
+        ),
+        ['Español (1)', 'Español (2)'],
+      );
+      expect(
+        trackLabels(
+          [(title: null, language: 'spa'), (title: null, language: 'spa')],
+          fallback: 'Audio',
+          details: ['5.1 · AC3', null],
+        ),
+        ['Español (1)', 'Español (2)'],
+      );
+    });
+
+    test('names the usual codecs and channel layouts', () {
+      expect(subtitleCodecName('subrip'), 'SRT');
+      expect(subtitleCodecName('hdmv_pgs_subtitle'), 'PGS');
+      expect(subtitleCodecName('dvd_subtitle'), 'VobSub');
+      expect(subtitleCodecName('mov_text'), 'MOV_TEXT');
+      expect(subtitleCodecName(null), isNull);
+      expect(audioDetail(codec: 'ac3', channels: 6), '5.1 · AC3');
+      expect(audioDetail(codec: 'aac', channels: 2), 'Estéreo · AAC');
+      expect(audioDetail(codec: null, channels: 1), 'Mono');
+      expect(audioDetail(codec: null, channels: null), isNull);
+    });
+
     test('falls back to the code or a generic name', () {
       expect(
         trackLabels([
@@ -107,6 +154,52 @@ void main() {
   });
 
   group('showTrackPicker', () {
+    testWidgets('on a phone is a side panel that uses its full width', (
+      tester,
+    ) async {
+      // A landscape phone with a camera cutout on the left.
+      tester.view
+        ..physicalSize = const Size(960, 400)
+        ..devicePixelRatio = 1
+        ..padding = const FakeViewPadding(left: 52)
+        ..viewPadding = const FakeViewPadding(left: 52);
+      addTearDown(tester.view.reset);
+
+      await _open(tester, [
+        TrackPickerOption(
+          label: 'One',
+          selected: true,
+          onSelected: () async {},
+        ),
+      ]);
+
+      final panel = tester.getRect(find.byKey(const Key('side-panel')));
+      expect(panel.right, 960);
+      expect(panel.height, 400);
+      expect(panel.width, lessThanOrEqualTo(480));
+      // The highlighted row reaches both edges of the panel instead of being
+      // pushed in by the cutout inset.
+      final row = tester.getRect(find.widgetWithText(ListTile, 'One'));
+      expect(row.left, panel.left);
+      expect(row.right, panel.right);
+    });
+
+    testWidgets('on Windows stays a centred dialog', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+      await _open(tester, [
+        TrackPickerOption(
+          label: 'One',
+          selected: false,
+          onSelected: () async {},
+        ),
+      ]);
+
+      expect(find.byKey(const Key('side-panel')), findsNothing);
+      expect(find.byType(Dialog), findsOneWidget);
+    });
+
     testWidgets('separates the title from compact options', (tester) async {
       await _open(tester, [
         TrackPickerOption(
