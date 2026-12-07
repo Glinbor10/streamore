@@ -71,6 +71,47 @@ void main() {
     expect(agent, xtreamUserAgent);
   });
 
+  http.Client partialOf(String contentRange) =>
+      MockClient.streaming((request, _) async {
+        return http.StreamedResponse(
+          Stream.value([1, 2, 3]),
+          206,
+          contentLength: 3,
+          headers: {'content-range': contentRange},
+        );
+      });
+
+  Future<void> run(http.Client client) => HttpDownloadEngine(client: client)
+      .download(
+        url: 'https://host/v.mp4',
+        path: path,
+        onProgress: (_, _) {},
+        cancel: DownloadCancelToken(),
+      );
+
+  test('a provider that answers 206 with the whole file is accepted', () async {
+    await run(partialOf('bytes 0-2/3'));
+
+    expect(File(path).readAsBytesSync(), [1, 2, 3]);
+  });
+
+  test('a 206 that is only a slice of the file is a failure', () async {
+    await expectLater(
+      run(partialOf('bytes 0-2/10')),
+      throwsA(isA<HttpException>()),
+    );
+    expect(File(path).existsSync(), isFalse);
+    expect(File('$path.part').existsSync(), isFalse);
+  });
+
+  test('a 206 that does not start at the beginning is a failure', () async {
+    await expectLater(
+      run(partialOf('bytes 5-7/8')),
+      throwsA(isA<HttpException>()),
+    );
+    expect(File(path).existsSync(), isFalse);
+  });
+
   test('a bad status throws and leaves nothing behind', () async {
     final engine = HttpDownloadEngine(
       client: clientOf([

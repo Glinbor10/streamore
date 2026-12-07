@@ -5,6 +5,8 @@ import 'package:http/http.dart' as http;
 import 'package:streamora/features/downloads/domain/download_engine.dart';
 import 'package:streamora/shared/user_agent_client.dart';
 
+final _contentRange = RegExp(r'^bytes 0-(\d+)/(\d+)$');
+
 /// [DownloadEngine] that streams a GET response into a file.
 ///
 /// Writes to `<path>.part` and renames it when done, so a half-written file
@@ -14,6 +16,20 @@ class HttpDownloadEngine implements DownloadEngine {
   new({http.Client? client}) : _client = client ?? http.Client();
 
   final http.Client _client;
+
+  /// Some providers answer 206 even when no range was asked for. That is the
+  /// whole file only when the range runs from the first byte to the last.
+  bool _isWholeFile(http.StreamedResponse response) {
+    if (response.statusCode == 200) return true;
+    if (response.statusCode != 206) return false;
+    final range = _contentRange.firstMatch(
+      response.headers['content-range'] ?? '',
+    );
+    if (range == null) return false;
+    final end = int.parse(range.group(1)!);
+    final total = int.parse(range.group(2)!);
+    return end + 1 == total;
+  }
 
   @override
   Future<void> download({
@@ -29,7 +45,7 @@ class HttpDownloadEngine implements DownloadEngine {
       final request = http.Request('GET', Uri.parse(url))
         ..headers['User-Agent'] = xtreamUserAgent;
       final response = await _client.send(request);
-      if (response.statusCode != 200) {
+      if (!_isWholeFile(response)) {
         // The message must not carry the URL: it can embed credentials.
         throw HttpException('The server answered ${response.statusCode}');
       }
