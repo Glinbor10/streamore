@@ -12,6 +12,8 @@ const double _bottomInset = 24;
 /// Keeps the seek bar in the app accent, enables double-tap seek, and allows
 /// injecting top bar buttons that hide/show with the controls.
 ///
+/// [displaySeekBar] is false for live TV, which has no timeline.
+///
 /// Vertical swipes change the volume (right half) and the brightness (left
 /// half) when the matching callback is given. They only work while the
 /// controls are hidden, so the video stays clear while adjusting.
@@ -22,6 +24,7 @@ Widget mobileVideoControlsTheme(
   List<Widget>? bottomButtonBar,
   EdgeInsets? bottomButtonBarMargin,
   List<Widget>? primaryButtonBar,
+  bool displaySeekBar = true,
   double? initialVolume,
   double? initialBrightness,
   void Function(double)? onVolumeChanged,
@@ -30,6 +33,7 @@ Widget mobileVideoControlsTheme(
   final theme = kDefaultMaterialVideoControlsThemeData.copyWith(
     seekBarPositionColor: AppColors.accent,
     seekBarThumbColor: AppColors.accent,
+    displaySeekBar: displaySeekBar,
     seekOnDoubleTap: true,
     topButtonBar: topButtonBar,
     topButtonBarMargin: topButtonBarMargin,
@@ -59,6 +63,7 @@ Widget mobileVideoControlsTheme(
   final fullscreen = kDefaultMaterialVideoControlsThemeDataFullscreen.copyWith(
     seekBarPositionColor: AppColors.accent,
     seekBarThumbColor: AppColors.accent,
+    displaySeekBar: displaySeekBar,
     seekOnDoubleTap: true,
     topButtonBar: topButtonBar,
     topButtonBarMargin: topButtonBarMargin,

@@ -30,6 +30,34 @@ void main() {
     }
   });
 
+  testWidgets('live TV hides the seek bar, a movie keeps it', (tester) async {
+    Future<MaterialVideoControlsTheme> themeFor({
+      required bool displaySeekBar,
+    }) async {
+      late MaterialVideoControlsTheme theme;
+      await tester.pumpWidget(
+        mobileVideoControlsTheme(
+          displaySeekBar: displaySeekBar,
+          Builder(
+            builder: (context) {
+              theme = MaterialVideoControlsTheme.of(context);
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+      return theme;
+    }
+
+    final live = await themeFor(displaySeekBar: false);
+    expect(live.normal.displaySeekBar, isFalse);
+    expect(live.fullscreen.displaySeekBar, isFalse);
+
+    final movie = await themeFor(displaySeekBar: true);
+    expect(movie.normal.displaySeekBar, isTrue);
+    expect(movie.fullscreen.displaySeekBar, isTrue);
+  });
+
   testWidgets('seek bar and buttons are lifted off the bottom edge', (
     tester,
   ) async {

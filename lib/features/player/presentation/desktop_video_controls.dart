@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:streamora/features/player/presentation/desktop_shortcuts.dart';
 import 'package:streamora/features/player/presentation/episode_label.dart';
+import 'package:streamora/features/player/presentation/live_badge.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 
 const double _iconSize = 28;
@@ -54,7 +55,7 @@ Widget _skip({
 /// scroll-to-change-volume keep working.
 MaterialDesktopVideoControlsThemeData desktopControlsTheme({
   required DesktopShortcutActions actions,
-  required bool displaySeekBar,
+  required bool isLive,
   required ValueListenable<EpisodeLabels> labels,
   required VoidCallback onBack,
   required VoidCallback onSubtitles,
@@ -63,7 +64,8 @@ MaterialDesktopVideoControlsThemeData desktopControlsTheme({
   Widget? download,
 }) {
   return MaterialDesktopVideoControlsThemeData(
-    displaySeekBar: displaySeekBar,
+    // Live streams have no timeline: no seek bar, no elapsed time.
+    displaySeekBar: !isLive,
     // The desktop defaults already scroll to change volume and toggle full
     // screen on double click; only play/pause on a single click needs enabling.
     playAndPauseOnTap: true,
@@ -111,7 +113,10 @@ MaterialDesktopVideoControlsThemeData desktopControlsTheme({
         button: const MaterialDesktopSkipNextButton(),
       ),
       const MaterialDesktopVolumeButton(),
-      const MaterialDesktopPositionIndicator(),
+      if (isLive)
+        const LiveBadge()
+      else
+        const MaterialDesktopPositionIndicator(),
       const Spacer(),
       if (download != null)
         KeyedSubtree(key: const Key('player-download'), child: download),

@@ -4,6 +4,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import 'package:streamora/features/player/presentation/desktop_shortcuts.dart';
 import 'package:streamora/features/player/presentation/desktop_video_controls.dart';
 import 'package:streamora/features/player/presentation/episode_label.dart';
+import 'package:streamora/features/player/presentation/live_badge.dart';
 
 DesktopShortcutActions _actions() => DesktopShortcutActions(
   play: () {},
@@ -28,17 +29,19 @@ void main() {
 
   tearDown(() => labels.dispose());
 
-  MaterialDesktopVideoControlsThemeData theme({Widget? download}) =>
-      desktopControlsTheme(
-        actions: _actions(),
-        displaySeekBar: true,
-        labels: labels,
-        onBack: () => calls.add('back'),
-        onSubtitles: () => calls.add('subtitles'),
-        onAudio: () => calls.add('audio'),
-        onToggleFit: () => calls.add('fit'),
-        download: download,
-      );
+  MaterialDesktopVideoControlsThemeData theme({
+    Widget? download,
+    bool isLive = false,
+  }) => desktopControlsTheme(
+    actions: _actions(),
+    isLive: isLive,
+    labels: labels,
+    onBack: () => calls.add('back'),
+    onSubtitles: () => calls.add('subtitles'),
+    onAudio: () => calls.add('audio'),
+    onToggleFit: () => calls.add('fit'),
+    download: download,
+  );
 
   Future<void> pumpBar(WidgetTester tester, List<Widget> bar) =>
       tester.pumpWidget(
@@ -85,6 +88,28 @@ void main() {
       download: const SizedBox(key: Key('player-download')),
     ).bottomButtonBar.map((w) => w.key);
     expect(withSlot, contains(const Key('player-download')));
+  });
+
+  test('a movie shows the seek bar and the position', () {
+    final data = theme();
+
+    expect(data.displaySeekBar, isTrue);
+    expect(
+      data.bottomButtonBar.whereType<MaterialDesktopPositionIndicator>(),
+      isNotEmpty,
+    );
+    expect(data.bottomButtonBar.whereType<LiveBadge>(), isEmpty);
+  });
+
+  test('live TV swaps the seek bar and the time for the EN DIRECTO badge', () {
+    final data = theme(isLive: true);
+
+    expect(data.displaySeekBar, isFalse);
+    expect(
+      data.bottomButtonBar.whereType<MaterialDesktopPositionIndicator>(),
+      isEmpty,
+    );
+    expect(data.bottomButtonBar.whereType<LiveBadge>(), hasLength(1));
   });
 
   testWidgets('the bottom buttons call their actions', (tester) async {

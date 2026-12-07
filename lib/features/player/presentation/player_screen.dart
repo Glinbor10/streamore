@@ -20,6 +20,7 @@ import 'package:streamora/features/player/domain/watched_repository.dart';
 import 'package:streamora/features/player/presentation/desktop_shortcuts.dart';
 import 'package:streamora/features/player/presentation/desktop_video_controls.dart';
 import 'package:streamora/features/player/presentation/episode_label.dart';
+import 'package:streamora/features/player/presentation/live_badge.dart';
 import 'package:streamora/features/player/presentation/playback_error_banner.dart';
 import 'package:streamora/features/player/presentation/player_navigation.dart';
 import 'package:streamora/features/player/presentation/player_orientation.dart';
@@ -401,11 +402,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     super.dispose();
   }
 
+  bool get _isLive => _target.kind == PlaybackKind.live;
+
   /// Windows uses mouse and keyboard instead of touch gestures.
   bool get _isDesktop => defaultTargetPlatform == TargetPlatform.windows;
 
   Widget _desktopControls(VideoState state) {
-    final isLive = _target.kind == PlaybackKind.live;
+    final isLive = _isLive;
     final player = _player;
 
     final actions = DesktopShortcutActions(
@@ -430,7 +433,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       state: state,
       theme: desktopControlsTheme(
         actions: actions,
-        displaySeekBar: !isLive,
+        isLive: isLive,
         labels: _labels,
         onBack: () => popPlayer(context),
         onSubtitles: () => unawaited(_showSubtitleTracks()),
@@ -484,6 +487,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           else if (_gestureStart case final start?)
             mobileVideoControlsTheme(
               Video(controller: _controller, fit: fit),
+              displaySeekBar: !_isLive,
               initialVolume: start.volume,
               initialBrightness: start.brightness,
               onVolumeChanged: (value) => unawaited(_setVolume(value)),
@@ -515,7 +519,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                 vertical: 8,
               ),
               bottomButtonBar: [
-                const MaterialPositionIndicator(),
+                if (_isLive)
+                  const LiveBadge()
+                else
+                  const MaterialPositionIndicator(),
                 const Spacer(),
                 ?_downloadSlot(),
                 MaterialCustomButton(
