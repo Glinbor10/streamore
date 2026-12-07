@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:streamora/features/downloads/data/http_download_engine.dart';
 import 'package:streamora/features/downloads/domain/download_engine.dart';
+import 'package:streamora/shared/user_agent_client.dart';
 
 void main() {
   late Directory dir;
@@ -50,6 +51,25 @@ void main() {
       expect(calls.last, (5, 5));
     },
   );
+
+  test('asks for the file with the provider-friendly User-Agent', () async {
+    String? agent;
+    final engine = HttpDownloadEngine(
+      client: MockClient.streaming((request, _) async {
+        agent = request.headers['User-Agent'];
+        return http.StreamedResponse(Stream.value([1]), 200, contentLength: 1);
+      }),
+    );
+
+    await engine.download(
+      url: 'https://host/v.mp4',
+      path: path,
+      onProgress: (_, _) {},
+      cancel: DownloadCancelToken(),
+    );
+
+    expect(agent, xtreamUserAgent);
+  });
 
   test('a bad status throws and leaves nothing behind', () async {
     final engine = HttpDownloadEngine(

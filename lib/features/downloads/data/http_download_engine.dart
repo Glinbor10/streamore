@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:streamora/features/downloads/domain/download_engine.dart';
+import 'package:streamora/shared/user_agent_client.dart';
 
 /// [DownloadEngine] that streams a GET response into a file.
 ///
@@ -24,7 +25,10 @@ class HttpDownloadEngine implements DownloadEngine {
     final partial = File('$path.part');
     IOSink? sink;
     try {
-      final response = await _client.send(http.Request('GET', Uri.parse(url)));
+      // Providers block the default Dart User-Agent, as they do for the API.
+      final request = http.Request('GET', Uri.parse(url))
+        ..headers['User-Agent'] = xtreamUserAgent;
+      final response = await _client.send(request);
       if (response.statusCode != 200) {
         // The message must not carry the URL: it can embed credentials.
         throw HttpException('The server answered ${response.statusCode}');
