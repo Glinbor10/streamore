@@ -26,6 +26,7 @@ class PlaybackTarget {
     required this.url,
     this.subtitle,
     this.seriesId,
+    this.imageUrl,
     List<PlaybackTarget> upNext = const [],
     PlaybackTarget? previous,
     this.upNextBuilder,
@@ -55,6 +56,9 @@ class PlaybackTarget {
 
   /// Series the episode belongs to, for episodes.
   final int? seriesId;
+
+  /// Cover of the movie or series, saved with a download of it.
+  final String? imageUrl;
 
   /// Episodes that follow this one, in playback order.
   List<PlaybackTarget> get upNext =>
@@ -89,6 +93,7 @@ class PlaybackTarget {
     url: url,
     subtitle: subtitle,
     seriesId: seriesId,
+    imageUrl: imageUrl,
     previousBuilder: previousBuilder,
     previous: _previous,
     upNext: next,

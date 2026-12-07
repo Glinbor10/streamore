@@ -203,6 +203,7 @@ class EpisodeCard extends StatefulWidget {
     this.status = EpisodeStatus.unwatched,
     this.progress,
     this.onToggleWatched,
+    this.trailing,
     super.key,
   });
 
@@ -230,6 +231,9 @@ class EpisodeCard extends StatefulWidget {
   /// Called when the watched marker is toggled.
   final VoidCallback? onToggleWatched;
 
+  /// Extra action over the corner of the thumbnail, such as a download button.
+  final Widget? trailing;
+
   /// Called when tapped.
   final VoidCallback onTap;
 
@@ -253,6 +257,7 @@ class _EpisodeCardState extends State<EpisodeCard> {
       :status,
       :progress,
       :onToggleWatched,
+      :trailing,
       :onTap,
     ) = widget;
     final showSynopsisBelow = _revealed && plot != null;
@@ -301,6 +306,18 @@ class _EpisodeCardState extends State<EpisodeCard> {
                           left: 6,
                           child: _StatusChip(status: status),
                         ),
+                        if (trailing != null)
+                          Positioned(
+                            top: 4,
+                            right: 4,
+                            child: DecoratedBox(
+                              decoration: const BoxDecoration(
+                                color: Colors.black54,
+                                shape: BoxShape.circle,
+                              ),
+                              child: trailing,
+                            ),
+                          ),
                         if (status == EpisodeStatus.watching &&
                             progress != null)
                           Positioned(

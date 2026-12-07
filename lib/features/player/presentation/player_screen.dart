@@ -8,6 +8,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 import 'package:streamora/app/watched.dart';
+import 'package:streamora/features/player/domain/media_sources.dart';
 import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/features/player/domain/playback_error.dart';
 import 'package:streamora/features/player/domain/playback_recovery.dart';
@@ -68,6 +69,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   late final WatchedRepository _watched = ref.read(watchedRepositoryProvider);
   late final ProviderContainer _container = ProviderScope.containerOf(context);
   late PlaybackTarget _target = widget.target;
+  // The download button follows the episode that is playing.
+  late final ValueNotifier<PlaybackTarget> _current = ValueNotifier(
+    widget.target,
+  );
   List<PlaybackTarget> _queue = const [];
   int _queueIndex = 0;
   final List<StreamSubscription<Object?>> _subs = [];
@@ -173,15 +178,20 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _queueIndex = queueIndex;
     _refreshLabels();
     try {
+      final sources = await mediaSources(
+        queue,
+        ref.read(localFileLookupProvider),
+      );
+      if (!mounted) return;
       await _player.open(
         Playlist([
-          for (final item in queue)
+          for (var i = 0; i < queue.length; i++)
             Media(
-              item.url,
+              sources[i],
               httpHeaders: {'User-Agent': xtreamUserAgent},
               start:
-                  item.kind == _target.kind &&
-                      item.id == _target.id &&
+                  queue[i].kind == _target.kind &&
+                      queue[i].id == _target.id &&
                       start != Duration.zero
                   ? start
                   : null,
@@ -247,6 +257,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   }
 
   void _refreshLabels() {
+    _current.value = _target;
     _labels.value = EpisodeLabels.of(
       _target,
       previous: _queueIndex > 0 ? _queue[_queueIndex - 1] : null,
@@ -385,6 +396,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     unawaited(_player.dispose());
     unawaited(PlayerOrientation.exit());
     _labels.dispose();
+    _current.dispose();
     if (!_isDesktop) unawaited(_restoreGestureTargets());
     super.dispose();
   }
@@ -424,7 +436,19 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         onSubtitles: () => unawaited(_showSubtitleTracks()),
         onAudio: () => unawaited(_showAudioTracks()),
         onToggleFit: () => unawaited(_toggleVideoFit()),
+        download: _downloadSlot(),
       ),
+    );
+  }
+
+  /// Download button for movies and episodes; null for live TV or when the
+  /// app gave none.
+  Widget? _downloadSlot() {
+    final build = ref.read(downloadButtonBuilderProvider);
+    if (build == null || widget.target.kind == PlaybackKind.live) return null;
+    return ValueListenableBuilder<PlaybackTarget>(
+      valueListenable: _current,
+      builder: (_, target, _) => build(target),
     );
   }
 
@@ -493,6 +517,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               bottomButtonBar: [
                 const MaterialPositionIndicator(),
                 const Spacer(),
+                ?_downloadSlot(),
                 MaterialCustomButton(
                   icon: const Icon(Icons.subtitles_outlined),
                   onPressed: () => unawaited(_showSubtitleTracks()),

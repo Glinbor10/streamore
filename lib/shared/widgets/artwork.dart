@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/shared/user_agent_client.dart';
@@ -18,7 +20,8 @@ class Artwork extends StatelessWidget {
   /// Used to derive the generated gradient and the printed title.
   final String title;
 
-  /// Remote image, if any.
+  /// Remote image, or a `file:` address of one saved on the device (what
+  /// downloads keep so they look right without a connection).
   final String? imageUrl;
 
   /// Whether the generated fallback prints the title.
@@ -32,6 +35,13 @@ class Artwork extends StatelessWidget {
     final fallback = _Generated(title: title, showTitle: showTitle);
     final url = imageUrl;
     if (url == null || url.isEmpty) return fallback;
+    if (url.startsWith('file:')) {
+      return Image.file(
+        File.fromUri(Uri.parse(url)),
+        fit: fit,
+        errorBuilder: (_, _, _) => fallback,
+      );
+    }
     return LayoutBuilder(
       builder: (context, constraints) {
         final bounded =

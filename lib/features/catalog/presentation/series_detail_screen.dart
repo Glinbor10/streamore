@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:streamora/app/download_button.dart';
+import 'package:streamora/app/downloads.dart';
 import 'package:streamora/app/episode_status.dart';
 import 'package:streamora/app/library_toggle.dart';
 import 'package:streamora/app/watched.dart';
@@ -260,6 +262,11 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
                         status: statusOf(e),
                         progress: episodeProgress['episode:${e.id}'],
                         onToggleWatched: () => toggleWatched(e),
+                        trailing: DownloadButton(
+                          item: downloadItemOfEpisode(series, e),
+                          compact: true,
+                          dense: true,
+                        ),
                         onTap: () => play(
                           context,
                           episodeTarget(

@@ -22,6 +22,28 @@ Widget _artworkAt(double width, double height) => MediaQuery(
 );
 
 void main() {
+  testWidgets('a file: address shows the saved image without the network', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 100,
+            height: 150,
+            child: Artwork(
+              title: 'Póster',
+              imageUrl: Uri.file('/dl/movie_1.cover').toString(),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byType(CachedNetworkImage), findsNothing);
+    expect(find.byType(Image), findsOneWidget);
+  });
+
   testWidgets('bounds decode size without resizing the downloaded file', (
     tester,
   ) async {

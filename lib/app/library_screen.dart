@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+import 'package:streamora/app/downloads.dart';
+import 'package:streamora/app/downloads_screen.dart';
 import 'package:streamora/app/library.dart';
 import 'package:streamora/app/library_actions.dart';
 import 'package:streamora/app/library_sort_order.dart';
@@ -12,6 +14,7 @@ import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
 import 'package:streamora/features/catalog/presentation/movie_detail_screen.dart';
 import 'package:streamora/features/catalog/presentation/series_detail_screen.dart';
+import 'package:streamora/features/downloads/domain/download_item.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
 import 'package:streamora/features/library/domain/library_sort.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
@@ -21,6 +24,15 @@ import 'package:streamora/shared/widgets/layout.dart';
 import 'package:streamora/shared/widgets/undo_snackbar.dart';
 
 typedef _Cover = ({String title, String? imageUrl});
+
+typedef _Entry = ({
+  String id,
+  String name,
+  IconData icon,
+  String subtitle,
+  List<_Cover> covers,
+  LibraryFolder? folder,
+});
 
 /// Local library: a list of folders and, inside each, its titles.
 class LibraryScreen extends ConsumerStatefulWidget {
@@ -275,6 +287,26 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     }
 
     final async = ref.watch(libraryStateProvider);
+    final downloads =
+        ref
+            .watch(downloadsProvider)
+            .maybeWhen(data: (i) => i, orElse: () => null) ??
+        const <DownloadItem>[];
+    final savedCovers = ref.watch(downloadCoversProvider).value ?? const {};
+    final downloadCovers = <_Cover>[
+      for (final item in downloads)
+        if (savedCovers[item.key] != null)
+          (title: item.title, imageUrl: savedCovers[item.key]),
+    ];
+    if (_openId == downloadsFolderId) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) setState(() => _openId = null);
+        },
+        child: DownloadsScreen(onBack: () => setState(() => _openId = null)),
+      );
+    }
     return PopScope(
       canPop: _openId == null,
       onPopInvokedWithResult: (didPop, _) {
@@ -317,6 +349,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           }
           return _FoldersView(
             state: state,
+            downloadCount: downloads.length,
+            downloadCovers: downloadCovers.take(4).toList(),
             coversOf: (folder) => [
               for (final item in sortLibraryItems(
                 state.inFolder(folder.id),
@@ -334,7 +368,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       MediaQuery.sizeOf(context).width >= desktopBreakpoint),
             ),
             onCreate: () => unawaited(_createFolder(state)),
-            onOpen: (folder) => setState(() => _openId = folder.id),
+            onOpen: (id) => setState(() => _openId = id),
             onMenu: (folder) => unawaited(
               _openFolderMenu(
                 folder,
@@ -475,6 +509,8 @@ class _Header extends StatelessWidget {
 class _FoldersView extends StatelessWidget {
   const new({
     required this.state,
+    required this.downloadCount,
+    required this.downloadCovers,
     required this.coversOf,
     required this.grid,
     required this.onToggleView,
@@ -484,19 +520,50 @@ class _FoldersView extends StatelessWidget {
   });
 
   final LibraryState state;
+  final int downloadCount;
+  final List<_Cover> downloadCovers;
   final List<_Cover> Function(LibraryFolder folder) coversOf;
   final bool grid;
   final VoidCallback onToggleView;
   final VoidCallback onCreate;
-  final ValueChanged<LibraryFolder> onOpen;
+  final ValueChanged<String> onOpen;
   final ValueChanged<LibraryFolder> onMenu;
 
-  String _subtitle(LibraryFolder folder) =>
-      _count(state.inFolder(folder.id).length);
+  /// The folders in display order, with the downloads after the built-in
+  /// ones. `folder` is null for the downloads, which have no menu.
+  List<_Entry> get _entries {
+    final folders = state.folders;
+    final entries = [
+      for (final folder in folders)
+        (
+          id: folder.id,
+          name: folder.name,
+          icon: libraryFolderIcon(folder.id),
+          subtitle: _count(state.inFolder(folder.id).length),
+          covers: coversOf(folder),
+          folder: folder as LibraryFolder?,
+        ),
+    ];
+    final downloads = (
+      id: downloadsFolderId,
+      name: 'Descargas',
+      icon: libraryFolderIcon(downloadsFolderId),
+      subtitle: switch (downloadCount) {
+        0 => 'Sin descargas',
+        1 => '1 descarga',
+        _ => '$downloadCount descargas',
+      },
+      covers: downloadCovers,
+      folder: null as LibraryFolder?,
+    );
+    final at = folders.where((f) => f.isDefault).length;
+    return [...entries.take(at), downloads, ...entries.skip(at)];
+  }
 
   @override
   Widget build(BuildContext context) {
     final folders = state.folders;
+    final entries = _entries;
     final customCount = folders.where((f) => !f.isDefault).length;
     final titles = state.items.length == 1
         ? '1 título'
@@ -523,18 +590,19 @@ class _FoldersView extends StatelessWidget {
                 maxCrossAxisExtent: 220,
                 childAspectRatio: 0.74,
               ),
-              itemCount: folders.length,
+              itemCount: entries.length,
               itemBuilder: (context, i) {
-                final folder = folders[i];
+                final e = entries[i];
                 return FolderTile(
-                  key: Key('library-folder-${folder.id}'),
-                  name: folder.name,
-                  subtitle: _subtitle(folder),
-                  covers: coversOf(folder),
-                  pinned: folder.isDefault,
-                  menuKey: Key('library-folder-menu-${folder.id}'),
-                  onTap: () => onOpen(folder),
-                  onMenu: () => onMenu(folder),
+                  key: Key('library-folder-${e.id}'),
+                  name: e.name,
+                  subtitle: e.subtitle,
+                  covers: e.covers,
+                  icon: e.icon,
+                  iconKey: Key('library-folder-icon-${e.id}'),
+                  menuKey: Key('library-folder-menu-${e.id}'),
+                  onTap: () => onOpen(e.id),
+                  onMenu: e.folder == null ? null : () => onMenu(e.folder!),
                 );
               },
             ),
@@ -543,18 +611,19 @@ class _FoldersView extends StatelessWidget {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(8, 0, 8, shellBottomPadding),
             sliver: SliverList.builder(
-              itemCount: folders.length,
+              itemCount: entries.length,
               itemBuilder: (context, i) {
-                final folder = folders[i];
+                final e = entries[i];
                 return FolderRow(
-                  key: Key('library-folder-${folder.id}'),
-                  name: folder.name,
-                  subtitle: _subtitle(folder),
-                  covers: coversOf(folder),
-                  pinned: folder.isDefault,
-                  menuKey: Key('library-folder-menu-${folder.id}'),
-                  onTap: () => onOpen(folder),
-                  onMenu: () => onMenu(folder),
+                  key: Key('library-folder-${e.id}'),
+                  name: e.name,
+                  subtitle: e.subtitle,
+                  covers: e.covers,
+                  icon: e.icon,
+                  iconKey: Key('library-folder-icon-${e.id}'),
+                  menuKey: Key('library-folder-menu-${e.id}'),
+                  onTap: () => onOpen(e.id),
+                  onMenu: e.folder == null ? null : () => onMenu(e.folder!),
                 );
               },
             ),
