@@ -7,7 +7,7 @@ Descargar una película o un episodio del catálogo del proveedor para verlo sin
 ## Alcance
 
 1. Botón «Descargar» en la ficha de la película, en cada episodio y en el reproductor.
-2. Pantalla «Descargas» con progreso, cancelar, reintentar y borrar.
+2. Carpeta «Descargas» dentro de Mi lista (no una pestaña) con progreso, cancelar, reintentar y borrar.
 3. Una sola descarga activa; el resto en cola.
 4. Si un elemento está descargado, «Reproducir» usa el fichero local.
 5. Cerrar sesión borra ficheros y metadatos.
