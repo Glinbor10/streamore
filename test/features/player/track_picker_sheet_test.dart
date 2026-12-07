@@ -184,6 +184,25 @@ void main() {
       expect(row.right, panel.right);
     });
 
+    testWidgets('the panel title is not glued to the top edge', (tester) async {
+      tester.view
+        ..physicalSize = const Size(960, 400)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await _open(tester, [
+        TrackPickerOption(
+          label: 'One',
+          selected: false,
+          onSelected: () async {},
+        ),
+      ]);
+
+      final panel = tester.getRect(find.byKey(const Key('side-panel')));
+      final title = tester.getRect(find.text('Audio'));
+      expect(title.top - panel.top, greaterThanOrEqualTo(16));
+    });
+
     testWidgets('on Windows stays a centred dialog', (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.windows;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);

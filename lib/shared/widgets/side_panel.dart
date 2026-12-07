@@ -36,7 +36,10 @@ Future<void> showSidePanel(
           child: SafeArea(
             left: false,
             right: false,
-            child: builder(panelContext),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 20),
+              child: builder(panelContext),
+            ),
           ),
         ),
       ),
