@@ -231,7 +231,7 @@ class EpisodeCard extends StatefulWidget {
   /// Called when the watched marker is toggled.
   final VoidCallback? onToggleWatched;
 
-  /// Extra action shown beside the watched marker, such as a download button.
+  /// Extra action over the corner of the thumbnail, such as a download button.
   final Widget? trailing;
 
   /// Called when tapped.
@@ -306,6 +306,18 @@ class _EpisodeCardState extends State<EpisodeCard> {
                           left: 6,
                           child: _StatusChip(status: status),
                         ),
+                        if (trailing != null)
+                          Positioned(
+                            top: 4,
+                            right: 4,
+                            child: DecoratedBox(
+                              decoration: const BoxDecoration(
+                                color: Colors.black54,
+                                shape: BoxShape.circle,
+                              ),
+                              child: trailing,
+                            ),
+                          ),
                         if (status == EpisodeStatus.watching &&
                             progress != null)
                           Positioned(
@@ -368,9 +380,7 @@ class _EpisodeCardState extends State<EpisodeCard> {
                                   ),
                                 ),
                               ],
-                              if (onToggleWatched != null ||
-                                  plot != null ||
-                                  trailing != null)
+                              if (onToggleWatched != null || plot != null)
                                 Row(
                                   children: [
                                     if (plot != null)
@@ -418,7 +428,6 @@ class _EpisodeCardState extends State<EpisodeCard> {
                                         ),
                                       ),
                                     if (plot == null) const Spacer(),
-                                    ?trailing,
                                     if (onToggleWatched != null)
                                       IconButton(
                                         key: Key('episode-watched-$number'),

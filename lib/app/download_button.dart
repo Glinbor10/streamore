@@ -19,6 +19,7 @@ class DownloadButton extends ConsumerWidget {
     required this.item,
     this.compact = false,
     this.outlined = false,
+    this.dense = false,
     super.key,
   });
 
@@ -31,6 +32,9 @@ class DownloadButton extends ConsumerWidget {
   /// With [compact], draws the icon inside a border like the outlined
   /// buttons around it.
   final bool outlined;
+
+  /// With [compact], a small icon button, for sitting over a thumbnail.
+  final bool dense;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -47,7 +51,7 @@ class DownloadButton extends ConsumerWidget {
       null => (const Icon(Icons.download_outlined), 'Descargar'),
       DownloadStatus.queued => (const Icon(Icons.hourglass_empty), 'En cola'),
       DownloadStatus.downloading => (
-        _Progress(value: current!.fraction),
+        _Progress(value: current!.fraction, size: dense ? 14 : 20),
         _percent(current),
       ),
       DownloadStatus.completed => (
@@ -89,6 +93,16 @@ class DownloadButton extends ConsumerWidget {
               tooltip: label,
               icon: icon,
               color: Colors.white,
+              iconSize: dense ? 16 : null,
+              padding: dense ? EdgeInsets.zero : null,
+              constraints: dense
+                  ? const BoxConstraints.tightFor(width: 28, height: 28)
+                  : null,
+              style: dense
+                  ? IconButton.styleFrom(
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    )
+                  : null,
               onPressed: press,
             );
     }
@@ -109,16 +123,17 @@ class DownloadButton extends ConsumerWidget {
 }
 
 class _Progress extends StatelessWidget {
-  const new({required this.value});
+  const new({required this.value, required this.size});
 
   final double? value;
+  final double size;
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
-    dimension: 20,
+    dimension: size,
     child: CircularProgressIndicator(
       value: value,
-      strokeWidth: 2.5,
+      strokeWidth: size < 18 ? 2 : 2.5,
       color: AppColors.accent,
     ),
   );
@@ -138,7 +153,10 @@ Future<bool> confirmDeleteDownload(BuildContext context) async {
         ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Eliminar'),
+          child: const Text(
+            'Eliminar',
+            style: TextStyle(color: AppColors.live),
+          ),
         ),
       ],
     ),

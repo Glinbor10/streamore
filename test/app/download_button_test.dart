@@ -39,6 +39,51 @@ void main() {
     await tester.pump();
   }
 
+  testWidgets('the dense icon button is small enough for a thumbnail', (
+    tester,
+  ) async {
+    await fake.manager.init();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [downloadManagerProvider.overrideWithValue(fake.manager)],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: DownloadButton(item: _movie, compact: true, dense: true),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final size = tester.getSize(find.byKey(const Key('download-button')));
+    expect(size.width, lessThanOrEqualTo(28));
+    expect(size.height, lessThanOrEqualTo(28));
+  });
+
+  testWidgets('the progress ring fits inside the dense button', (tester) async {
+    await fake.manager.init();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [downloadManagerProvider.overrideWithValue(fake.manager)],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: DownloadButton(item: _movie, compact: true, dense: true),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('download-button')));
+    await tester.pump();
+    await tester.pump();
+
+    final ring = tester.getSize(find.byType(CircularProgressIndicator));
+    expect(ring.width, lessThanOrEqualTo(16));
+  });
+
   testWidgets('offers to download and starts the download on tap', (
     tester,
   ) async {

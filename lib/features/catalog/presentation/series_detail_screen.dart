@@ -265,6 +265,7 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
                         trailing: DownloadButton(
                           item: downloadItemOfEpisode(series, e),
                           compact: true,
+                          dense: true,
                         ),
                         onTap: () => play(
                           context,
