@@ -102,7 +102,7 @@ void main() {
   }
 
   for (final extended in [false, true]) {
-    testWidgets('the rail sign out is red (extended: $extended)', (
+    testWidgets('the rail sign out is neutral (extended: $extended)', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -136,8 +136,8 @@ void main() {
           matching: find.text('Cerrar sesión'),
         ),
       );
-      expect(icon.color, AppColors.live);
-      expect(label.style?.color, AppColors.live);
+      expect(icon.color, AppColors.textMuted);
+      expect(label.style?.color, AppColors.textMuted);
     });
   }
 
