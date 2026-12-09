@@ -7,10 +7,16 @@ import 'package:streamora/shared/theme/app_theme.dart';
 /// bottom edge, where system gestures and a small touch area get in the way.
 const double _bottomInset = 24;
 
+/// Dark layer behind the controls. media_kit's own 40% left white icons and
+/// the title hard to read over bright video.
+const Color _controlsBackdrop = Color(0x99000000);
+
 /// Applies Streamore's accent and mobile controls behavior to media_kit.
 ///
 /// Keeps the seek bar in the app accent, enables double-tap seek, and allows
 /// injecting top bar buttons that hide/show with the controls.
+///
+/// [displaySeekBar] is false for live TV, which has no timeline.
 ///
 /// Vertical swipes change the volume (right half) and the brightness (left
 /// half) when the matching callback is given. They only work while the
@@ -22,6 +28,7 @@ Widget mobileVideoControlsTheme(
   List<Widget>? bottomButtonBar,
   EdgeInsets? bottomButtonBarMargin,
   List<Widget>? primaryButtonBar,
+  bool displaySeekBar = true,
   double? initialVolume,
   double? initialBrightness,
   void Function(double)? onVolumeChanged,
@@ -30,6 +37,10 @@ Widget mobileVideoControlsTheme(
   final theme = kDefaultMaterialVideoControlsThemeData.copyWith(
     seekBarPositionColor: AppColors.accent,
     seekBarThumbColor: AppColors.accent,
+    displaySeekBar: displaySeekBar,
+    backdropColor: _controlsBackdrop,
+    // Keeps the subtitles above the seek bar while the controls show.
+    shiftSubtitlesOnControlsVisibilityChange: true,
     seekOnDoubleTap: true,
     topButtonBar: topButtonBar,
     topButtonBarMargin: topButtonBarMargin,
@@ -60,6 +71,10 @@ Widget mobileVideoControlsTheme(
   final fullscreen = kDefaultMaterialVideoControlsThemeDataFullscreen.copyWith(
     seekBarPositionColor: AppColors.accent,
     seekBarThumbColor: AppColors.accent,
+    displaySeekBar: displaySeekBar,
+    backdropColor: _controlsBackdrop,
+    // Keeps the subtitles above the seek bar while the controls show.
+    shiftSubtitlesOnControlsVisibilityChange: true,
     seekOnDoubleTap: true,
     topButtonBar: topButtonBar,
     topButtonBarMargin: topButtonBarMargin,

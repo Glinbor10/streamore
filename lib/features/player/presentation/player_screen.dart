@@ -20,6 +20,7 @@ import 'package:streamora/features/player/domain/watched_repository.dart';
 import 'package:streamora/features/player/presentation/desktop_shortcuts.dart';
 import 'package:streamora/features/player/presentation/desktop_video_controls.dart';
 import 'package:streamora/features/player/presentation/episode_label.dart';
+import 'package:streamora/features/player/presentation/live_badge.dart';
 import 'package:streamora/features/player/presentation/mobile_primary_buttons.dart';
 import 'package:streamora/features/player/presentation/playback_error_banner.dart';
 import 'package:streamora/features/player/presentation/player_navigation.dart';
@@ -329,9 +330,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         .where((t) => t != AudioTrack.auto() && t != AudioTrack.no())
         .toList();
     final selected = await _activeTrack('aid', _player.state.track.audio.id);
-    final labels = trackLabels([
-      for (final t in tracks) (title: t.title, language: t.language),
-    ], fallback: 'Pista de audio');
+    final labels = trackLabels(
+      [for (final t in tracks) (title: t.title, language: t.language)],
+      fallback: 'Pista de audio',
+      details: [
+        for (final t in tracks)
+          audioDetail(codec: t.codec, channels: t.channelscount),
+      ],
+    );
     if (!mounted) return;
     await showTrackPicker(
       context,
@@ -353,9 +359,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         .where((t) => t != SubtitleTrack.auto() && t != SubtitleTrack.no())
         .toList();
     final selected = await _activeTrack('sid', _player.state.track.subtitle.id);
-    final labels = trackLabels([
-      for (final t in tracks) (title: t.title, language: t.language),
-    ], fallback: 'Subtítulo');
+    final labels = trackLabels(
+      [for (final t in tracks) (title: t.title, language: t.language)],
+      fallback: 'Subtítulo',
+      details: [for (final t in tracks) subtitleCodecName(t.codec)],
+    );
     if (!mounted) return;
     await showTrackPicker(
       context,
@@ -402,11 +410,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     super.dispose();
   }
 
+  bool get _isLive => _target.kind == PlaybackKind.live;
+
   /// Windows uses mouse and keyboard instead of touch gestures.
   bool get _isDesktop => defaultTargetPlatform == TargetPlatform.windows;
 
   Widget _desktopControls(VideoState state) {
-    final isLive = _target.kind == PlaybackKind.live;
+    final isLive = _isLive;
     final player = _player;
 
     final actions = DesktopShortcutActions(
@@ -431,7 +441,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       state: state,
       theme: desktopControlsTheme(
         actions: actions,
-        displaySeekBar: !isLive,
+        isLive: isLive,
         labels: _labels,
         onBack: () => popPlayer(context),
         onSubtitles: () => unawaited(_showSubtitleTracks()),
@@ -485,6 +495,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           else if (_gestureStart case final start?)
             mobileVideoControlsTheme(
               Video(controller: _controller, fit: fit),
+              displaySeekBar: !_isLive,
               initialVolume: start.volume,
               initialBrightness: start.brightness,
               onVolumeChanged: (value) => unawaited(_setVolume(value)),
@@ -516,7 +527,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                 vertical: 8,
               ),
               bottomButtonBar: [
-                const MaterialPositionIndicator(),
+                if (_isLive)
+                  const LiveBadge()
+                else
+                  const MaterialPositionIndicator(),
                 const Spacer(),
                 ?_downloadSlot(),
                 MaterialCustomButton(

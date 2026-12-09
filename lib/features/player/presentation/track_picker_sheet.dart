@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/adaptive_sheet.dart';
+import 'package:streamora/shared/widgets/side_panel.dart';
 
 /// Spanish names of the languages tracks usually come in, keyed by their
 /// ISO 639-1 and 639-2 codes.
@@ -69,24 +71,64 @@ String _baseLabel(({String? title, String? language}) track, String fallback) {
 /// Readable names for a list of audio or subtitle tracks.
 ///
 /// Shows the language in Spanish next to a descriptive title ("Forzados ·
-/// Español") and numbers tracks that would otherwise look the same.
+/// Español"). Tracks that would otherwise look the same get their [details]
+/// (channel layout and codec, or subtitle format) when those tell them apart,
+/// and a number when they do not.
 List<String> trackLabels(
   List<({String? title, String? language})> tracks, {
   required String fallback,
+  List<String?>? details,
 }) {
   final base = [for (final track in tracks) _baseLabel(track, fallback)];
-  final totals = <String, int>{};
-  for (final label in base) {
-    totals[label] = (totals[label] ?? 0) + 1;
+  final indexes = <String, List<int>>{};
+  for (final (i, label) in base.indexed) {
+    indexes.putIfAbsent(label, () => []).add(i);
   }
-  final seen = <String, int>{};
-  return [
-    for (final label in base)
-      if (totals[label]! > 1)
-        '$label (${seen.update(label, (n) => n + 1, ifAbsent: () => 1)})'
-      else
-        label,
-  ];
+  final result = List<String>.of(base);
+  for (final entry in indexes.entries) {
+    final group = entry.value;
+    if (group.length < 2) continue;
+    final texts = [for (final i in group) details?[i]?.trim()];
+    final distinct =
+        texts.every((t) => t != null && t.isNotEmpty) &&
+        texts.toSet().length == texts.length;
+    for (final (n, i) in group.indexed) {
+      result[i] = distinct
+          ? '${entry.key} · ${texts[n]}'
+          : '${entry.key} (${n + 1})';
+    }
+  }
+  return result;
+}
+
+/// Name of a subtitle format for the track list, or null when unknown.
+String? subtitleCodecName(String? codec) {
+  final value = codec?.trim().toLowerCase();
+  if (value == null || value.isEmpty) return null;
+  return switch (value) {
+    'subrip' || 'srt' => 'SRT',
+    'ass' || 'ssa' => 'ASS',
+    'webvtt' => 'WebVTT',
+    'hdmv_pgs_subtitle' || 'pgs' => 'PGS',
+    'dvd_subtitle' => 'VobSub',
+    _ => value.toUpperCase(),
+  };
+}
+
+/// Channel layout and codec of an audio track ("5.1 · AC3"), or null when
+/// neither is known.
+String? audioDetail({required String? codec, required int? channels}) {
+  final layout = switch (channels) {
+    null || 0 => null,
+    1 => 'Mono',
+    2 => 'Estéreo',
+    6 => '5.1',
+    8 => '7.1',
+    final n => '$n canales',
+  };
+  final name = codec?.trim().toUpperCase();
+  final parts = [?layout, if (name != null && name.isNotEmpty) name];
+  return parts.isEmpty ? null : parts.join(' · ');
 }
 
 /// Id of the track that is really playing.
@@ -125,12 +167,14 @@ Future<void> showTrackPicker(
   required String title,
   required List<TrackPickerOption> options,
   String? emptyMessage,
-}) => showAdaptiveSheet(
-  context,
-  maxHeightFactor: 0.7,
-  builder: (sheetContext) {
+}) {
+  Widget content(BuildContext sheetContext) {
     final textTheme = Theme.of(sheetContext).textTheme;
     return SafeArea(
+      // The sheet is narrower than the screen, so a cutout inset on the sides
+      // would only push the rows in and leave the highlight short of the edge.
+      left: false,
+      right: false,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -186,5 +230,10 @@ Future<void> showTrackPicker(
         ],
       ),
     );
-  },
-);
+  }
+
+  // Windows keeps the centred dialog; phones dock a panel to the right.
+  return defaultTargetPlatform == TargetPlatform.windows
+      ? showAdaptiveSheet(context, maxHeightFactor: 0.7, builder: content)
+      : showSidePanel(context, builder: content);
+}
