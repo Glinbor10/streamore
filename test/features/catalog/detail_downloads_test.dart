@@ -95,6 +95,24 @@ void main() {
     expect(find.text('Mi lista'), findsOneWidget);
   });
 
+  testWidgets('on a phone the download button is as big as its neighbours', (
+    tester,
+  ) async {
+    await pumpMovie(tester, const Size(360, 800));
+
+    // The outline is drawn by the Material inside the button.
+    final size = tester.getSize(
+      find
+          .descendant(
+            of: find.byKey(const Key('download-button')),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
+    expect(size.width, greaterThanOrEqualTo(48));
+    expect(size.height, greaterThanOrEqualTo(48));
+  });
+
   testWidgets('on a wide window the download button keeps its label', (
     tester,
   ) async {
