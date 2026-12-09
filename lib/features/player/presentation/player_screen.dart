@@ -21,7 +21,6 @@ import 'package:streamora/features/player/presentation/desktop_shortcuts.dart';
 import 'package:streamora/features/player/presentation/desktop_video_controls.dart';
 import 'package:streamora/features/player/presentation/episode_label.dart';
 import 'package:streamora/features/player/presentation/live_badge.dart';
-import 'package:streamora/features/player/presentation/mobile_primary_buttons.dart';
 import 'package:streamora/features/player/presentation/playback_error_banner.dart';
 import 'package:streamora/features/player/presentation/player_navigation.dart';
 import 'package:streamora/features/player/presentation/player_orientation.dart';
@@ -31,6 +30,9 @@ import 'package:streamora/features/player/presentation/track_picker_sheet.dart';
 import 'package:streamora/features/player/presentation/video_controls_theme.dart';
 import 'package:streamora/shared/user_agent_client.dart';
 import 'package:volume_controller/volume_controller.dart';
+
+/// Icon size of the previous/next episode buttons of the mobile controls.
+const double _skipIconSize = 36;
 
 /// Full-screen video player for live TV, movies and episodes.
 class PlayerScreen extends ConsumerStatefulWidget {
@@ -546,27 +548,27 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                   onPressed: () => unawaited(_toggleVideoFit()),
                 ),
               ],
-              primaryButtonBar: mobilePrimaryButtons(
-                isLive: _target.kind == PlaybackKind.live,
-                previous: SkipButtonSlot(
+              primaryButtonBar: [
+                const Spacer(flex: 2),
+                SkipButtonSlot(
                   label: _neighbourLabel((labels) => labels.previous),
                   button: const Tooltip(
                     message: 'Episodio anterior',
-                    child: MaterialSkipPreviousButton(
-                      iconSize: primaryIconSize,
-                    ),
+                    child: MaterialSkipPreviousButton(iconSize: _skipIconSize),
                   ),
                 ),
-                play: const MaterialPlayOrPauseButton(iconSize: 56),
-                next: SkipButtonSlot(
+                const Spacer(),
+                const MaterialPlayOrPauseButton(iconSize: 56),
+                const Spacer(),
+                SkipButtonSlot(
                   label: _neighbourLabel((labels) => labels.next),
                   button: const Tooltip(
                     message: 'Episodio siguiente',
-                    child: MaterialSkipNextButton(iconSize: primaryIconSize),
+                    child: MaterialSkipNextButton(iconSize: _skipIconSize),
                   ),
                 ),
-                onSeek: (delta) => unawaited(_seekBy(delta)),
-              ),
+                const Spacer(flex: 2),
+              ],
             ),
           if (_failed)
             PlaybackErrorBanner(
