@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:streamora/features/downloads/data/http_download_engine.dart';
 import 'package:streamora/features/downloads/domain/download_engine.dart';
+import 'package:streamora/shared/user_agent_client.dart';
 
 void main() {
   late Directory dir;
@@ -50,6 +51,66 @@ void main() {
       expect(calls.last, (5, 5));
     },
   );
+
+  test('asks for the file with the provider-friendly User-Agent', () async {
+    String? agent;
+    final engine = HttpDownloadEngine(
+      client: MockClient.streaming((request, _) async {
+        agent = request.headers['User-Agent'];
+        return http.StreamedResponse(Stream.value([1]), 200, contentLength: 1);
+      }),
+    );
+
+    await engine.download(
+      url: 'https://host/v.mp4',
+      path: path,
+      onProgress: (_, _) {},
+      cancel: DownloadCancelToken(),
+    );
+
+    expect(agent, xtreamUserAgent);
+  });
+
+  http.Client partialOf(String contentRange) =>
+      MockClient.streaming((request, _) async {
+        return http.StreamedResponse(
+          Stream.value([1, 2, 3]),
+          206,
+          contentLength: 3,
+          headers: {'content-range': contentRange},
+        );
+      });
+
+  Future<void> run(http.Client client) => HttpDownloadEngine(client: client)
+      .download(
+        url: 'https://host/v.mp4',
+        path: path,
+        onProgress: (_, _) {},
+        cancel: DownloadCancelToken(),
+      );
+
+  test('a provider that answers 206 with the whole file is accepted', () async {
+    await run(partialOf('bytes 0-2/3'));
+
+    expect(File(path).readAsBytesSync(), [1, 2, 3]);
+  });
+
+  test('a 206 that is only a slice of the file is a failure', () async {
+    await expectLater(
+      run(partialOf('bytes 0-2/10')),
+      throwsA(isA<HttpException>()),
+    );
+    expect(File(path).existsSync(), isFalse);
+    expect(File('$path.part').existsSync(), isFalse);
+  });
+
+  test('a 206 that does not start at the beginning is a failure', () async {
+    await expectLater(
+      run(partialOf('bytes 5-7/8')),
+      throwsA(isA<HttpException>()),
+    );
+    expect(File(path).existsSync(), isFalse);
+  });
 
   test('a bad status throws and leaves nothing behind', () async {
     final engine = HttpDownloadEngine(
