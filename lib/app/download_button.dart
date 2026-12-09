@@ -98,18 +98,18 @@ class DownloadButton extends ConsumerWidget {
           : IconButton(
               key: const Key('download-button'),
               tooltip: label,
-              icon: icon,
               color: Colors.white,
+              // Dense: a small badge for a thumbnail, inside a full-size
+              // touch target.
               iconSize: dense ? 16 : null,
               padding: dense ? EdgeInsets.zero : null,
               constraints: dense
-                  ? const BoxConstraints.tightFor(width: 28, height: 28)
-                  : null,
-              style: dense
-                  ? IconButton.styleFrom(
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ? const BoxConstraints.tightFor(
+                      width: _touchTarget,
+                      height: _touchTarget,
                     )
                   : null,
+              icon: dense ? _Badge(child: icon) : icon,
               onPressed: press,
             );
     }
@@ -127,6 +127,22 @@ class DownloadButton extends ConsumerWidget {
         ? 'Descargando'
         : 'Descargando ${(fraction * 100).floor()}%';
   }
+}
+
+/// Dark round backdrop that keeps the icon readable over a thumbnail.
+class _Badge extends StatelessWidget {
+  const new({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      color: Colors.black54,
+      shape: BoxShape.circle,
+    ),
+    child: SizedBox.square(dimension: 32, child: Center(child: child)),
+  );
 }
 
 class _Progress extends StatelessWidget {

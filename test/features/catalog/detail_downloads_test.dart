@@ -149,6 +149,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('download-button')), findsNWidgets(2));
+    for (final button in tester.widgetList(
+      find.byKey(const Key('download-button')),
+    )) {
+      expect(button, isA<IconButton>());
+    }
+    for (final element in find.byKey(const Key('download-button')).evaluate()) {
+      final size = element.size!;
+      expect(size.width, greaterThanOrEqualTo(48));
+      expect(size.height, greaterThanOrEqualTo(48));
+    }
 
     await tester.tap(find.byKey(const Key('download-button')).last);
     await tester.pump();

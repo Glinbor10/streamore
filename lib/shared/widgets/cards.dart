@@ -232,6 +232,8 @@ class EpisodeCard extends StatefulWidget {
   final VoidCallback? onToggleWatched;
 
   /// Extra action over the corner of the thumbnail, such as a download button.
+  ///
+  /// It should bring its own backdrop and a 48 dp touch target.
   final Widget? trailing;
 
   /// Called when tapped.
@@ -307,17 +309,7 @@ class _EpisodeCardState extends State<EpisodeCard> {
                           child: _StatusChip(status: status),
                         ),
                         if (trailing != null)
-                          Positioned(
-                            top: 4,
-                            right: 4,
-                            child: DecoratedBox(
-                              decoration: const BoxDecoration(
-                                color: Colors.black54,
-                                shape: BoxShape.circle,
-                              ),
-                              child: trailing,
-                            ),
-                          ),
+                          Positioned(top: 0, right: 0, child: trailing),
                         if (status == EpisodeStatus.watching &&
                             progress != null)
                           Positioned(

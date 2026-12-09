@@ -39,7 +39,7 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('the dense icon button is small enough for a thumbnail', (
+  testWidgets('the dense icon button keeps a 48 dp touch target', (
     tester,
   ) async {
     await fake.manager.init();
@@ -58,8 +58,8 @@ void main() {
     await tester.pump();
 
     final size = tester.getSize(find.byKey(const Key('download-button')));
-    expect(size.width, lessThanOrEqualTo(28));
-    expect(size.height, lessThanOrEqualTo(28));
+    expect(size.width, greaterThanOrEqualTo(48));
+    expect(size.height, greaterThanOrEqualTo(48));
   });
 
   testWidgets('the progress ring fits inside the dense button', (tester) async {
