@@ -64,19 +64,35 @@ class _SearchFieldState extends State<SearchField> {
     FocusManager.instance.primaryFocus?.unfocus();
   }
 
+  /// The "x" button: empties the search and keeps the focus where it was.
+  void _clear() {
+    _controller.clear();
+    widget.onChanged('');
+  }
+
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: CallbackShortcuts(
         bindings: {const SingleActivator(LogicalKeyboardKey.escape): _leave},
-        child: TextFormField(
-          controller: _controller,
-          onChanged: widget.onChanged,
-          decoration: InputDecoration(
-            hintText: widget.hint,
-            prefixIcon: const Icon(Icons.search),
-            isDense: true,
+        child: ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _controller,
+          builder: (context, value, _) => TextFormField(
+            controller: _controller,
+            onChanged: widget.onChanged,
+            decoration: InputDecoration(
+              hintText: widget.hint,
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: value.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Borrar búsqueda',
+                      icon: const Icon(Icons.close),
+                      onPressed: _clear,
+                    ),
+              isDense: true,
+            ),
           ),
         ),
       ),

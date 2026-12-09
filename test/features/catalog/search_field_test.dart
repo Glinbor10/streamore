@@ -65,4 +65,50 @@ void main() {
       isFalse,
     );
   });
+
+  testWidgets('shows a clear button only while there is text', (tester) async {
+    final changes = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SearchField(
+            initialText: '',
+            onChanged: changes.add,
+            hint: 'Buscar',
+          ),
+        ),
+      ),
+    );
+    expect(find.byTooltip('Borrar búsqueda'), findsNothing);
+
+    await tester.enterText(find.byType(TextFormField), 'shark');
+    await tester.pump();
+    expect(find.byTooltip('Borrar búsqueda'), findsOneWidget);
+    expect(
+      tester.getSize(find.byTooltip('Borrar búsqueda')).shortestSide,
+      greaterThanOrEqualTo(48),
+    );
+
+    await tester.tap(find.byTooltip('Borrar búsqueda'));
+    await tester.pump();
+
+    expect(changes.last, '');
+    expect(find.text('shark'), findsNothing);
+    expect(find.byTooltip('Borrar búsqueda'), findsNothing);
+  });
+
+  testWidgets('shows the clear button for an initial query', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SearchField(
+            initialText: 'shark',
+            onChanged: (_) {},
+            hint: 'Buscar',
+          ),
+        ),
+      ),
+    );
+    expect(find.byTooltip('Borrar búsqueda'), findsOneWidget);
+  });
 }

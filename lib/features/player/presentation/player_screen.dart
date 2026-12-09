@@ -31,6 +31,9 @@ import 'package:streamora/features/player/presentation/video_controls_theme.dart
 import 'package:streamora/shared/user_agent_client.dart';
 import 'package:volume_controller/volume_controller.dart';
 
+/// Icon size of the previous/next episode buttons of the mobile controls.
+const double _skipIconSize = 36;
+
 /// Full-screen video player for live TV, movies and episodes.
 class PlayerScreen extends ConsumerStatefulWidget {
   /// Creates the player for [target].
@@ -549,14 +552,20 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                 const Spacer(flex: 2),
                 SkipButtonSlot(
                   label: _neighbourLabel((labels) => labels.previous),
-                  button: const MaterialSkipPreviousButton(),
+                  button: const Tooltip(
+                    message: 'Episodio anterior',
+                    child: MaterialSkipPreviousButton(iconSize: _skipIconSize),
+                  ),
                 ),
                 const Spacer(),
-                const MaterialPlayOrPauseButton(iconSize: 48),
+                const MaterialPlayOrPauseButton(iconSize: 56),
                 const Spacer(),
                 SkipButtonSlot(
                   label: _neighbourLabel((labels) => labels.next),
-                  button: const MaterialSkipNextButton(),
+                  button: const Tooltip(
+                    message: 'Episodio siguiente',
+                    child: MaterialSkipNextButton(iconSize: _skipIconSize),
+                  ),
                 ),
                 const Spacer(flex: 2),
               ],
