@@ -20,6 +20,7 @@ import 'package:streamora/features/player/domain/watched_repository.dart';
 import 'package:streamora/features/player/presentation/desktop_shortcuts.dart';
 import 'package:streamora/features/player/presentation/desktop_video_controls.dart';
 import 'package:streamora/features/player/presentation/episode_label.dart';
+import 'package:streamora/features/player/presentation/mobile_primary_buttons.dart';
 import 'package:streamora/features/player/presentation/playback_error_banner.dart';
 import 'package:streamora/features/player/presentation/player_navigation.dart';
 import 'package:streamora/features/player/presentation/player_orientation.dart';
@@ -531,21 +532,27 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                   onPressed: () => unawaited(_toggleVideoFit()),
                 ),
               ],
-              primaryButtonBar: [
-                const Spacer(flex: 2),
-                SkipButtonSlot(
+              primaryButtonBar: mobilePrimaryButtons(
+                isLive: _target.kind == PlaybackKind.live,
+                previous: SkipButtonSlot(
                   label: _neighbourLabel((labels) => labels.previous),
-                  button: const MaterialSkipPreviousButton(),
+                  button: const Tooltip(
+                    message: 'Episodio anterior',
+                    child: MaterialSkipPreviousButton(
+                      iconSize: primaryIconSize,
+                    ),
+                  ),
                 ),
-                const Spacer(),
-                const MaterialPlayOrPauseButton(iconSize: 48),
-                const Spacer(),
-                SkipButtonSlot(
+                play: const MaterialPlayOrPauseButton(iconSize: 56),
+                next: SkipButtonSlot(
                   label: _neighbourLabel((labels) => labels.next),
-                  button: const MaterialSkipNextButton(),
+                  button: const Tooltip(
+                    message: 'Episodio siguiente',
+                    child: MaterialSkipNextButton(iconSize: primaryIconSize),
+                  ),
                 ),
-                const Spacer(flex: 2),
-              ],
+                onSeek: (delta) => unawaited(_seekBy(delta)),
+              ),
             ),
           if (_failed)
             PlaybackErrorBanner(

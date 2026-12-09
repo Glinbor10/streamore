@@ -116,4 +116,24 @@ void main() {
       }
     });
   });
+
+  testWidgets('button icons are larger than the media_kit default', (
+    tester,
+  ) async {
+    late MaterialVideoControlsTheme theme;
+    await tester.pumpWidget(
+      mobileVideoControlsTheme(
+        Builder(
+          builder: (context) {
+            theme = MaterialVideoControlsTheme.of(context);
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+
+    for (final data in [theme.normal, theme.fullscreen]) {
+      expect(data.buttonBarButtonSize, greaterThanOrEqualTo(28));
+    }
+  });
 }
